@@ -89,7 +89,9 @@
             { t: 'song', song: 'will-the-circle', mode: 'play' }
           ]
         }
-      ]
+      ],
+      // Meilensteine: Song-Wege, die nach einer Lektion auf dem Lernpfad freigeschaltet werden
+      milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }]
     },
     {
       id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Boom-Chick, A, E, Am, Septakkorde',
@@ -97,7 +99,7 @@
         {
           id: 'l2-boom', title: 'Boom-Chick: Bass und Schlag', min: 5,
           steps: [
-            { t: 'info', title: 'Der Johnny-Cash-Groove', text: 'Auf **1** zupfst du nur den Basston (bei G die tiefe E-Saite), auf **2** schlägst du die hohen Saiten. Auf **3** kommt ein anderer Basston (bei G die D-Saite), auf **4** wieder ein Schlag. Boom – chick – boom – chick. Die App zählt vorerst jeden Anschlag; die Prüfung der einzelnen Basstöne folgt mit v0.3.', chord: 'G' },
+            { t: 'info', title: 'Der Johnny-Cash-Groove', text: 'Auf **1** zupfst du nur den Basston (bei G die tiefe E-Saite), auf **2** schlägst du die hohen Saiten. Auf **3** kommt ein anderer Basston (bei G die D-Saite), auf **4** wieder ein Schlag. Boom – chick – boom – chick. Die App zählt vorerst jeden Anschlag; die Prüfung der einzelnen Basstöne folgt in einem späteren Update.', chord: 'G' },
             { t: 'rhythm', chords: ['G', 'G', 'G', 'G'], bpm: 70, pattern: 'bc' },
             { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'], bpm: 76, pattern: 'bc' }
           ]
@@ -153,11 +155,76 @@
             { t: 'song', song: 'wabash-cannonball', mode: 'play' }
           ]
         }
+      ],
+      milestones: [{ after: 'l2-am', song: 'deeper-than-the-holler' }, { after: 'l2-b7', song: 'diggin-up-bones' }, { after: 'l2-songs', song: 'folsom-prison-blues' }]
+    },
+    {
+      id: 'l3', title: 'Level 3 · Griffe für deine Songs', sub: 'Cadd9, F, Kapo, G/B und Bm. Damit gehen Childers, Strait und Travis',
+      lessons: [
+        {
+          id: 'l3-cadd9', title: 'Cadd9: der Childers-Sound', min: 5,
+          steps: [
+            { t: 'info', title: 'Ein Akkord, der schwebt', chord: 'Cadd9', text: 'Cadd9 klingt offener als C und steckt in vielen Tyler-Childers-Songs. Mittelfinger A-Saite 3. Bund, Zeigefinger D-Saite 2. Bund, Ringfinger B-Saite 3. Bund, kleiner Finger hohe e-Saite 3. Bund. Ab der A-Saite anschlagen.' },
+            { t: 'chord', chord: 'Cadd9', reps: 3 },
+            { t: 'info', title: 'Von G nach Cadd9', chord: 'G', text: 'Von G aus rutschen Mittel- und Zeigefinger je eine Saite weiter Richtung Boden, auf A- und D-Saite. Der Ringfinger geht von der hohen e-Saite auf die B-Saite, und der kleine Finger setzt sich auf die hohe e-Saite. Die Bünde bleiben gleich.' },
+            { t: 'change', chords: ['G', 'Cadd9'], reps: 8 },
+            { t: 'change', chords: ['Cadd9', 'D'], reps: 6 },
+            { t: 'rhythm', chords: ['G', 'G', 'Cadd9', 'Cadd9', 'G', 'G', 'D', 'D'], bpm: 72, pattern: 'q' }
+          ]
+        },
+        {
+          id: 'l3-f', title: 'F ohne Angst: erst Fmaj7, dann F', min: 6,
+          steps: [
+            { t: 'info', title: 'Fmaj7 als Einstieg', chord: 'Fmaj7', text: 'Wie C, nur rutschen Ring- und Mittelfinger je eine Saite weiter Richtung Boden: Ringfinger D-Saite 3. Bund, Mittelfinger G-Saite 2. Bund. Der Zeigefinger bleibt auf der B-Saite im 1. Bund. Ab der D-Saite anschlagen. Klingt weich und passt fast überall, wo F steht.' },
+            { t: 'chord', chord: 'Fmaj7', reps: 2 },
+            { t: 'info', title: 'Das kleine Barré', chord: 'F', text: 'Jetzt legt sich der Zeigefinger flach über B- und hohe e-Saite im 1. Bund. Roll ihn leicht auf die Daumenseite, dann drückt die harte Kante. Ringfinger D-Saite 3. Bund, Mittelfinger G-Saite 2. Bund. Ab der D-Saite anschlagen.' },
+            { t: 'chord', chord: 'F', reps: 3 },
+            { t: 'change', chords: ['C', 'F'], reps: 8, text: 'Ring- und Mittelfinger behalten ihre Form und wandern nur eine Saite weiter. Der Zeigefinger bleibt im 1. Bund und legt sich flach.' },
+            { t: 'change', chords: ['G', 'F'], reps: 6 },
+            { t: 'rhythm', chords: ['G', 'G', 'F', 'F', 'C', 'C', 'G', 'G'], bpm: 68, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l3-kapo', title: 'Der Kapodaster', min: 4,
+          steps: [
+            { t: 'info', title: 'Gleiche Griffe, höherer Klang', text: 'Der Kapo drückt alle Saiten in einem Bund herunter. Du greifst weiter G, C und D, es klingt aber höher. So spielen Childers, Strait und Co. ihre Songs in der Originaltonart. Setz ihn **direkt hinter** das Bundstäbchen, gerade und so fest, dass nichts schnarrt. Danach kurz nachstimmen.' },
+            { t: 'info', title: 'Kapo in den 2. Bund', chord: 'G', text: 'Setz den Kapo jetzt in den **2. Bund**. Der G-Griff klingt damit wie A, und die App hört auf A. Kein Kapo zur Hand? Dann überspring die nächsten Schritte. In jedem Song-Weg kannst du auch ohne Kapo spielen.' },
+            { t: 'chord', chord: 'G', capo: 2, reps: 2, title: 'G mit Kapo im 2. Bund' },
+            { t: 'change', chords: ['G', 'D'], capo: 2, reps: 6, title: 'G ↔ D mit Kapo' },
+            { t: 'rhythm', chords: ['G', 'G', 'D', 'D', 'Em', 'Em', 'C', 'C'], bpm: 76, pattern: 'q', capo: 2 }
+          ]
+        },
+        {
+          id: 'l3-gb', title: 'Bassläufe mit G/B', min: 5,
+          steps: [
+            { t: 'info', title: 'Der Walk-down', chord: 'G/B', text: 'G/B ist ein G mit B im Bass: Zeigefinger A-Saite 2. Bund, Ringfinger hohe e-Saite 3. Bund, ab der A-Saite anschlagen. Zwischen C und Am entsteht so ein Basslauf nach unten: C, G/B, Am. Den hörst du in Lady May.' },
+            { t: 'chord', chord: 'G/B', reps: 3 },
+            { t: 'change', chords: ['C', 'G/B'], reps: 6 },
+            { t: 'change', chords: ['G/B', 'Am'], reps: 6 },
+            { t: 'rhythm', chords: ['C', 'G/B', 'Am', 'Am', 'F', 'F', 'C', 'C'], bpm: 70, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l3-bm', title: 'Bm: erst leicht, dann mit Barré', min: 6,
+          steps: [
+            { t: 'info', title: 'Bm7 als Brücke', chord: 'Bm7', text: 'Bm7 ist die leichte Schwester von Bm: Zeigefinger A-Saite 2. Bund, Mittelfinger G-Saite 2. Bund, Ringfinger hohe e-Saite 2. Bund. Ab der A-Saite anschlagen. Passt fast überall, wo Bm steht.' },
+            { t: 'chord', chord: 'Bm7', reps: 2 },
+            { t: 'info', title: 'Das Barré im 2. Bund', chord: 'Bm', text: 'Der Zeigefinger liegt flach von der A-Saite bis zur hohen e-Saite im 2. Bund. Ringfinger D-Saite 4. Bund, kleiner Finger G-Saite 4. Bund, Mittelfinger B-Saite 3. Bund. Das ist die Am-Form, zwei Bünde höher, mit dem Zeigefinger als Kapo. Nylonsaiten sind weich, das hilft.' },
+            { t: 'chord', chord: 'Bm', reps: 3 },
+            { t: 'change', chords: ['D', 'Bm'], reps: 6 },
+            { t: 'change', chords: ['G', 'Bm'], reps: 6 },
+            { t: 'rhythm', chords: ['D', 'D', 'Bm', 'Bm', 'G', 'G', 'A', 'A'], bpm: 70, pattern: 'h' }
+          ]
+        }
+      ],
+      milestones: [
+        { after: 'l3-cadd9', song: 'feathered-indians' }, { after: 'l3-f', song: 'whitehouse-road' }, { after: 'l3-kapo', song: 'country-roads' },
+        { after: 'l3-gb', song: 'lady-may' }, { after: 'l3-bm', song: 'forever-and-ever-amen' }, { after: 'l3-bm', song: 'check-yes-or-no' }
       ]
     },
-    { id: 'l3', title: 'Level 3 · Fingerpicking & Travis', sub: 'Daumen-Wechselbass, Pinch, Lady-May-Feeling', soon: 'kommt mit v0.3', lessons: [] },
-    { id: 'l4', title: 'Level 4 · Licks & Intros', sub: 'G-Run, Hammer-ons, Slides, Fills à la Strait', soon: 'kommt mit v0.3', lessons: [] },
-    { id: 'l5', title: 'Level 5 · Kapo & Barré', sub: 'Bm, F#m, Songs in jeder Tonart', soon: 'kommt mit v0.4', lessons: [] }
+    { id: 'l4', title: 'Level 4 · Fingerpicking & Travis', sub: 'Daumen-Wechselbass, Pinch, Lady-May-Feeling', soon: 'kommt bald', lessons: [] },
+    { id: 'l5', title: 'Level 5 · Licks & Intros', sub: 'G-Run, Hammer-ons, Slides, Fills à la Strait', soon: 'kommt bald', lessons: [] },
+    { id: 'l6', title: 'Level 6 · Volle Barrés', sub: 'F#m, B, C#m und der Tonartwechsel aus Amarillo by Morning', soon: 'kommt bald', lessons: [] }
   ];
 
   /* Songs. Zwei Formate:

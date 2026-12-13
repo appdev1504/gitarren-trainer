@@ -76,6 +76,8 @@
     return true;
   };
 
+  // Geplantes Abschalten abbrechen (eine neue Übung beginnt, solange das Mikro noch läuft)
+  A.cancelStop = function () { if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; } };
   A.stopMic = function (delay = 0) {
     if (stopTimer) clearTimeout(stopTimer);
     stopTimer = setTimeout(() => {

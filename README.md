@@ -6,6 +6,23 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.4: Song-Weg und Lernpfad
+
+- **Song-Weg für jeden Song**: Ein Tipp auf einen Song öffnet seine Seite mit sechs Etappen.
+  1. *Neue Griffe* mit Live-Test. Kennst du schon alle Griffe, heißt die Etappe *Griffe auffrischen*.
+  2. *Wechsel üben*: die schwierigsten Wechsel aus genau diesem Song, nach deinen gemessenen Wechselzeiten ausgewählt
+  3. *Teil für Teil* im Warte-Modus: Strophe, Refrain usw., gleiche Teile nur einmal
+  4. *Langsam im Takt*: 70 % Tempo, Schläge auf 1 und 3
+  5. *Schneller*: 85 % Tempo mit Original-Anschlag
+  6. *Auftritt*: ganzer Song im Originaltempo. Mit zwei Sternen ist der Song gemeistert.
+  Die Etappen 4–6 gehen erst ab zwei Sternen weiter. Bei Songs mit Kapo lässt sich wählen, ob du mit Kapo (Original) oder ohne spielst.
+- **Lernpfad wie bei Yousician**: Der Kurs ist ein Weg mit Stationen, Sternen und Schlössern. Zwischen den Lektionen liegen Meilensteine, also Song-Wege für Songs von Childers, Strait und Travis.
+- **Level 3 „Griffe für deine Songs“**: Cadd9, F (über Fmaj7), Kapo, G/B-Walk-down und Bm (über Bm7). Danach gehen Feathered Indians, Whitehouse Road, Country Roads, Lady May, Forever and Ever, Amen und Check Yes or No.
+- **Tagesaufgaben**: drei pro Tag mit XP und Bonus, zum Beispiel eine Etappe schaffen, 30 Griffwechsel oder eine 16er-Serie im Takt
+- **Fähigkeiten**: Griffe, Wechsel, Rhythmus und Songs in Stufen 1–10, berechnet aus deinem echten Spiel. Dazu kommen Abzeichen und eine Wochenübersicht.
+- **Aufwärmen**: zwei Minuten mit den Wechseln, die zuletzt am langsamsten waren
+- **Im Player**: Serien-Zähler für Treffer in Folge, Songteile im Laufband und ein Fortschrittsbalken. Nach jedem Durchgang zeigt das Ergebnis die Stelle, die am meisten hakt, und übt sie auf Tipp gezielt.
+
 ## Neu in v0.3: Griffe auf dem Griffbrett wie bei Yousician
 
 - **Griffbilder auf dem Griffbrett**: Jeder Akkord liegt quer auf einem Holz-Griffbrett, hohe e-Saite oben wie in Tabs. Die Finger sind farbig (1 Zeige blau, 2 Mittel orange, 3 Ring rot, 4 kleiner Finger grün), Leersaiten haben einen Ring, gedämpfte Saiten ein ×, Barrés einen Balken, darunter stehen die Bundzahlen. Gilt überall: Player, Griff-Bibliothek, Kurs, Wechseltraining, Akkordblatt und Import-Vorschau.
@@ -58,6 +75,6 @@ python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Da
 
 ## Fahrplan
 
-- **v0.3.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, Loops
-- **v0.4**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Licks als Einzeltöne im Saiten-Highway, Level 3–4
-- **v0.5**: Kapo und Barré (Level 5), Sync zwischen iPhone und iPad
+- **v0.4.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, freie Schleifen im Player
+- **v0.5**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Level 4 Fingerpicking, Licks als Einzeltöne im Saiten-Highway (Level 5)
+- **v0.6**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad
