@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Audio-Kontext, Mikrofon, Zeitbasis, Wake Lock */
+/* GuitarPal · Audio-Kontext, Mikrofon, Zeitbasis, Wake Lock */
 (function (root) {
   'use strict';
   const D = root.GTDSP, S = root.GTSynth;

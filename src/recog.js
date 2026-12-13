@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Erkennungslogik (Akkord, Ton, Anschlag) auf Basis von GTDSP + GTTheory */
+/* GuitarPal · Erkennungslogik (Akkord, Ton, Anschlag) auf Basis von GTDSP + GTTheory */
 (function (root) {
   'use strict';
   const D = root.GTDSP || require('./dsp.js');

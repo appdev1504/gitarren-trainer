@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Audioanalyse
+/* GuitarPal · Audioanalyse
    FFT, Tonhöhe (McLeod), Chroma mit Obertonmodell, Anschlagserkennung.
    Läuft im Browser und in Node (für Tests). */
 (function (root) {

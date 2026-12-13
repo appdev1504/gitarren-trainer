@@ -26,7 +26,7 @@ def page_for(b, onboarded=True, dark=False):
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
     if onboarded:
-        pg.add_init_script("localStorage.setItem('gitarren-trainer.v1', JSON.stringify({onboarded:true}))")
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true}))")
     pg.goto(f'http://localhost:{PORT}/index.html')
     pg.wait_for_timeout(600)
     return pg, errs
@@ -200,7 +200,7 @@ def importer(p):
     b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
     pg, errs = page_for(b)
     pg.locator('#tabs [data-tab="songs"]').click()
-    pg.locator('[data-st="meine"]').click()
+    pg.locator('[data-g="Meine Songs"]').click()
     pg.wait_for_timeout(200)
     pg.locator('[data-import]').click()
     pg.wait_for_timeout(300)
@@ -216,7 +216,75 @@ def importer(p):
     b.close()
 
 
-SCEN = {'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def sheet(p):
+    b = browser(p, os.path.join(ROOT, 'test/e2e/gfc.wav'))
+    pg, errs = page_for(b)
+    pg.locator('#tabs [data-tab="songs"]').click()
+    pg.wait_for_timeout(300)
+    shot(pg, '70_songs_alle')
+    pg.locator('[data-g="Tyler Childers"]').click()
+    pg.wait_for_timeout(200)
+    shot(pg, '71_songs_childers')
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('whitehouse-road'), {mode:'wait'})")
+    pg.wait_for_timeout(600)
+    shot(pg, '72_sheet_idle')
+    pg.locator('[data-go]').click()
+    pg.wait_for_timeout(300)
+    start_mic(pg)
+    progress = []
+    for k in range(60):
+        pg.wait_for_timeout(250)
+        sc = pg.locator('.score').first.inner_text()
+        if k % 8 == 0: progress.append(sc)
+        if k == 40: shot(pg, '73_sheet_running')
+    now = pg.evaluate("(() => { const n = document.querySelector('.shbody .ch.now'); const d = document.querySelectorAll('.shbody .ch.done').length; return { now: n && n.textContent, ref: n && n.dataset.ref, done: d }; })()")
+    pg.locator('[data-view="band"]').click()
+    pg.wait_for_timeout(500)
+    shot(pg, '74_band_view')
+    results['sheet'] = {'progress': progress, 'now': now, 'errors': errs[:10]}
+    b.close()
+
+
+def chair(p):
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('the-chair'), {mode:'wait'})")
+    pg.wait_for_timeout(600)
+    shot(pg, '75_chair_sheet')
+    pg.evaluate("document.querySelector('.strip').scrollLeft = 99999")
+    pg.wait_for_timeout(200)
+    pg.locator('.sc[data-chord="E7/G#"]').click()
+    pg.wait_for_timeout(500)
+    shot(pg, '76_chord_e7gsharp')
+    results['chair'] = {'errors': errs[:10]}
+    b.close()
+
+
+def import_sheet(p):
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = page_for(b)
+    pg.locator('#tabs [data-tab="songs"]').click()
+    pg.locator('[data-g="Meine Songs"]').click()
+    pg.wait_for_timeout(200)
+    pg.locator('[data-import]').click()
+    pg.wait_for_timeout(300)
+    pg.locator('textarea.sheet').fill(open(os.path.join(ROOT, 'test', 'sample_sheet.txt')).read())
+    pg.locator('[data-parse]').click()
+    pg.wait_for_timeout(400)
+    pg.locator('[data-save]').click()
+    pg.wait_for_timeout(900)
+    shot(pg, '77_import_sheet_text')
+    pg.locator('[data-go]').click()
+    pg.wait_for_timeout(300)
+    start_mic(pg)
+    pg.wait_for_timeout(4000)
+    shot(pg, '78_import_sheet_running')
+    now = pg.evaluate("(() => { const n = document.querySelector('.shbody .ch.now'); return n && [n.textContent, n.dataset.ref, document.querySelectorAll('.shbody .ch.done').length]; })()")
+    results['import_sheet'] = {'now': now, 'errors': errs[:10]}
+    b.close()
+
+
+SCEN = {'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

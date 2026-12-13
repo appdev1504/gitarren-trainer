@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · UI-Helfer: Icons, Griffbilder, Griffbrett, Sterne */
+/* GuitarPal · UI-Helfer: Icons, Griffbilder, Griffbrett, Sterne */
 (function (root) {
   'use strict';
   const T = root.GTTheory;

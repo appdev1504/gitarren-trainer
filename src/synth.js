@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Klangerzeugung: Nylon-Gitarre, Drums, Bass, Klick, Transport */
+/* GuitarPal · Klangerzeugung: Nylon-Gitarre, Drums, Bass, Klick, Transport */
 (function (root) {
   'use strict';
   const S = {};

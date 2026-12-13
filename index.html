@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gitarren-Trainer</title>
-<meta name="description" content="Gitarren-Trainer für Country: Stimmgerät, Akkord-Erkennung übers Mikrofon, Kurs mit Lektionen, Songs mit generierter Band, Sterne und Streak.">
+<title>GuitarPal</title>
+<meta name="description" content="GuitarPal: Country-Gitarrentrainer mit Stimmgerät, Akkord-Erkennung übers Mikrofon, Kurs, Akkordblättern und generierter Band.">
 <meta name="theme-color" content="#23578c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gitarre">
+<meta name="apple-mobile-web-app-title" content="GuitarPal">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -307,13 +307,51 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   .hero{padding-top:14px}
 }
 
+/* Akkordblatt */
+.hw[hidden],.sheetv[hidden]{display:none}
+.pview{display:flex;justify-content:center;padding:8px 16px 0}
+.pview .seg button{min-height:34px;padding:4px 14px;font-size:14px}
+.pmain{flex:1;min-height:0;display:flex;flex-direction:column}
+.sheetv{flex:1;min-height:0;overflow:auto;padding:6px 16px 18px;max-width:820px;width:100%;margin:0 auto;-webkit-overflow-scrolling:touch}
+.shmeta{font-size:13.5px;color:var(--muted);margin:2px 0 8px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.sc{flex:none;width:74px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;scroll-snap-align:start}
+.sc b{font-family:var(--fhead);font-size:15px;line-height:1.1}
+.shs h4{font:700 13px var(--fbody);color:var(--accent);margin:14px 0 6px}
+.shl{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0;align-items:center}
+.shl .ch{min-width:calc(var(--w) * 54px);padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font:700 18px/1.1 var(--fhead);transition:background .15s,border-color .15s,color .15s}
+.shl .ch.short{font-size:15px;padding:8px 7px}
+.ch.now{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 16%,var(--card))!important;box-shadow:0 0 0 2px var(--accent)}
+.shl .ch.done,.shl .ch.ok{border-color:var(--ok);color:var(--ok)}
+.shl .ch.bad{border-color:var(--bad);color:var(--bad)}
+.rep{font-style:normal;color:var(--muted);font-weight:800;margin-left:2px}
+.txt{font:14.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;padding-bottom:6px}
+.txt .tl{min-height:1.5em}
+.txt .cl{color:var(--primary);font-weight:700}
+.txt .hd{color:var(--accent);font-weight:700}
+.txt .ch{border-radius:4px}
+.txt .ch.now{background:var(--accent)!important;color:#fff;box-shadow:none}
+.txt .ch.done,.txt .ch.ok{color:var(--ok)}
+.txt .ch.bad{color:var(--bad)}
+.player.blatt .pchords .cdiag{width:min(28vw,124px)}
+.player.blatt .pchords .cdiag.sm{width:min(19vw,82px)}
+.player.blatt .pchords .cname{font-size:clamp(34px,10vw,52px)}
+.chiprow{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.chiprow button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:6px 14px;font-weight:650;font-size:14px;color:var(--muted)}
+.chiprow button.on{border-color:var(--primary);color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--card))}
+.row-end{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.diff{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px}
+.diff.d1{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.diff.d2{color:var(--straw);background:color-mix(in srgb,var(--straw) 14%,transparent)}
+.diff.d3{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+
 </style>
 </head>
 <body>
-<noscript>Der Gitarren-Trainer braucht JavaScript.</noscript>
+<noscript>GuitarPal braucht JavaScript.</noscript>
 <script>
 /* ---- theory.js ---- */
-/* Gitarren-Trainer · Akkordlehre und Griffbibliothek */
+/* GuitarPal · Akkordlehre und Griffbibliothek */
 (function (root) {
   'use strict';
 
@@ -411,7 +449,37 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     'Asus4': { f: [-1, 0, 2, 2, 3, 0], g: [0, 0, 1, 2, 3, 0] },
     'B7':    { f: [-1, 2, 1, 2, 0, 2], g: [0, 2, 1, 3, 0, 4] },
     'Bm':    { f: [-1, 2, 4, 4, 3, 2], g: [0, 1, 3, 4, 2, 1], b: [2, 1, 5] },
-    'F#m':   { f: [2, 4, 4, 2, 2, 2], g: [1, 3, 4, 1, 1, 1], b: [2, 0, 5] }
+    'F#m':   { f: [2, 4, 4, 2, 2, 2], g: [1, 3, 4, 1, 1, 1], b: [2, 0, 5] },
+    'Bm7':   { f: [-1, 2, 0, 2, 0, 2], g: [0, 1, 0, 2, 0, 3] },
+    'Dm7':   { f: [-1, -1, 0, 2, 1, 1], g: [0, 0, 0, 2, 1, 1], b: [1, 4, 5] },
+    'Dmaj7': { f: [-1, -1, 0, 2, 2, 2], g: [0, 0, 0, 1, 2, 3] },
+    'Gmaj7': { f: [3, 2, 0, 0, 0, 2], g: [3, 2, 0, 0, 0, 1] },
+    'G6':    { f: [3, 2, 0, 0, 0, 0], g: [2, 1, 0, 0, 0, 0] },
+    'D6':    { f: [-1, -1, 0, 2, 0, 2], g: [0, 0, 0, 1, 0, 2] },
+    'Esus4': { f: [0, 2, 2, 2, 0, 0], g: [0, 2, 3, 4, 0, 0] },
+    'A7sus4':{ f: [-1, 0, 2, 0, 3, 0], g: [0, 0, 2, 0, 3, 0] },
+    'Gsus4': { f: [3, 3, 0, 0, 1, 3], g: [2, 3, 0, 0, 1, 4] },
+    'Gsus2': { f: [3, 0, 0, 2, 3, 3], g: [2, 0, 0, 1, 3, 4] },
+    'Csus2': { f: [-1, 3, 0, 0, 1, 3], g: [0, 3, 0, 0, 1, 4] },
+    'F#7':   { f: [2, 4, 2, 3, 2, 2], g: [1, 3, 1, 2, 1, 1], b: [2, 0, 5] },
+    'C#m':   { f: [-1, 4, 6, 6, 5, 4], g: [0, 1, 3, 4, 2, 1], b: [4, 1, 5] },
+    'G#m':   { f: [4, 6, 6, 4, 4, 4], g: [1, 3, 4, 1, 1, 1], b: [4, 0, 5] },
+    'B':     { f: [-1, 2, 4, 4, 4, 2], g: [0, 1, 2, 3, 4, 1], b: [2, 1, 5] },
+    'Bb':    { f: [-1, 1, 3, 3, 3, 1], g: [0, 1, 2, 3, 4, 1], b: [1, 1, 5] },
+    // Slash-Akkorde, wie man sie in Country-Songs greift
+    'C/G':   { f: [3, 3, 2, 0, 1, 0], g: [3, 4, 2, 0, 1, 0] },
+    'C/B':   { f: [-1, 2, 2, 0, 1, 0], g: [0, 2, 3, 0, 1, 0] },
+    'C/D':   { f: [-1, -1, 0, 0, 1, 0], g: [0, 0, 0, 0, 1, 0] },
+    'C/E':   { f: [0, 3, 2, 0, 1, 0], g: [0, 3, 2, 0, 1, 0] },
+    'Am/G':  { f: [3, 0, 2, 2, 1, 0], g: [4, 0, 2, 3, 1, 0] },
+    'G/F#':  { f: [2, -1, 0, 0, 3, 3], g: [1, 0, 0, 0, 3, 4] },
+    'G/D':   { f: [-1, -1, 0, 0, 0, 3], g: [0, 0, 0, 0, 0, 3] },
+    'E7/G#': { f: [4, -1, 0, 1, 0, 0], g: [4, 0, 0, 1, 0, 0] },
+    'D/A':   { f: [-1, 0, 0, 2, 3, 2], g: [0, 0, 0, 1, 3, 2] },
+    'F/C':   { f: [-1, 3, 3, 2, 1, 1], g: [0, 3, 4, 2, 1, 1], b: [1, 4, 5] },
+    'A/C#':  { f: [-1, 4, 2, 2, 2, 0], g: [0, 4, 1, 2, 3, 0] },
+    'A/E':   { f: [0, 0, 2, 2, 2, 0], g: [0, 0, 1, 2, 3, 0] },
+    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
   };
 
   // Barrégriffe für alles, was nicht in der Bibliothek steht (E- und A-Form)
@@ -423,11 +491,11 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   function formOf(ch) {
     const k = chordKey(ch.iv.map(i => i % 12));
     const map = { '0,4,7': 'maj', '0,3,7': 'min', '0,4,7,10': '7', '0,3,7,10': 'm7', '0,5,7': 'sus4', '0,2,7': 'sus2', '0,4,7,11': 'maj7' };
-    return map[k] || (ch.minor ? 'min' : 'maj');
+    return map[k] || null; // unbekannte Form → Griff-Finder
   }
 
   function barreShape(ch) {
-    const form = formOf(ch);
+    if (!formOf(ch)) return null;
     const opts = [];
     const mk = (forms, fings, rootStr, low) => {
       const r = (ch.root - rootStr + 12) % 12; // Bund des Grundtons
@@ -446,9 +514,95 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     return { f: o.f, g: o.g, b: o.b, barre: !!o.b };
   }
 
-  // Griff für ein Akkordsymbol: Bibliothek, sonst Barré, sonst null
+  /* Griff-Finder: sucht für jeden Akkord (auch Slash-Akkorde) einen spielbaren Griff.
+     Regeln: tiefster Ton = Bass, alle wichtigen Akkordtöne drin (Quinte darf fehlen),
+     max. 4 Bünde Spannweite, max. 4 Finger (oder Barré + 3), möglichst viele Saiten, tiefe Lage. */
+  const pcOfNote = m => ((m % 12) + 12) % 12;
+  function findShape(ch, prefer) {
+    const need = new Set(ch.pcs), essential = new Set([ch.root, ch.bass]);
+    for (const i of ch.iv) if (i % 12 !== 7) essential.add((ch.root + i) % 12);
+    const minStrings = ch.pcs.length <= 2 ? 3 : 4;
+    let best = null, bestScore = Infinity;
+    const cur = new Array(6);
+    const evaluate = () => {
+      const fr = cur;
+      let low = -1, high = -1, sounded = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] >= 0) { if (low < 0) low = s; high = s; sounded++; }
+      if (sounded < minStrings) return;
+      let interior = 0;
+      for (let s = low; s <= high; s++) if (fr[s] < 0) interior++;
+      if (interior > 1) return;
+      const trailing = 5 - high;
+      if (trailing > 1) return;
+      const got = new Set();
+      for (let s = 0; s < 6; s++) if (fr[s] >= 0) got.add(pcOfNote(STRING_MIDI[s] + fr[s]));
+      for (const e of essential) if (!got.has(e)) return;
+      let minF = 99, maxF = 0, fretted = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] > 0) { fretted++; minF = Math.min(minF, fr[s]); maxF = Math.max(maxF, fr[s]); }
+      if (fretted && maxF - minF > 3) return;
+      let barre = null, fingers = fretted;
+      if (fretted > 4) {
+        let bl = -1;
+        for (let s = 0; s < 6; s++) if (fr[s] === minF) { bl = s; break; }
+        for (let s = bl; s < 6; s++) if (fr[s] < minF) return; // leere/gedämpfte Saite unter dem Barré
+        const rest = fr.filter((f, s) => s >= bl ? f > minF : f > 0).length;
+        if (rest > 3) return;
+        barre = [minF, bl, 5];
+        fingers = rest + 1;
+      }
+      let score = (fretted ? minF : 0) * 1.3 + (6 - sounded) * 1.3 + interior * 3 + trailing * 2 + fingers * 0.6 + (barre ? 3 : 0) + (fretted ? (maxF - minF) * 0.7 : 0);
+      let opens = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] === 0) opens++;
+      if (opens && maxF >= 5) score += 3; // leere Saiten zu hoher Lage: unbequem
+      if (!barre) { // gleicher Bund weit auseinander, ohne Barré möglich → Streckung
+        for (let a = 0; a < 6; a++) for (let b = a + 2; b < 6; b++) if (fr[a] > 0 && fr[a] === fr[b]) { let open = false; for (let m = a + 1; m < b; m++) if (fr[m] <= 0) open = true; if (open) score += 1.5; }
+      }
+      if (!got.has((ch.root + 7) % 12) && need.has((ch.root + 7) % 12)) score += 1;
+      if (low >= 2) score += 1.5;
+      if (prefer) for (let s = 0; s < 6; s++) if (prefer[s] === fr[s] && fr[s] !== -1) score -= 0.9;
+      if (score < bestScore) { bestScore = score; best = { f: fr.slice(), barre }; }
+    };
+    for (let base = 1; base <= 9; base++) {
+      const opts = [];
+      for (let s = 0; s < 6; s++) {
+        const o = [-1];
+        if (base <= 3 && need.has(pcOfNote(STRING_MIDI[s]))) o.push(0);
+        for (let f = base; f <= base + 3; f++) if (need.has(pcOfNote(STRING_MIDI[s] + f))) o.push(f);
+        opts.push(o);
+      }
+      const rec = (s, started) => {
+        if (s === 6) { evaluate(); return; }
+        for (const v of opts[s]) {
+          if (!started && v >= 0 && pcOfNote(STRING_MIDI[s] + v) !== ch.bass) continue; // tiefster Ton muss der Bass sein
+          if (!started && v < 0 && s >= 3) continue; // spätestens die G-Saite muss klingen
+          cur[s] = v;
+          rec(s + 1, started || v >= 0);
+        }
+      };
+      rec(0, false);
+    }
+    if (!best) return null;
+    // Finger verteilen
+    const f = best.f, g = [0, 0, 0, 0, 0, 0];
+    const order = [];
+    for (let s = 0; s < 6; s++) if (f[s] > 0 && !(best.barre && f[s] === best.barre[0] && s >= best.barre[1])) order.push(s);
+    order.sort((a, b) => f[a] - f[b] || a - b);
+    let next = best.barre ? 2 : 1;
+    if (best.barre) for (let s = best.barre[1]; s < 6; s++) if (f[s] === best.barre[0]) g[s] = 1;
+    for (const s of order) g[s] = next++;
+    return { f, g, b: best.barre, found: true, score: bestScore };
+  }
+
+  const shapeCache = new Map();
+  // Griff für ein Akkordsymbol: Bibliothek → Barré-Form (bis 5. Bund) → Griff-Finder
   function shapeFor(sym) {
-    const s = sym.trim();
+    const s = String(sym || '').trim();
+    if (shapeCache.has(s)) return shapeCache.get(s);
+    const r = shapeFor0(s);
+    shapeCache.set(s, r);
+    return r;
+  }
+  function shapeFor0(s) {
     if (SHAPES[s]) return { ...SHAPES[s], name: s };
     const ch = parseChord(s);
     if (!ch) return null;
@@ -458,10 +612,14 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       if (c2 && c2.root === ch.root && c2.bass === ch.bass && chordKey(c2.pcs) === chordKey(ch.pcs)) return { ...sh, name: n };
     }
     if (ch.bass !== ch.root) {
-      const base = shapeFor(s.split('/')[0]);
-      return base ? { ...base, name: s, bassNote: ch.bass } : null;
+      const baseSym = s.split('/')[0], base = SHAPES[baseSym] || shapeFor(baseSym);
+      const fs = findShape(ch, base && base.f);
+      return fs ? { ...fs, name: s } : (base ? { ...base, name: s } : null);
     }
     const b = barreShape(ch);
+    if (b && (!b.b || b.b[0] <= 5)) return { ...b, name: s };
+    const fs = findShape(ch);
+    if (fs) return { ...fs, name: s };
     return b ? { ...b, name: s } : null;
   }
 
@@ -502,13 +660,13 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     return chordKey(ch.pcs.map(p => (p + capo) % 12));
   }
 
-  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
+  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTTheory = api;
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- dsp.js ---- */
-/* Gitarren-Trainer · Audioanalyse
+/* GuitarPal · Audioanalyse
    FFT, Tonhöhe (McLeod), Chroma mit Obertonmodell, Anschlagserkennung.
    Läuft im Browser und in Node (für Tests). */
 (function (root) {
@@ -912,7 +1070,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- recog.js ---- */
-/* Gitarren-Trainer · Erkennungslogik (Akkord, Ton, Anschlag) auf Basis von GTDSP + GTTheory */
+/* GuitarPal · Erkennungslogik (Akkord, Ton, Anschlag) auf Basis von GTDSP + GTTheory */
 (function (root) {
   'use strict';
   const D = root.GTDSP || require('./dsp.js');
@@ -1075,7 +1233,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- data.js ---- */
-/* Gitarren-Trainer · Kurs und vorinstallierte Songs */
+/* GuitarPal · Kurs und vorinstallierte Songs */
 (function (root) {
   'use strict';
 
@@ -1237,53 +1395,286 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     { id: 'l5', title: 'Level 5 · Kapo & Barré', sub: 'Bm, F#m, Songs in jeder Tonart', soon: 'kommt mit v0.4', lessons: [] }
   ];
 
-  // Gemeinfreie Traditionals. bars: ein Eintrag pro Takt, zwei Akkorde = halber Takt je Akkord
+  /* Songs. Zwei Formate:
+     - bars:  ein Eintrag pro Takt ("G" oder "G C" = je halber Takt)
+     - lines: Akkordblatt-Zeilen wie auf einem Chord-Sheet (ohne Text). Token: "G" = 1 Takt,
+              "G:2" = 2 Takte, "G:h" = halber, "G:q" = Viertel-Takt. Eine Zeile mit nur einem Akkord
+              ohne Angabe = 2 Takte. "|" ist nur Optik. " x2" am Zeilenende wiederholt die Zeile.
+     approx: Akkorde stimmen, Taktlängen sind angenähert (im Warte-Modus egal). */
   const SONGS = [
+    // ---------- Tyler Childers ----------
     {
-      id: 'down-in-the-valley', title: 'Down in the Valley', artist: 'Traditional', year: '19. Jh.', bpm: 100, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'feathered-indians', title: 'Feathered Indians', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'G', capo: 0,
+      bpm: 87, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Gleiche Tonart wie das Original (dort Kapo 5 mit D-Griffen).',
+      sections: [
+        { name: 'Intro', lines: ['G D Cadd9 x2'] },
+        { name: 'Strophe 1', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Zwischenspiel', lines: ['G D Cadd9'] },
+        { name: 'Strophe 2', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Refrain', lines: ['D7 Cadd9 x4', 'Em D Cadd9 x2', 'D:2', 'Cadd9:2 G:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Cadd9 x2'] },
+        { name: 'Strophe 3', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Refrain', lines: ['D7 Cadd9 x4', 'Em D Cadd9 x2', 'D:2', 'Cadd9:2 G:2'] },
+        { name: 'Outro', lines: ['G D Cadd9 x2', 'Em:2'] }
+      ]
+    },
+    {
+      id: 'lady-may', title: 'Lady May', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'Eb', capo: 3,
+      bpm: 92, beats: 4, groove: 'ballad', pattern: 'h', approx: true,
+      tip: 'Im Original gezupft. Geschlagen klingt es mit denselben Griffen auch gut.',
+      sections: [
+        { name: 'Intro', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Strophe 1', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Refrain', lines: ['| Am:q G/B:q C:h | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Zwischenspiel', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Strophe 2', lines: ['| C | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Refrain', lines: ['| Am:q G/B:q C:h | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Outro', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h |'] }
+      ]
+    },
+    {
+      id: 'all-yourn', title: "All Your'n", artist: 'Tyler Childers', group: 'Tyler Childers', year: '2019', key: 'B', capo: 4,
+      bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Strophe 1', lines: ['G Am C Bm:h Am:h G x4'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x2'] },
+        { name: 'Zwischenspiel', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Strophe 2', lines: ['G Am C Bm:h Am:h G x2'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x2'] },
+        { name: 'Zwischenspiel', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x3'] },
+        { name: 'Outro', lines: ['G Am C Bm:h Am:h G', 'G:h F:h Eb:2'] }
+      ]
+    },
+    {
+      id: 'whitehouse-road', title: 'Whitehouse Road', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'G', capo: 0,
+      bpm: 88, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Gleiche Tonart wie das Original (dort Drop D, Kapo 5). Hier in Normalstimmung.',
+      sections: [
+        { name: 'Intro', lines: ['G F C x2'] },
+        { name: 'Strophe 1', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C'] },
+        { name: 'Zwischenspiel', lines: ['G F C G F C'] },
+        { name: 'Strophe 2', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F C'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'F C'] },
+        { name: 'Zwischenspiel', lines: ['G F C'] },
+        { name: 'Strophe 3', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'C:2', 'C:2'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C G x3'] },
+        { name: 'Outro', lines: ['F C G F C G'] }
+      ]
+    },
+    // ---------- George Strait ----------
+    {
+      id: 'amarillo-by-morning', title: 'Amarillo by Morning', artist: 'George Strait', group: 'George Strait', year: '1982', key: 'D → E', capo: 0,
+      bpm: 120, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Vor der letzten Strophe geht es einen Ganzton hoch nach E.',
+      sections: [
+        { name: 'Intro', lines: ['D F#m G A x2'] },
+        { name: 'Strophe 1', lines: ['D F#m G D', 'D F#m G A7', 'G A', 'D F#m Bm', 'D F#m G A', 'D:2'] },
+        { name: 'Zwischenspiel', lines: ['D F#m G A'] },
+        { name: 'Strophe 2', lines: ['D F#m G D', 'D F#m G A7', 'G A', 'D F#m Bm', 'D F#m G A', 'D:2'] },
+        { name: 'Tonartwechsel', lines: ['D F#m G A'] },
+        { name: 'Strophe 3 (in E)', lines: ['E G#m A E', 'E G#m A B7', 'A B7', 'E G#m C#m', 'E B7 A B7', 'E A:h B7:h', 'E B7 A B7', 'E:2'] },
+        { name: 'Outro', lines: ['E G#m A B x2', 'E:2'] }
+      ]
+    },
+    {
+      id: 'check-yes-or-no', title: 'Check Yes or No', artist: 'George Strait', group: 'George Strait', year: '1995', key: 'F', capo: 3,
+      bpm: 112, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D A G x2'] },
+        { name: 'Strophe 1', lines: ['D A G x3', 'G A'] },
+        { name: 'Refrain', lines: ['D Bm G', 'A:2', 'D Bm G', 'A:2', 'G A'] },
+        { name: 'Zwischenspiel', lines: ['D A G x2'] },
+        { name: 'Strophe 2', lines: ['D A G x4', 'G A'] },
+        { name: 'Refrain', lines: ['D Bm G', 'A:2', 'D Bm G', 'A:2', 'G A'] },
+        { name: 'Outro', lines: ['D A G x2'] }
+      ]
+    },
+    {
+      id: 'all-my-exs', title: "All My Ex's Live in Texas", artist: 'George Strait', group: 'George Strait', year: '1987', key: 'A', capo: 0,
+      bpm: 126, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      tip: 'B♭dim ist ein Durchgangsakkord zwischen Bm und A. Zur Not einfach weglassen.',
+      sections: [
+        { name: 'Intro', lines: ['A E:h E7:h E:h E7:h A'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Strophe 1', lines: ['A:2 Bm:2', 'E E7 E A', 'Bm:2', 'B7 E'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Solo', lines: ['A E:h E7:h E:h E7:h A'] },
+        { name: 'Strophe 2', lines: ['A:2 Bm:2', 'E E7 E A', 'Bm:2', 'B7 E'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Schluss', lines: ['E:h E7:h E:h E7:h', 'E A:2'] }
+      ]
+    },
+    {
+      id: 'the-chair', title: 'The Chair', artist: 'George Strait', group: 'George Strait', year: '1985', key: 'A', capo: 2,
+      bpm: 90, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Der Song hat keinen Refrain. Achte auf die Basslinie: C/D, E7/G#, G/F#, Am/G.',
+      sections: [
+        { name: 'Teil 1', lines: ['G:h Gsus2:h G:h Gsus2:h G', 'Am7 C/D D7 G', 'Am D7 Gsus2:h G:h', 'G Am7', 'C/D D7', 'Gsus2:h G:h Gsus2:h G:h Am', 'D7 Am7 D7', 'G Am D7 Gsus2:h G:h'] },
+        { name: 'Teil 2', lines: ['G Am', 'C Bm Am E7/G#', 'Am D7 G', 'Am7 C/D G Am7', 'C/D G', 'Am D7', 'G G/F# Em'] },
+        { name: 'Schluss', lines: ['C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G', 'C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G'] }
+      ]
+    },
+    // ---------- Randy Travis ----------
+    {
+      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0,
+      bpm: 92, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Strophe 1', lines: ['D G D', 'G D', 'G D', 'E A', 'D G D', 'G D', 'G D', 'E A'] },
+        { name: 'Refrain', lines: ['D:h G:h D:h G:h D', 'G D', 'E A', 'D G D', 'G D', 'G:h A:h D:h G:h E:h A:h D'] },
+        { name: 'Strophe 2', lines: ['G D', 'G D', 'G D', 'E A', 'D G:2', 'G D', 'G A D', 'E A D'] },
+        { name: 'Refrain', lines: ['D:h G:h D:h G:h D', 'G D', 'E A', 'D G D', 'G D', 'G:h A:h D:h G:h E:h A:h D'] },
+        { name: 'Schluss', lines: ['G A D', 'G:h A:h D:h G:h E:h A:h', 'Bm G E A D:2'] }
+      ]
+    },
+    {
+      id: 'deeper-than-the-holler', title: 'Deeper Than the Holler', artist: 'Randy Travis', group: 'Randy Travis', year: '1988', key: 'G', capo: 0,
+      bpm: 104, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Hier in G, die einfachste Tonart. Das Original klingt in F (Kapo 3 mit D-Griffen).',
+      sections: [
+        { name: 'Strophe 1', lines: ['G C G C x3', 'G C G C G', 'Am G', 'C Am C D'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] },
+        { name: 'Strophe 2', lines: ['G C G C', 'G C G C G', 'Am G', 'C Am C D'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] }
+      ]
+    },
+    {
+      id: 'diggin-up-bones', title: "Diggin' Up Bones", artist: 'Randy Travis', group: 'Randy Travis', year: '1986', key: 'E', capo: 0,
+      bpm: 96, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Strophe 1', lines: ['E:2', 'E:2', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Strophe 2', lines: ['E:2', 'E:2', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Solo', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E:2'] }
+      ]
+    },
+    // ---------- Klassiker ----------
+    {
+      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2,
+      bpm: 140, beats: 4, groove: 'train', pattern: 'q',
+      sections: [
+        { name: 'Intro', lines: ['G D Em C', 'G D C:2'] },
+        { name: 'Strophe 1', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Em C', 'G D C:2'] },
+        { name: 'Strophe 2', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] }
+      ]
+    },
+    {
+      id: 'country-roads', title: 'Take Me Home, Country Roads', artist: 'John Denver', group: 'Klassiker', year: '1971', key: 'A', capo: 2,
+      bpm: 82, beats: 4, groove: 'two', pattern: 'q',
+      sections: [
+        { name: 'Intro', lines: ['G:4'] },
+        { name: 'Strophe 1', lines: ['G:2 Em:2', 'D:2 C G', 'G:2 Em:2', 'D:2 C G'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Strophe 2', lines: ['G:2 Em:2', 'D:2 C G', 'G:2 Em:2', 'D:2 C G'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Bridge', lines: ['Em D G:2', 'C G D:2', 'Em F C G', 'D:2 D7:2'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Outro', lines: ['D:2 G:2 x2'] }
+      ]
+    },
+    {
+      id: 'folsom-prison-blues', title: 'Folsom Prison Blues', artist: 'Johnny Cash', group: 'Klassiker', year: '1955', key: 'E', capo: 0,
+      bpm: 112, beats: 4, groove: 'train', pattern: 'bc',
+      tip: 'Der Boom-Chick-Klassiker: Basston, Schlag, Basston, Schlag.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 2', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Solo', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 3', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 4', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] }
+      ]
+    },
+    {
+      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0,
+      bpm: 144, beats: 3, groove: 'waltz', pattern: 'w',
+      tip: 'Nur zwei Akkorde. Das Original ist im 6/8-Takt; hier zählt jeder Takt drei Achtel.',
+      sections: [
+        { name: 'Intro', lines: ['A:4 Bm:4 x2'] },
+        { name: 'Strophe 1', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Strophe 2', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Outro', lines: ['A:4 Bm:4', 'A:4'] }
+      ]
+    },
+    // ---------- Traditionals (gemeinfrei) ----------
+    {
+      id: 'down-in-the-valley', title: 'Down in the Valley', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 100, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'D', 'D', 'D', 'D', 'G'] }], form: [0, 0, 0, 0]
     },
     {
-      id: 'clementine', title: 'Oh My Darling, Clementine', artist: 'Traditional', year: '1884', bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'clementine', title: 'Oh My Darling, Clementine', artist: 'Traditional', group: 'Traditionals', year: '1884', key: 'G', bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'G', 'D', 'D', 'G', 'D', 'G'] }], form: [0, 0, 0, 0]
     },
     {
-      id: 'red-river-valley', title: 'Red River Valley', artist: 'Traditional', year: '1870er', bpm: 96, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'tom-dooley', title: 'Tom Dooley', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 104, beats: 4, groove: 'two', pattern: 'bc',
+      sections: [{ name: 'Refrain', lines: ['G G G D7', 'D7 D7 D7 G'] }, { name: 'Strophe', lines: ['G G G D7', 'D7 D7 D7 G'] }], form: [0, 1, 0, 1, 0]
+    },
+    {
+      id: 'red-river-valley', title: 'Red River Valley', artist: 'Traditional', group: 'Traditionals', year: '1870er', key: 'G', bpm: 96, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'D', 'D', 'D', 'D', 'G', 'G', 'G', 'C', 'C', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'will-the-circle', title: 'Will the Circle Be Unbroken', artist: 'Habershon & Gabriel', year: '1907', bpm: 100, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'will-the-circle', title: 'Will the Circle Be Unbroken', artist: 'Habershon & Gabriel', group: 'Traditionals', year: '1907', key: 'G', bpm: 100, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'G', 'G', 'C', 'C', 'G', 'G', 'G', 'G', 'G', 'G', 'D', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'amazing-grace', title: 'Amazing Grace', artist: 'Traditional', year: '1779/1835', bpm: 84, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'amazing-grace', title: 'Amazing Grace', artist: 'Traditional', group: 'Traditionals', year: '1779/1835', key: 'G', bpm: 84, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'C', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'G', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'shell-be-coming', title: "She'll Be Coming 'Round the Mountain", artist: 'Traditional', year: 'um 1900', bpm: 112, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'shell-be-coming', title: "She'll Be Coming 'Round the Mountain", artist: 'Traditional', group: 'Traditionals', year: 'um 1900', key: 'G', bpm: 112, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'C', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'keep-on-the-sunny-side', title: 'Keep on the Sunny Side', artist: 'Blenkhorn & Entwisle', year: '1899', bpm: 108, beats: 4, groove: 'two', pattern: 'bc', level: 2,
+      id: 'saints', title: 'When the Saints Go Marching In', artist: 'Traditional', group: 'Traditionals', year: 'um 1900', key: 'G', bpm: 120, beats: 4, groove: 'two', pattern: 'q',
+      sections: [{ name: 'Strophe', lines: ['G G G G', 'G G D7 D7', 'G G7 C C', 'G D7 G G'] }], form: [0, 0, 0]
+    },
+    {
+      id: 'swing-low', title: 'Swing Low, Sweet Chariot', artist: 'Traditional (Spiritual)', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 80, beats: 4, groove: 'ballad', pattern: 'h',
+      sections: [{ name: 'Refrain', lines: ['G C:h G:h', 'G D7', 'G C:h G:h', 'G D7:h G:h'] }], form: [0, 0, 0]
+    },
+    {
+      id: 'banks-of-the-ohio', title: 'Banks of the Ohio', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 92, beats: 4, groove: 'ballad', pattern: 'h',
+      sections: [{ name: 'Strophe', lines: ['G G D7 D7', 'D7 D7 G G'] }, { name: 'Refrain', lines: ['G G7 C C', 'G D7 G G'] }], form: [0, 1, 0, 1]
+    },
+    {
+      id: 'oh-susanna', title: 'Oh! Susanna', artist: 'Stephen Foster', group: 'Traditionals', year: '1848', key: 'G', bpm: 116, beats: 4, groove: 'two', pattern: 'bc',
+      sections: [{ name: 'Strophe', lines: ['G G G D7', 'G G D7 G', 'G G G D7', 'G G D7 G'] }, { name: 'Refrain', lines: ['C C G G', 'G G D7 D7', 'G G G D7', 'G G D7 G'] }], form: [0, 1, 0, 1]
+    },
+    {
+      id: 'keep-on-the-sunny-side', title: 'Keep on the Sunny Side', artist: 'Blenkhorn & Entwisle', group: 'Traditionals', year: '1899', key: 'G', bpm: 108, beats: 4, groove: 'two', pattern: 'bc', level: 2,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'C', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'G', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'wabash-cannonball', title: 'Wabash Cannonball', artist: 'Traditional', year: '1904', bpm: 116, beats: 4, groove: 'train', pattern: 'bc', level: 2,
+      id: 'wabash-cannonball', title: 'Wabash Cannonball', artist: 'Traditional', group: 'Traditionals', year: '1904', key: 'G', bpm: 116, beats: 4, groove: 'train', pattern: 'bc', level: 2,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G', 'G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'] }], form: [0, 0]
     },
+    // ---------- Übungsgrooves ----------
     {
-      id: 'groove-a', title: 'Übung: Two-Step in A', artist: 'Übungsgroove', year: '', bpm: 92, beats: 4, groove: 'two', pattern: 'bc', level: 2,
+      id: 'groove-a', title: 'Übung: Two-Step in A', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'A', bpm: 92, beats: 4, groove: 'two', pattern: 'bc', level: 2,
       sections: [{ name: 'Runde', bars: ['A', 'A', 'D', 'D', 'E', 'E', 'A', 'A', 'A', 'A', 'D', 'D', 'A', 'E', 'A', 'A'] }], form: [0, 0]
     },
     {
-      id: 'groove-e', title: 'Übung: Boom-Chick in E', artist: 'Übungsgroove', year: '', bpm: 96, beats: 4, groove: 'train', pattern: 'bc', level: 2,
+      id: 'groove-e', title: 'Übung: Boom-Chick in E', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'E', bpm: 96, beats: 4, groove: 'train', pattern: 'bc', level: 2,
       sections: [{ name: 'Runde', bars: ['E', 'E', 'E', 'E', 'A', 'A', 'E', 'E', 'B7', 'B7', 'E', 'E', 'B7', 'B7', 'E', 'E'] }], form: [0, 0]
     },
     {
-      id: 'groove-am', title: 'Übung: Moll-Ballade', artist: 'Übungsgroove', year: '', bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', level: 2,
+      id: 'groove-am', title: 'Übung: Moll-Ballade', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'Am', bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', level: 2,
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
+  const GROUPS = ['Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {
@@ -1293,13 +1684,13 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] }
   };
 
-  const api = { LEVELS, SONGS, PATTERNS };
+  const api = { LEVELS, SONGS, PATTERNS, GROUPS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTData = api;
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- parser.js ---- */
-/* Gitarren-Trainer · Akkord-Sheets einlesen (Ultimate-Guitar-Stil, ChordPro, "Intro: G C D") */
+/* GuitarPal · Akkord-Sheets einlesen (Ultimate-Guitar-Stil, ChordPro, "Intro: G C D") */
 (function (root) {
   'use strict';
   const T = root.GTTheory || require('./theory.js');
@@ -1334,9 +1725,9 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       const parts = tk.t.split('|').filter(Boolean);
       if (!parts.length) continue;
       for (const p of parts) {
-        if (NOISE_TOKEN.test(p)) { if (/^N\.?C\.?$/i.test(p)) chords.push({ sym: 'N.C.', col: tk.col }); continue; }
+        if (NOISE_TOKEN.test(p)) { if (/^N\.?C\.?$/i.test(p)) chords.push({ sym: 'N.C.', col: tk.col, len: p.length }); continue; }
         if (!isChordToken(p)) return null;
-        chords.push({ sym: cleanChordToken(p), col: tk.col + tk.t.indexOf(p) });
+        chords.push({ sym: cleanChordToken(p), col: tk.col + tk.t.indexOf(p), len: p.length });
       }
     }
     return chords.length ? { chords, repeat } : null;
@@ -1379,44 +1770,66 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 
   function parseSheet(text) {
     const lines = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
-    const res = { title: '', artist: '', capo: 0, key: '', sections: [], warnings: [] };
-    let cur = null;
+    const res = { title: '', artist: '', capo: 0, key: '', sections: [], warnings: [], textLines: [], occ: {} };
+    let cur = null, n = 0;
+    const out = res.textLines;
     const ensure = name => { if (!cur || name) { cur = { name: name || 'Teil', lines: [] }; res.sections.push(cur); } return cur; };
+    // merkt sich, wo ein Akkord im Text steht (für das Akkordblatt)
+    const mark = (lineIdx, chords, offset = 0) => chords.map(c => {
+      const ref = 'o' + (n++);
+      res.occ[ref] = [lineIdx, c.col + offset, c.len || c.sym.length];
+      return { sym: c.sym, col: c.col, ref };
+    });
     for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i];
-      const line = raw.replace(/\[\/?ch\]|\[\/?tab\]/g, '');
+      const line = lines[i].replace(/\[\/?ch\]|\[\/?tab\]/g, '').replace(/\s+$/, '');
       const s = line.trim();
-      if (!s) continue;
+      if (!s) { if (out.length && out[out.length - 1] !== '') out.push(''); continue; }
       if (!res.title) {
         const tm = /^(.+?)\s+(?:chords|tabs?|akkorde|ukulele chords)\s+(?:by|von)\s+(.+)$/i.exec(s);
         if (tm) { res.title = tm[1].trim(); res.artist = tm[2].trim(); continue; }
       }
       const capo = parseCapo(s);
-      if (capo !== null && !chordLine(s)) { res.capo = capo; continue; }
+      if (capo !== null && !chordLine(s)) { res.capo = capo; out.push(line); continue; }
       const km = /^(key|tonart)\s*:\s*(\S+)/i.exec(s);
-      if (km) { res.key = km[2]; continue; }
+      if (km) { res.key = km[2]; out.push(line); continue; }
       if (/^(tuning|stimmung|author|difficulty|strumming|bpm|tempo)\s*:/i.test(s)) continue;
       const hdr = sectionHeader(s);
       if (hdr) {
         ensure(hdr.name);
-        if (hdr.rest) { const cl = chordLine(hdr.rest); if (cl) cur.lines.push({ chords: cl.chords, repeat: cl.repeat, lyric: '' }); }
+        out.push(line);
+        if (hdr.rest) {
+          const cl = chordLine(hdr.rest);
+          if (cl) cur.lines.push({ chords: mark(out.length - 1, cl.chords, line.indexOf(hdr.rest)), repeat: cl.repeat, lyric: '' });
+        }
         continue;
       }
       const cl = chordLine(line);
       if (cl) {
         ensure();
-        // Folgezeile = Text, wenn sie kein Akkord/Teil ist
+        out.push(line);
+        const chords = mark(out.length - 1, cl.chords);
         let lyric = '';
-        const nx = lines[i + 1] !== undefined ? lines[i + 1].replace(/\[\/?ch\]/g, '') : '';
-        if (nx.trim() && !chordLine(nx) && !sectionHeader(nx.trim()) && !inlineChords(nx)) { lyric = nx; i++; }
-        cur.lines.push({ chords: cl.chords, repeat: cl.repeat, lyric, width: line.replace(/\s+$/, '').length });
+        const nx = lines[i + 1] !== undefined ? lines[i + 1].replace(/\[\/?ch\]/g, '').replace(/\s+$/, '') : '';
+        if (nx.trim() && !chordLine(nx) && !sectionHeader(nx.trim()) && !inlineChords(nx)) { lyric = nx; i++; out.push(nx); }
+        cur.lines.push({ chords, repeat: cl.repeat, lyric, width: line.length });
         continue;
       }
       const ic = inlineChords(line);
-      if (ic) { ensure(); cur.lines.push({ chords: ic.chords, repeat: 1, lyric: ic.lyric, width: ic.lyric.length }); continue; }
-      // reine Textzeile ohne Akkorde: hängt am vorherigen Akkord
+      if (ic) {
+        ensure();
+        // ChordPro → Akkordzeile über dem Text
+        let chordRow = '';
+        for (const c of ic.chords) { if (chordRow.length < c.col) chordRow += ' '.repeat(c.col - chordRow.length); else if (chordRow.length) chordRow += ' '; c.col = chordRow.length; chordRow += c.sym; }
+        out.push(chordRow);
+        const chords = mark(out.length - 1, ic.chords);
+        if (ic.lyric) out.push(ic.lyric);
+        cur.lines.push({ chords, repeat: 1, lyric: ic.lyric, width: Math.max(ic.lyric.length, chordRow.length) });
+        continue;
+      }
+      out.push(line);
       if (cur && cur.lines.length) cur.lines[cur.lines.length - 1].extra = (cur.lines[cur.lines.length - 1].extra || 0) + 1;
     }
+    while (out.length && out[out.length - 1] === '') out.pop();
     res.sections = res.sections.filter(sc => sc.lines.length);
     const used = new Set();
     res.sections.forEach(sc => sc.lines.forEach(l => l.chords.forEach(c => { if (c.sym !== 'N.C.') used.add(c.sym); })));
@@ -1426,39 +1839,33 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     return res;
   }
 
-  // Wandelt das Sheet in eine Song-Zeitleiste um: pro Teil eine Folge {c, b} (b = Schläge)
+  // Wandelt das Sheet in eine Song-Zeitleiste um: pro Teil eine Folge {c, b, ref} (b = Schläge)
   function toSong(parsed, o = {}) {
     const beats = o.beats || 4, barsPerLine = o.barsPerLine || 4, half = beats % 2 === 0 ? beats / 2 : beats;
     const sections = [];
     let carry = null;
     for (const sc of parsed.sections) {
       const seq = [];
-      const push = (c, b) => {
-        if (b <= 0) return;
-        const last = seq[seq.length - 1];
-        if (last && last.c === c) last.b += b; else seq.push({ c, b });
-      };
+      const push = (c, b, ref) => { if (b > 0) seq.push({ c, b, ref }); };
       for (const ln of sc.lines) {
         for (let r = 0; r < (ln.repeat || 1); r++) {
           if (ln.lyric && ln.lyric.trim()) {
             const total = barsPerLine * beats * (1 + (ln.extra || 0));
             const width = Math.max(ln.lyric.replace(/\s+$/, '').length, ln.width || 0, 8);
             const pos = ln.chords.map(c => Math.round((c.col / width) * total / half) * half);
-            // Anfang der Zeile vor dem ersten Akkord: vorherigen Akkord weiterspielen
-            if (pos[0] > 0 && carry) push(carry, pos[0]);
+            if (pos[0] > 0 && carry) push(carry.sym, pos[0], carry.ref);
             else if (pos[0] > 0) pos[0] = 0;
             for (let k = 0; k < ln.chords.length; k++) {
-              const end = k + 1 < ln.chords.length ? Math.max(pos[k + 1], pos[k] + half) : total;
               if (k + 1 < ln.chords.length && pos[k + 1] < pos[k] + half) pos[k + 1] = pos[k] + half;
-              push(ln.chords[k].sym, Math.max(half, end - pos[k]));
-              carry = ln.chords[k].sym;
+              const end = k + 1 < ln.chords.length ? pos[k + 1] : Math.max(total, pos[k] + half);
+              push(ln.chords[k].sym, Math.max(half, end - pos[k]), ln.chords[k].ref);
+              carry = ln.chords[k];
             }
           } else {
-            for (const c of ln.chords) { push(c.sym, beats); carry = c.sym; }
+            for (const c of ln.chords) { push(c.sym, beats, c.ref); carry = c; }
           }
         }
       }
-      // auf volle Takte auffüllen
       const tot = seq.reduce((a, e) => a + e.b, 0);
       if (tot % beats && seq.length) seq[seq.length - 1].b += beats - (tot % beats);
       if (seq.length) sections.push({ name: sc.name, seq });
@@ -1467,9 +1874,10 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       id: 'imp-' + Date.now().toString(36),
       title: o.title || parsed.title || 'Mein Song',
       artist: o.artist || parsed.artist || '',
-      bpm: o.bpm || 96, beats, capo: o.capo !== undefined ? o.capo : parsed.capo,
+      bpm: o.bpm || 96, beats, capo: o.capo !== undefined ? o.capo : parsed.capo, key: parsed.key || '',
       groove: o.groove || (beats === 3 ? 'waltz' : 'two'), pattern: o.pattern || 'h',
-      sections, form: sections.map((_, i) => i), source: 'import', barsPerLine
+      sections, form: sections.map((_, i) => i), source: 'import', barsPerLine, approx: true,
+      sheet: { lines: parsed.textLines, occ: parsed.occ }
     };
   }
 
@@ -1479,7 +1887,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- synth.js ---- */
-/* Gitarren-Trainer · Klangerzeugung: Nylon-Gitarre, Drums, Bass, Klick, Transport */
+/* GuitarPal · Klangerzeugung: Nylon-Gitarre, Drums, Bass, Klick, Transport */
 (function (root) {
   'use strict';
   const S = {};
@@ -1738,14 +2146,14 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- audio.js ---- */
-/* Gitarren-Trainer · Audio-Kontext, Mikrofon, Zeitbasis, Wake Lock */
+/* GuitarPal · Audio-Kontext, Mikrofon, Zeitbasis, Wake Lock */
 (function (root) {
   'use strict';
   const D = root.GTDSP, S = root.GTSynth;
   const A = { ctx: null, det: null, stream: null, on: false, latency: 0.06, listeners: new Set() };
   let node = null, src = null, sink = null, lastFrame = 0, lastTime = 0, wake = null, stopTimer = null;
 
-  const WORKLET = "// Gitarren-Trainer · reicht Mikrofon-Blöcke (1024 Samples + Zeitstempel) an die Seite weiter\nclass GTTap extends AudioWorkletProcessor {\n  constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }\n  process(inputs) {\n    const ch = inputs[0] && inputs[0][0];\n    if (ch) for (let i = 0; i < ch.length; i++) {\n      this.b[this.n++] = ch[i];\n      if (this.n === 1024) {\n        this.port.postMessage({ b: this.b, t: currentTime + (i - 1023) / sampleRate }, [this.b.buffer]);\n        this.b = new Float32Array(1024);\n        this.n = 0;\n      }\n    }\n    return true;\n  }\n}\nregisterProcessor('gt-tap', GTTap);\n";
+  const WORKLET = "// GuitarPal · reicht Mikrofon-Blöcke (1024 Samples + Zeitstempel) an die Seite weiter\nclass GTTap extends AudioWorkletProcessor {\n  constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }\n  process(inputs) {\n    const ch = inputs[0] && inputs[0][0];\n    if (ch) for (let i = 0; i < ch.length; i++) {\n      this.b[this.n++] = ch[i];\n      if (this.n === 1024) {\n        this.port.postMessage({ b: this.b, t: currentTime + (i - 1023) / sampleRate }, [this.b.buffer]);\n        this.b = new Float32Array(1024);\n        this.n = 0;\n      }\n    }\n    return true;\n  }\n}\nregisterProcessor('gt-tap', GTTap);\n";
 
   // Muss synchron in einem Tipp-Handler laufen (iOS)
   A.unlock = function () {
@@ -1873,7 +2281,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- ui.js ---- */
-/* Gitarren-Trainer · UI-Helfer: Icons, Griffbilder, Griffbrett, Sterne */
+/* GuitarPal · UI-Helfer: Icons, Griffbilder, Griffbrett, Sterne */
 (function (root) {
   'use strict';
   const T = root.GTTheory;
@@ -2004,17 +2412,17 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- app.js ---- */
-/* Gitarren-Trainer · App */
+/* GuitarPal · App */
 (function () {
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
 
   /* ================= Speicher ================= */
-  const KEY = 'gitarren-trainer.v1';
+  const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
   const DEFAULTS = {
-    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false },
+    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'blatt' },
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false
   };
   function merge(a, b) {
@@ -2023,7 +2431,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     return o;
   }
   let st;
-  try { st = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { st = merge(DEFAULTS, {}); }
+  try { st = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = merge(DEFAULTS, {}); }
   let saveT = null;
   function save(now) {
     clearTimeout(saveT);
@@ -2084,21 +2492,58 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     }
   }, 1000);
 
-  /* ================= Song-Zeitleiste ================= */
+  /* ================= Song-Zeitleiste und Akkordblatt ================= */
+  const DUR = { h: 0.5, q: 0.25 };
+  function parseLine(str, beats) {
+    let s = String(str).trim(), rep = 1;
+    const m = /\s+x(\d+)\s*$/i.exec(s);
+    if (m) { rep = +m[1]; s = s.slice(0, m.index); }
+    const toks = s.split(/\s+/).filter(t => t && t !== '|').map(t => {
+      const i = t.lastIndexOf(':');
+      const c = i > 0 ? t.slice(0, i) : t, d = i > 0 ? t.slice(i + 1) : undefined;
+      return { c, bars: d === undefined ? null : (DUR[d] !== undefined ? DUR[d] : +d) };
+    });
+    if (toks.length === 1 && toks[0].bars === null) toks[0].bars = 2;
+    toks.forEach(t => { if (!(t.bars > 0)) t.bars = 1; t.b = t.bars * beats; });
+    return { toks, rep };
+  }
+  // Teile in Form-Reihenfolge → Zeilen → Akkorde (jeder mit eindeutiger Ref fürs Akkordblatt)
+  function sheetModel(song) {
+    const beats = song.beats || 4;
+    const form = song.form || song.sections.map((_, i) => i);
+    return form.map((si, fi) => {
+      const sec = song.sections[si] || { name: '', lines: [] };
+      let lines = [];
+      if (sec.lines) lines = sec.lines.map(l => parseLine(l, beats));
+      else if (sec.bars) {
+        for (let i = 0; i < sec.bars.length; i += 4) {
+          lines.push({ rep: 1, toks: sec.bars.slice(i, i + 4).flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, bars: 1 / cs.length, b: beats / cs.length })); }) });
+        }
+      } else if (sec.seq) {
+        let cur = [], acc = 0;
+        for (const e of sec.seq) {
+          cur.push({ c: e.c, b: e.b, bars: e.b / beats, ref: e.ref });
+          acc += e.b;
+          if (acc >= beats * 4) { lines.push({ toks: cur, rep: 1 }); cur = []; acc = 0; }
+        }
+        if (cur.length) lines.push({ toks: cur, rep: 1 });
+      }
+      lines.forEach((ln, li) => ln.toks.forEach((t, ti) => { t.ref = t.ref || `f${fi}-l${li}-t${ti}`; }));
+      return { name: sec.name, lines };
+    });
+  }
   function timeline(song, capo = 0) {
     const beats = song.beats || 4, events = [];
     let t = 0;
-    const form = song.form || song.sections.map((_, i) => i);
-    for (const si of form) {
-      const sec = song.sections[si];
-      if (!sec) continue;
-      const seq = sec.seq || sec.bars.flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, b: beats / cs.length })); });
-      seq.forEach((e, k) => {
+    for (const sec of sheetModel(song)) {
+      let first = true;
+      for (const ln of sec.lines) for (let r = 0; r < ln.rep; r++) for (const tk of ln.toks) {
         const last = events[events.length - 1];
-        if (last && last.c === e.c && k > 0) last.dur += e.b;
-        else events.push({ c: e.c, start: t, dur: e.b, sec: k === 0 ? sec.name : null });
-        t += e.b;
-      });
+        if (last && last.c === tk.c && !first) { last.dur += tk.b; last.refs.push({ ref: tk.ref, start: t, dur: tk.b }); }
+        else events.push({ c: tk.c, start: t, dur: tk.b, sec: first ? sec.name : null, refs: [{ ref: tk.ref, start: t, dur: tk.b }] });
+        first = false;
+        t += tk.b;
+      }
     }
     for (const ev of events) {
       if (ev.c === 'N.C.' || !T.parseChord(ev.c)) { ev.nc = true; continue; }
@@ -2108,6 +2553,37 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       ev.root = 40 + (((ch.bass + capo) % 12 - 4 + 12) % 12);
     }
     return { events, total: t, beats };
+  }
+  // Schwierigkeit aus den Griffen: 1 offene Akkorde, 2 Slash/Sus/kleines F, 3 Barré
+  const EASY = new Set(['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'G7', 'C7', 'B7', 'Cadd9', 'Em7', 'Am7']);
+  function difficulty(song) {
+    let lv = 1;
+    for (const c of songChords(song)) {
+      const sh = T.shapeFor(c);
+      if (sh && sh.b && sh.b[2] - sh.b[1] >= 3) return 3;
+      if (!EASY.has(c)) lv = 2;
+    }
+    return lv;
+  }
+  const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
+
+  function chordStrip(song, capo) {
+    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div>`;
+  }
+  function sheetHTML(song) {
+    if (song.sheet && song.sheet.lines) {
+      const byLine = new Map();
+      for (const [ref, v] of Object.entries(song.sheet.occ || {})) { if (!byLine.has(v[0])) byLine.set(v[0], []); byLine.get(v[0]).push({ ref, col: v[1], len: v[2] }); }
+      return '<div class="txt">' + song.sheet.lines.map((ln, i) => {
+        const oc = (byLine.get(i) || []).sort((a, b) => a.col - b.col);
+        if (!oc.length) return `<div class="tl${/^\s*\[.*\]\s*$/.test(ln) ? ' hd' : ''}">${esc(ln) || '&nbsp;'}</div>`;
+        let h = '', p = 0;
+        for (const o of oc) { h += esc(ln.slice(p, o.col)) + `<span class="ch" data-ref="${o.ref}">${esc(ln.slice(o.col, o.col + o.len))}</span>`; p = o.col + o.len; }
+        return `<div class="tl cl">${h}${esc(ln.slice(p))}</div>`;
+      }).join('') + '</div>';
+    }
+    return sheetModel(song).map(sec => `<section class="shs"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
+      `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${esc(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
   }
   const eventAt = (tl, b) => tl.events.find(e => b >= e.start && b < e.start + e.dur) || null;
   function hitsFor(tl, pid) {
@@ -2275,11 +2751,12 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   };
 
   function songRow(s) {
-    const cs = songChords(s), learned = learnedChords(), stt = st.songStats[s.id];
+    const cs = songChords(s), learned = learnedChords(), stt = st.songStats[s.id], d = difficulty(s);
+    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', s.capo ? 'Kapo ' + s.capo : ''].filter(Boolean).map(esc).join(' · ');
     return `<button class="row" data-song="${esc(s.id)}">
-      <span class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.year ? ' · ' + esc(s.year) : ''}${s.capo ? ' · Kapo ' + s.capo : ''}</small>
-      <span class="cchips">${cs.slice(0, 8).map(c => `<i class="${learned.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}</span></span>
-      <span class="row-end">${U.stars(stt ? stt.stars : 0)}</span></button>`;
+      <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
+      <span class="cchips">${cs.slice(0, 9).map(c => `<i class="${learned.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
+      <span class="row-end"><span class="diff d${d}">${DIFF[d]}</span>${U.stars(stt ? stt.stars : 0)}</span></button>`;
   }
 
   VIEWS.kurs = () => {
@@ -2307,17 +2784,25 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     } else openLesson(l.dataset.lesson);
   });
 
-  let songTab = 'klassiker';
-  VIEWS.songs = () => `<header class="top"><h1>Songs</h1>
-      <div class="seg" role="tablist"><button data-st="klassiker" class="${songTab === 'klassiker' ? 'on' : ''}">Klassiker</button><button data-st="meine" class="${songTab === 'meine' ? 'on' : ''}">Meine Songs (${st.songs.length})</button></div></header>
-    <section class="pad">
-      ${songTab === 'klassiker' ? `<p class="note">Gemeinfreie Country-Traditionals und Übungsgrooves. Grüne Akkorde hast du im Kurs schon gelernt.</p><div class="list">${DATA.SONGS.map(songRow).join('')}</div>`
-      : `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
-         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
-        : `<div class="empty"><p>Hier landen deine Songs, z. B. von Tyler Childers, George Strait oder Randy Travis. Kopier das Akkord-Sheet eines Songs (etwa von Ultimate Guitar) und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt.</p></div>`}`}
-    </section>`;
+  let songGroup = 'Alle';
+  VIEWS.songs = () => {
+    const groups = ['Alle', ...DATA.GROUPS, 'Meine Songs'];
+    const chips = `<div class="chiprow" role="tablist">${groups.map(g => `<button data-g="${esc(g)}" class="${g === songGroup ? 'on' : ''}">${esc(g)}${g === 'Meine Songs' ? ` (${st.songs.length})` : ''}</button>`).join('')}</div>`;
+    let body;
+    if (songGroup === 'Meine Songs') {
+      body = `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
+        ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
+        : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
+    } else {
+      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup);
+      const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
+      body = `<p class="note">Akkorde ohne Songtext, zum Mitspielen mit Band oder im Warte-Modus. Grün = im Kurs gelernt.</p>` +
+        by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
+    }
+    return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${body}</section>`;
+  };
   BIND.songs = v => v.addEventListener('click', e => {
-    const t = e.target.closest('[data-st]'); if (t) { songTab = t.dataset.st; return render(); }
+    const t = e.target.closest('[data-g]'); if (t) { songGroup = t.dataset.g; render(); return; }
     if (e.target.closest('[data-import]')) return openImport();
     const d = e.target.closest('[data-del]');
     if (d) {
@@ -2372,7 +2857,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       <p class="note">Dein Fortschritt liegt nur auf diesem Gerät. Zum Übertragen aufs iPad: hier kopieren, dort einfügen.</p>
       <div class="btnrow"><button class="btn" data-export>${icon('copy')}Fortschritt kopieren</button><button class="btn" data-importdata>Fortschritt einfügen</button></div>
       <button class="btn ghost danger" data-reset>Alles zurücksetzen</button>
-      <p class="ver">Gitarren-Trainer v${VERSION}</p>
+      <p class="ver">GuitarPal v${VERSION}</p>
     </section>`;
   };
   BIND.ich = v => {
@@ -2495,14 +2980,15 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       <div class="ovb"><div class="libgrid">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
     o.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openChordTest(b.dataset.c); });
   }
-  function openChordTest(sym) {
+  function openChordTest(sym, capo = 0) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${esc(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
       <div class="ovb center"><div class="bigdiag">${U.chordSVG(sym, { lefty: st.settings.lefty })}</div><p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
-    $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, 0), 0, 'down', 0.6); });
+    $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, capo), 0, 'down', 0.6); });
+    if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
     micGate(box, () => {
       box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p></div>${meterHTML()}`;
-      let chk = new R.ChordCheck(A.det, sym, 0, st.settings.sens), okUntil = 0;
+      let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0;
       const id = setInterval(() => {
         updMeter(box);
         const s = chk.update();
@@ -2671,8 +3157,10 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       tempo: opts.rhythm ? 1 : (st.tempo[song.id] || (song.level === 2 ? 0.9 : 0.85)),
       pattern: song.pattern || 'q',
       capo: song.capo || 0,
-      drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false
+      drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
+      view: opts.rhythm ? 'band' : (st.settings.view || 'blatt')
     };
+    let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
     let wIdx = 0, wList = [], wChk = null, wT0 = 0, wTimes = [], wOff = 0, curEv = null;
     const bpm = () => Math.round(song.bpm * P.tempo);
@@ -2689,7 +3177,11 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           <div class="pnext"><span class="lbl">Danach</span><div class="cname sm">–</div><div class="cdiag sm"></div></div>
           <div class="pcount" hidden></div>
         </div>
-        <canvas class="hw" aria-hidden="true"></canvas>
+        ${opts.rhythm ? '' : `<div class="pview"><div class="seg" role="tablist"><button data-view="blatt">Akkordblatt</button><button data-view="band">Laufband</button></div></div>`}
+        <div class="pmain">
+          <canvas class="hw" aria-hidden="true"></canvas>
+          ${opts.rhythm ? '' : `<div class="sheetv" hidden><p class="shmeta"></p>${chordStrip(song, song.capo || 0)}<div class="shbody">${sheetHTML(song)}</div></div>`}
+        </div>
         <div class="pstat"><span class="msg"></span><span class="score"></span></div>
         <div class="pmic"></div>
         <div class="pctrl">
@@ -2721,14 +3213,54 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
-      $('.pmeta', box).textContent = `${bpm()} BPM · ${tl.beats}/4${P.capo ? ' · Kapo ' + P.capo : ''} · ${DATA.PATTERNS[P.pattern].name}`;
+      $('.pmeta', box).textContent = `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      const sm = $('.shmeta', box);
+      if (sm) sm.textContent = [song.artist, song.year, song.capo ? `Kapo ${song.capo}. Bund` : 'ohne Kapo', song.approx ? 'Taktlängen angenähert' : '', song.tip || ''].filter(Boolean).join(' · ');
+      $$('.shbody .ch', box).forEach(el => el.classList.remove('now', 'done', 'ok', 'bad'));
+      curRef = null; lastEvI = -1;
+      setView(P.view);
       $$('[data-mode]', box).forEach(b => b.classList.toggle('on', b.dataset.mode === P.mode));
       wIdx = 0; wTimes = []; pauseBeat = 0; curEv = null;
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
+      const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
+      if (e0) markRef(e0.refs[0].ref, true);
       msg(P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? 'Hör dir den Song mit Gitarre an.' : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
+    function setView(v) {
+      P.view = v;
+      const sv = $('.sheetv', box);
+      if (!sv) { P.view = 'band'; }
+      cv.hidden = P.view !== 'band';
+      if (sv) sv.hidden = P.view !== 'blatt';
+      box.querySelector('.player').classList.toggle('blatt', P.view === 'blatt');
+      $$('[data-view]', box).forEach(b => b.classList.toggle('on', b.dataset.view === P.view));
+      if (P.view === 'band') requestAnimationFrame(() => draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)));
+      else if (curRef) scrollToRef(curRef, true);
+    }
+    function refEl(ref) { return box.querySelector(`.shbody [data-ref="${ref}"]`); }
+    function scrollToRef(ref, instant) {
+      const el = refEl(ref), c = $('.sheetv', box);
+      if (!el || !c || c.hidden) return;
+      const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert
+      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - c.clientHeight * 0.3;
+      if (!visible) {
+        const top = c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
+        c.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+      }
+      const tx = el.closest('.txt');
+      if (tx) { const left = el.offsetLeft - 48; if (left < tx.scrollLeft || el.offsetLeft + el.offsetWidth > tx.scrollLeft + tx.clientWidth) tx.scrollTo({ left: Math.max(0, left), behavior: instant ? 'auto' : 'smooth' }); }
+    }
+    function markRef(ref, instant) {
+      if (!ref || ref === curRef) return;
+      if (curRef) { const o = refEl(curRef); if (o) o.classList.remove('now'); }
+      curRef = ref;
+      const el = refEl(ref);
+      if (el) { el.classList.add('now'); scrollToRef(ref, instant); }
+    }
+    function markEvent(ev, cls) { if (ev && ev.refs) for (const r of ev.refs) { const el = refEl(r.ref); if (el) { el.classList.remove('ok', 'bad', 'done'); el.classList.add(cls); } } }
     function setChord(ev, nx) {
       if (ev === curEv) return;
       curEv = ev;
@@ -2823,8 +3355,17 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       const pc = $('.pcount', box);
       if (beat < 0) { pc.hidden = false; pc.textContent = Math.floor(beat + tr.countBeats) + 1; } else pc.hidden = true;
       const ev = eventAt(tl, Math.max(0, beat));
-      if (ev) setChord(ev, tl.events[tl.events.indexOf(ev) + 1]);
-      draw(beat);
+      if (ev) {
+        const ei = tl.events.indexOf(ev);
+        setChord(ev, tl.events[ei + 1]);
+        const rr = ev.refs.find(r => beat >= r.start && beat < r.start + r.dur) || ev.refs[0];
+        if (P.view === 'blatt' && beat >= 0) markRef(rr.ref);
+        if (ei !== lastEvI) {
+          if (lastEvI >= 0 && P.mode === 'play') { const pe = tl.events[lastEvI]; if (pe.tgt) markEvent(pe, pe.frames && pe.ok / Math.max(1, pe.frames * 0.5) >= 0.5 ? 'ok' : 'bad'); }
+          lastEvI = ei;
+        }
+      }
+      if (P.view === 'band') draw(beat);
       if (P.mode === 'play' && A.det) detectPlay(beat);
       if (fb && performance.now() > fbT) { fb = null; msg(''); }
       updMeter(box);
@@ -2901,7 +3442,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
         const target = wList[wIdx] ? wList[wIdx].start : tl.total;
         shown += (target - shown) * 0.18;
         wOff = shown;
-        draw(shown);
+        if (P.view === 'band') draw(shown);
         updMeter(box);
       };
       step();
@@ -2913,21 +3454,35 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           if (wIdx > 0) wTimes.push((now - wT0) / 1000);
           wT0 = now;
           feedback(wIdx === 0 ? 'Los geht’s' : 'Richtig!', 'good');
+          const doneUntil = wList[wIdx + 1] ? wList[wIdx + 1].start : tl.total;
+          for (const e of tl.events) if (e.start < doneUntil && e.start >= wList[wIdx].start) markEvent(e, 'done');
           wIdx++;
           $('.score', box).textContent = `${Math.min(wIdx, wList.length)} / ${wList.length}`;
           if (wIdx >= wList.length) { clearInterval(id); return finishWait(); }
           armWait();
         } else if (s === 'wrong' && wChk.hint) {
-          msg(`Klingt nach ${wChk.hint.name}. Prüf ${wList[wIdx].c}.`, 'bad');
+          msg(hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
       }, 50);
       o.add(() => clearInterval(id));
       stopWaitTimer = () => clearInterval(id);
     }
     let stopWaitTimer = null;
+    function hintText(h, target) {
+      if (!h) return '';
+      if (h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten sauber anschlagen.';
+      if (h.kind === 'open') return 'Klingt nach Leersaiten. Greif ' + target + '.';
+      if (h.kind !== 'chord') return `Klingt nach ${h.name}. Prüf ${target}.`;
+      if (!P.capo) return `Klingt nach ${h.name}. Prüf ${target}.`;
+      const asShape = T.transposeSym(h.name, -P.capo);
+      if (T.chordPcsKey(asShape) === T.chordPcsKey(target, P.capo) || asShape === target) return `Klingt nach ${target}. Prüf ${target}.`;
+      if (h.name === target || T.chordPcsKey(h.name) === T.chordPcsKey(target)) return `Klingt nach ${target} ohne Kapo. Sitzt der Kapo im ${P.capo}. Bund?`;
+      return `Klingt nach ${asShape}. Prüf ${target}.`;
+    }
     function armWait() {
       const ev = wList[wIdx];
       setChord(ev, wList[wIdx + 1]);
+      markRef(ev.refs[0].ref);
       wChk = A.det ? new R.ChordCheck(A.det, ev.c, P.capo, st.settings.sens, wIdx > 0 ? 0.25 : 0) : null;
       if (!fb) msg(`Spiel ${ev.c}`);
     }
@@ -2998,6 +3553,10 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     }
 
     box.addEventListener('click', e => {
+      const vw = e.target.closest('[data-view]');
+      if (vw) { st.settings.view = vw.dataset.view; save(); setView(vw.dataset.view); return; }
+      const sc = e.target.closest('[data-chord]');
+      if (sc) return openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
       const m = e.target.closest('[data-mode]');
       if (m) { P.mode = m.dataset.mode; reset(); return; }
       if (e.target.closest('[data-set]')) return settingsSheet();
@@ -3015,7 +3574,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       }
     });
     if (A.on) $('.pmic', box).innerHTML = meterHTML();
-    const ro = new ResizeObserver(() => draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)));
+    const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
     rebuild();
@@ -3189,7 +3748,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
         st.songs.unshift(song);
         save(true);
         o.close();
-        songTab = 'meine';
+        songGroup = 'Meine Songs';
         go('songs');
         setTimeout(() => openPlayer(song, { mode: 'wait' }), 250);
       });
@@ -3199,7 +3758,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   /* ================= Erster Start ================= */
   function onboarding() {
     const o = overlay('full onb', `<div class="ovb center onbx">
-      <h1>Gitarren-Trainer</h1>
+      <h1>GuitarPal</h1>
       <p class="lead">Dein Country-Kurs mit Mikrofon-Feedback. So geht's:</p>
       <ol class="steps"><li><b>Mikro erlauben.</b> Die App hört zu und sagt dir, ob Griff und Timing sitzen.</li><li><b>Stimmen.</b> Nylonsaiten verstimmen sich schnell.</li><li><b>Lektion 1.</b> 4 Minuten, dann bist du drin.</li></ol>
       <div class="onbmic"></div>

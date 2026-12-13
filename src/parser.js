@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Akkord-Sheets einlesen (Ultimate-Guitar-Stil, ChordPro, "Intro: G C D") */
+/* GuitarPal · Akkord-Sheets einlesen (Ultimate-Guitar-Stil, ChordPro, "Intro: G C D") */
 (function (root) {
   'use strict';
   const T = root.GTTheory || require('./theory.js');
@@ -33,9 +33,9 @@
       const parts = tk.t.split('|').filter(Boolean);
       if (!parts.length) continue;
       for (const p of parts) {
-        if (NOISE_TOKEN.test(p)) { if (/^N\.?C\.?$/i.test(p)) chords.push({ sym: 'N.C.', col: tk.col }); continue; }
+        if (NOISE_TOKEN.test(p)) { if (/^N\.?C\.?$/i.test(p)) chords.push({ sym: 'N.C.', col: tk.col, len: p.length }); continue; }
         if (!isChordToken(p)) return null;
-        chords.push({ sym: cleanChordToken(p), col: tk.col + tk.t.indexOf(p) });
+        chords.push({ sym: cleanChordToken(p), col: tk.col + tk.t.indexOf(p), len: p.length });
       }
     }
     return chords.length ? { chords, repeat } : null;
@@ -78,44 +78,66 @@
 
   function parseSheet(text) {
     const lines = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n');
-    const res = { title: '', artist: '', capo: 0, key: '', sections: [], warnings: [] };
-    let cur = null;
+    const res = { title: '', artist: '', capo: 0, key: '', sections: [], warnings: [], textLines: [], occ: {} };
+    let cur = null, n = 0;
+    const out = res.textLines;
     const ensure = name => { if (!cur || name) { cur = { name: name || 'Teil', lines: [] }; res.sections.push(cur); } return cur; };
+    // merkt sich, wo ein Akkord im Text steht (für das Akkordblatt)
+    const mark = (lineIdx, chords, offset = 0) => chords.map(c => {
+      const ref = 'o' + (n++);
+      res.occ[ref] = [lineIdx, c.col + offset, c.len || c.sym.length];
+      return { sym: c.sym, col: c.col, ref };
+    });
     for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i];
-      const line = raw.replace(/\[\/?ch\]|\[\/?tab\]/g, '');
+      const line = lines[i].replace(/\[\/?ch\]|\[\/?tab\]/g, '').replace(/\s+$/, '');
       const s = line.trim();
-      if (!s) continue;
+      if (!s) { if (out.length && out[out.length - 1] !== '') out.push(''); continue; }
       if (!res.title) {
         const tm = /^(.+?)\s+(?:chords|tabs?|akkorde|ukulele chords)\s+(?:by|von)\s+(.+)$/i.exec(s);
         if (tm) { res.title = tm[1].trim(); res.artist = tm[2].trim(); continue; }
       }
       const capo = parseCapo(s);
-      if (capo !== null && !chordLine(s)) { res.capo = capo; continue; }
+      if (capo !== null && !chordLine(s)) { res.capo = capo; out.push(line); continue; }
       const km = /^(key|tonart)\s*:\s*(\S+)/i.exec(s);
-      if (km) { res.key = km[2]; continue; }
+      if (km) { res.key = km[2]; out.push(line); continue; }
       if (/^(tuning|stimmung|author|difficulty|strumming|bpm|tempo)\s*:/i.test(s)) continue;
       const hdr = sectionHeader(s);
       if (hdr) {
         ensure(hdr.name);
-        if (hdr.rest) { const cl = chordLine(hdr.rest); if (cl) cur.lines.push({ chords: cl.chords, repeat: cl.repeat, lyric: '' }); }
+        out.push(line);
+        if (hdr.rest) {
+          const cl = chordLine(hdr.rest);
+          if (cl) cur.lines.push({ chords: mark(out.length - 1, cl.chords, line.indexOf(hdr.rest)), repeat: cl.repeat, lyric: '' });
+        }
         continue;
       }
       const cl = chordLine(line);
       if (cl) {
         ensure();
-        // Folgezeile = Text, wenn sie kein Akkord/Teil ist
+        out.push(line);
+        const chords = mark(out.length - 1, cl.chords);
         let lyric = '';
-        const nx = lines[i + 1] !== undefined ? lines[i + 1].replace(/\[\/?ch\]/g, '') : '';
-        if (nx.trim() && !chordLine(nx) && !sectionHeader(nx.trim()) && !inlineChords(nx)) { lyric = nx; i++; }
-        cur.lines.push({ chords: cl.chords, repeat: cl.repeat, lyric, width: line.replace(/\s+$/, '').length });
+        const nx = lines[i + 1] !== undefined ? lines[i + 1].replace(/\[\/?ch\]/g, '').replace(/\s+$/, '') : '';
+        if (nx.trim() && !chordLine(nx) && !sectionHeader(nx.trim()) && !inlineChords(nx)) { lyric = nx; i++; out.push(nx); }
+        cur.lines.push({ chords, repeat: cl.repeat, lyric, width: line.length });
         continue;
       }
       const ic = inlineChords(line);
-      if (ic) { ensure(); cur.lines.push({ chords: ic.chords, repeat: 1, lyric: ic.lyric, width: ic.lyric.length }); continue; }
-      // reine Textzeile ohne Akkorde: hängt am vorherigen Akkord
+      if (ic) {
+        ensure();
+        // ChordPro → Akkordzeile über dem Text
+        let chordRow = '';
+        for (const c of ic.chords) { if (chordRow.length < c.col) chordRow += ' '.repeat(c.col - chordRow.length); else if (chordRow.length) chordRow += ' '; c.col = chordRow.length; chordRow += c.sym; }
+        out.push(chordRow);
+        const chords = mark(out.length - 1, ic.chords);
+        if (ic.lyric) out.push(ic.lyric);
+        cur.lines.push({ chords, repeat: 1, lyric: ic.lyric, width: Math.max(ic.lyric.length, chordRow.length) });
+        continue;
+      }
+      out.push(line);
       if (cur && cur.lines.length) cur.lines[cur.lines.length - 1].extra = (cur.lines[cur.lines.length - 1].extra || 0) + 1;
     }
+    while (out.length && out[out.length - 1] === '') out.pop();
     res.sections = res.sections.filter(sc => sc.lines.length);
     const used = new Set();
     res.sections.forEach(sc => sc.lines.forEach(l => l.chords.forEach(c => { if (c.sym !== 'N.C.') used.add(c.sym); })));
@@ -125,39 +147,33 @@
     return res;
   }
 
-  // Wandelt das Sheet in eine Song-Zeitleiste um: pro Teil eine Folge {c, b} (b = Schläge)
+  // Wandelt das Sheet in eine Song-Zeitleiste um: pro Teil eine Folge {c, b, ref} (b = Schläge)
   function toSong(parsed, o = {}) {
     const beats = o.beats || 4, barsPerLine = o.barsPerLine || 4, half = beats % 2 === 0 ? beats / 2 : beats;
     const sections = [];
     let carry = null;
     for (const sc of parsed.sections) {
       const seq = [];
-      const push = (c, b) => {
-        if (b <= 0) return;
-        const last = seq[seq.length - 1];
-        if (last && last.c === c) last.b += b; else seq.push({ c, b });
-      };
+      const push = (c, b, ref) => { if (b > 0) seq.push({ c, b, ref }); };
       for (const ln of sc.lines) {
         for (let r = 0; r < (ln.repeat || 1); r++) {
           if (ln.lyric && ln.lyric.trim()) {
             const total = barsPerLine * beats * (1 + (ln.extra || 0));
             const width = Math.max(ln.lyric.replace(/\s+$/, '').length, ln.width || 0, 8);
             const pos = ln.chords.map(c => Math.round((c.col / width) * total / half) * half);
-            // Anfang der Zeile vor dem ersten Akkord: vorherigen Akkord weiterspielen
-            if (pos[0] > 0 && carry) push(carry, pos[0]);
+            if (pos[0] > 0 && carry) push(carry.sym, pos[0], carry.ref);
             else if (pos[0] > 0) pos[0] = 0;
             for (let k = 0; k < ln.chords.length; k++) {
-              const end = k + 1 < ln.chords.length ? Math.max(pos[k + 1], pos[k] + half) : total;
               if (k + 1 < ln.chords.length && pos[k + 1] < pos[k] + half) pos[k + 1] = pos[k] + half;
-              push(ln.chords[k].sym, Math.max(half, end - pos[k]));
-              carry = ln.chords[k].sym;
+              const end = k + 1 < ln.chords.length ? pos[k + 1] : Math.max(total, pos[k] + half);
+              push(ln.chords[k].sym, Math.max(half, end - pos[k]), ln.chords[k].ref);
+              carry = ln.chords[k];
             }
           } else {
-            for (const c of ln.chords) { push(c.sym, beats); carry = c.sym; }
+            for (const c of ln.chords) { push(c.sym, beats, c.ref); carry = c; }
           }
         }
       }
-      // auf volle Takte auffüllen
       const tot = seq.reduce((a, e) => a + e.b, 0);
       if (tot % beats && seq.length) seq[seq.length - 1].b += beats - (tot % beats);
       if (seq.length) sections.push({ name: sc.name, seq });
@@ -166,9 +182,10 @@
       id: 'imp-' + Date.now().toString(36),
       title: o.title || parsed.title || 'Mein Song',
       artist: o.artist || parsed.artist || '',
-      bpm: o.bpm || 96, beats, capo: o.capo !== undefined ? o.capo : parsed.capo,
+      bpm: o.bpm || 96, beats, capo: o.capo !== undefined ? o.capo : parsed.capo, key: parsed.key || '',
       groove: o.groove || (beats === 3 ? 'waltz' : 'two'), pattern: o.pattern || 'h',
-      sections, form: sections.map((_, i) => i), source: 'import', barsPerLine
+      sections, form: sections.map((_, i) => i), source: 'import', barsPerLine, approx: true,
+      sheet: { lines: parsed.textLines, occ: parsed.occ }
     };
   }
 

@@ -1,4 +1,4 @@
-// Gitarren-Trainer · reicht Mikrofon-Blöcke (1024 Samples + Zeitstempel) an die Seite weiter
+// GuitarPal · reicht Mikrofon-Blöcke (1024 Samples + Zeitstempel) an die Seite weiter
 class GTTap extends AudioWorkletProcessor {
   constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }
   process(inputs) {

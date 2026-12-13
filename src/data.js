@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Kurs und vorinstallierte Songs */
+/* GuitarPal · Kurs und vorinstallierte Songs */
 (function (root) {
   'use strict';
 
@@ -160,53 +160,286 @@
     { id: 'l5', title: 'Level 5 · Kapo & Barré', sub: 'Bm, F#m, Songs in jeder Tonart', soon: 'kommt mit v0.4', lessons: [] }
   ];
 
-  // Gemeinfreie Traditionals. bars: ein Eintrag pro Takt, zwei Akkorde = halber Takt je Akkord
+  /* Songs. Zwei Formate:
+     - bars:  ein Eintrag pro Takt ("G" oder "G C" = je halber Takt)
+     - lines: Akkordblatt-Zeilen wie auf einem Chord-Sheet (ohne Text). Token: "G" = 1 Takt,
+              "G:2" = 2 Takte, "G:h" = halber, "G:q" = Viertel-Takt. Eine Zeile mit nur einem Akkord
+              ohne Angabe = 2 Takte. "|" ist nur Optik. " x2" am Zeilenende wiederholt die Zeile.
+     approx: Akkorde stimmen, Taktlängen sind angenähert (im Warte-Modus egal). */
   const SONGS = [
+    // ---------- Tyler Childers ----------
     {
-      id: 'down-in-the-valley', title: 'Down in the Valley', artist: 'Traditional', year: '19. Jh.', bpm: 100, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'feathered-indians', title: 'Feathered Indians', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'G', capo: 0,
+      bpm: 87, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Gleiche Tonart wie das Original (dort Kapo 5 mit D-Griffen).',
+      sections: [
+        { name: 'Intro', lines: ['G D Cadd9 x2'] },
+        { name: 'Strophe 1', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Zwischenspiel', lines: ['G D Cadd9'] },
+        { name: 'Strophe 2', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Refrain', lines: ['D7 Cadd9 x4', 'Em D Cadd9 x2', 'D:2', 'Cadd9:2 G:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Cadd9 x2'] },
+        { name: 'Strophe 3', lines: ['G:2 D:2', 'Cadd9:4', 'G:2 D:2', 'Cadd9:4'] },
+        { name: 'Refrain', lines: ['D7 Cadd9 x4', 'Em D Cadd9 x2', 'D:2', 'Cadd9:2 G:2'] },
+        { name: 'Outro', lines: ['G D Cadd9 x2', 'Em:2'] }
+      ]
+    },
+    {
+      id: 'lady-may', title: 'Lady May', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'Eb', capo: 3,
+      bpm: 92, beats: 4, groove: 'ballad', pattern: 'h', approx: true,
+      tip: 'Im Original gezupft. Geschlagen klingt es mit denselben Griffen auch gut.',
+      sections: [
+        { name: 'Intro', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Strophe 1', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Refrain', lines: ['| Am:q G/B:q C:h | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Zwischenspiel', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h | x2'] },
+        { name: 'Strophe 2', lines: ['| C | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Refrain', lines: ['| Am:q G/B:q C:h | F:h C:h | Am:q G/B:q C:h | F:h C:h | x2'] },
+        { name: 'Outro', lines: ['| C | F:h C:h | F:h C:h | Am:q G/B:q C:h |'] }
+      ]
+    },
+    {
+      id: 'all-yourn', title: "All Your'n", artist: 'Tyler Childers', group: 'Tyler Childers', year: '2019', key: 'B', capo: 4,
+      bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Strophe 1', lines: ['G Am C Bm:h Am:h G x4'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x2'] },
+        { name: 'Zwischenspiel', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Strophe 2', lines: ['G Am C Bm:h Am:h G x2'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x2'] },
+        { name: 'Zwischenspiel', lines: ['G Am C Bm:h Am:h G'] },
+        { name: 'Refrain', lines: ['G Am Bm:h Am:h C G x3'] },
+        { name: 'Outro', lines: ['G Am C Bm:h Am:h G', 'G:h F:h Eb:2'] }
+      ]
+    },
+    {
+      id: 'whitehouse-road', title: 'Whitehouse Road', artist: 'Tyler Childers', group: 'Tyler Childers', year: '2017', key: 'G', capo: 0,
+      bpm: 88, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Gleiche Tonart wie das Original (dort Drop D, Kapo 5). Hier in Normalstimmung.',
+      sections: [
+        { name: 'Intro', lines: ['G F C x2'] },
+        { name: 'Strophe 1', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C'] },
+        { name: 'Zwischenspiel', lines: ['G F C G F C'] },
+        { name: 'Strophe 2', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'G:2', 'F C'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'F C'] },
+        { name: 'Zwischenspiel', lines: ['G F C'] },
+        { name: 'Strophe 3', lines: ['G:2', 'F:h C:h G', 'G:2', 'F:h C:h G', 'C:2', 'C:2'] },
+        { name: 'Refrain', lines: ['G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C', 'G:2', 'F C G x3'] },
+        { name: 'Outro', lines: ['F C G F C G'] }
+      ]
+    },
+    // ---------- George Strait ----------
+    {
+      id: 'amarillo-by-morning', title: 'Amarillo by Morning', artist: 'George Strait', group: 'George Strait', year: '1982', key: 'D → E', capo: 0,
+      bpm: 120, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Vor der letzten Strophe geht es einen Ganzton hoch nach E.',
+      sections: [
+        { name: 'Intro', lines: ['D F#m G A x2'] },
+        { name: 'Strophe 1', lines: ['D F#m G D', 'D F#m G A7', 'G A', 'D F#m Bm', 'D F#m G A', 'D:2'] },
+        { name: 'Zwischenspiel', lines: ['D F#m G A'] },
+        { name: 'Strophe 2', lines: ['D F#m G D', 'D F#m G A7', 'G A', 'D F#m Bm', 'D F#m G A', 'D:2'] },
+        { name: 'Tonartwechsel', lines: ['D F#m G A'] },
+        { name: 'Strophe 3 (in E)', lines: ['E G#m A E', 'E G#m A B7', 'A B7', 'E G#m C#m', 'E B7 A B7', 'E A:h B7:h', 'E B7 A B7', 'E:2'] },
+        { name: 'Outro', lines: ['E G#m A B x2', 'E:2'] }
+      ]
+    },
+    {
+      id: 'check-yes-or-no', title: 'Check Yes or No', artist: 'George Strait', group: 'George Strait', year: '1995', key: 'F', capo: 3,
+      bpm: 112, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D A G x2'] },
+        { name: 'Strophe 1', lines: ['D A G x3', 'G A'] },
+        { name: 'Refrain', lines: ['D Bm G', 'A:2', 'D Bm G', 'A:2', 'G A'] },
+        { name: 'Zwischenspiel', lines: ['D A G x2'] },
+        { name: 'Strophe 2', lines: ['D A G x4', 'G A'] },
+        { name: 'Refrain', lines: ['D Bm G', 'A:2', 'D Bm G', 'A:2', 'G A'] },
+        { name: 'Outro', lines: ['D A G x2'] }
+      ]
+    },
+    {
+      id: 'all-my-exs', title: "All My Ex's Live in Texas", artist: 'George Strait', group: 'George Strait', year: '1987', key: 'A', capo: 0,
+      bpm: 126, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      tip: 'B♭dim ist ein Durchgangsakkord zwischen Bm und A. Zur Not einfach weglassen.',
+      sections: [
+        { name: 'Intro', lines: ['A E:h E7:h E:h E7:h A'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Strophe 1', lines: ['A:2 Bm:2', 'E E7 E A', 'Bm:2', 'B7 E'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Solo', lines: ['A E:h E7:h E:h E7:h A'] },
+        { name: 'Strophe 2', lines: ['A:2 Bm:2', 'E E7 E A', 'Bm:2', 'B7 E'] },
+        { name: 'Refrain', lines: ['A:2 E E7', 'E E7 Bm Bbdim:h A:h', 'E:2 E7:2', 'E E7 A:2'] },
+        { name: 'Schluss', lines: ['E:h E7:h E:h E7:h', 'E A:2'] }
+      ]
+    },
+    {
+      id: 'the-chair', title: 'The Chair', artist: 'George Strait', group: 'George Strait', year: '1985', key: 'A', capo: 2,
+      bpm: 90, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Der Song hat keinen Refrain. Achte auf die Basslinie: C/D, E7/G#, G/F#, Am/G.',
+      sections: [
+        { name: 'Teil 1', lines: ['G:h Gsus2:h G:h Gsus2:h G', 'Am7 C/D D7 G', 'Am D7 Gsus2:h G:h', 'G Am7', 'C/D D7', 'Gsus2:h G:h Gsus2:h G:h Am', 'D7 Am7 D7', 'G Am D7 Gsus2:h G:h'] },
+        { name: 'Teil 2', lines: ['G Am', 'C Bm Am E7/G#', 'Am D7 G', 'Am7 C/D G Am7', 'C/D G', 'Am D7', 'G G/F# Em'] },
+        { name: 'Schluss', lines: ['C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G', 'C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G'] }
+      ]
+    },
+    // ---------- Randy Travis ----------
+    {
+      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0,
+      bpm: 92, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Strophe 1', lines: ['D G D', 'G D', 'G D', 'E A', 'D G D', 'G D', 'G D', 'E A'] },
+        { name: 'Refrain', lines: ['D:h G:h D:h G:h D', 'G D', 'E A', 'D G D', 'G D', 'G:h A:h D:h G:h E:h A:h D'] },
+        { name: 'Strophe 2', lines: ['G D', 'G D', 'G D', 'E A', 'D G:2', 'G D', 'G A D', 'E A D'] },
+        { name: 'Refrain', lines: ['D:h G:h D:h G:h D', 'G D', 'E A', 'D G D', 'G D', 'G:h A:h D:h G:h E:h A:h D'] },
+        { name: 'Schluss', lines: ['G A D', 'G:h A:h D:h G:h E:h A:h', 'Bm G E A D:2'] }
+      ]
+    },
+    {
+      id: 'deeper-than-the-holler', title: 'Deeper Than the Holler', artist: 'Randy Travis', group: 'Randy Travis', year: '1988', key: 'G', capo: 0,
+      bpm: 104, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Hier in G, die einfachste Tonart. Das Original klingt in F (Kapo 3 mit D-Griffen).',
+      sections: [
+        { name: 'Strophe 1', lines: ['G C G C x3', 'G C G C G', 'Am G', 'C Am C D'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] },
+        { name: 'Strophe 2', lines: ['G C G C', 'G C G C G', 'Am G', 'C Am C D'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] },
+        { name: 'Refrain', lines: ['G C G C', 'G Em Am D', 'G C G D Em', 'Am C', 'Am D G:2'] }
+      ]
+    },
+    {
+      id: 'diggin-up-bones', title: "Diggin' Up Bones", artist: 'Randy Travis', group: 'Randy Travis', year: '1986', key: 'E', capo: 0,
+      bpm: 96, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Strophe 1', lines: ['E:2', 'E:2', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Strophe 2', lines: ['E:2', 'E:2', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Solo', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
+        { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E:2'] }
+      ]
+    },
+    // ---------- Klassiker ----------
+    {
+      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2,
+      bpm: 140, beats: 4, groove: 'train', pattern: 'q',
+      sections: [
+        { name: 'Intro', lines: ['G D Em C', 'G D C:2'] },
+        { name: 'Strophe 1', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Em C', 'G D C:2'] },
+        { name: 'Strophe 2', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D C:2', 'G D Em C', 'G D C:2'] }
+      ]
+    },
+    {
+      id: 'country-roads', title: 'Take Me Home, Country Roads', artist: 'John Denver', group: 'Klassiker', year: '1971', key: 'A', capo: 2,
+      bpm: 82, beats: 4, groove: 'two', pattern: 'q',
+      sections: [
+        { name: 'Intro', lines: ['G:4'] },
+        { name: 'Strophe 1', lines: ['G:2 Em:2', 'D:2 C G', 'G:2 Em:2', 'D:2 C G'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Strophe 2', lines: ['G:2 Em:2', 'D:2 C G', 'G:2 Em:2', 'D:2 C G'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Bridge', lines: ['Em D G:2', 'C G D:2', 'Em F C G', 'D:2 D7:2'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'Em:2 C:2', 'G:2 D:2', 'C:2 G:2'] },
+        { name: 'Outro', lines: ['D:2 G:2 x2'] }
+      ]
+    },
+    {
+      id: 'folsom-prison-blues', title: 'Folsom Prison Blues', artist: 'Johnny Cash', group: 'Klassiker', year: '1955', key: 'E', capo: 0,
+      bpm: 112, beats: 4, groove: 'train', pattern: 'bc',
+      tip: 'Der Boom-Chick-Klassiker: Basston, Schlag, Basston, Schlag.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 2', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Solo', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 3', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] },
+        { name: 'Strophe 4', lines: ['E:4', 'E:2 E7:2', 'A:2 E:2', 'B7:2 E:2'] }
+      ]
+    },
+    {
+      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0,
+      bpm: 144, beats: 3, groove: 'waltz', pattern: 'w',
+      tip: 'Nur zwei Akkorde. Das Original ist im 6/8-Takt; hier zählt jeder Takt drei Achtel.',
+      sections: [
+        { name: 'Intro', lines: ['A:4 Bm:4 x2'] },
+        { name: 'Strophe 1', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Strophe 2', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
+        { name: 'Outro', lines: ['A:4 Bm:4', 'A:4'] }
+      ]
+    },
+    // ---------- Traditionals (gemeinfrei) ----------
+    {
+      id: 'down-in-the-valley', title: 'Down in the Valley', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 100, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'D', 'D', 'D', 'D', 'G'] }], form: [0, 0, 0, 0]
     },
     {
-      id: 'clementine', title: 'Oh My Darling, Clementine', artist: 'Traditional', year: '1884', bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'clementine', title: 'Oh My Darling, Clementine', artist: 'Traditional', group: 'Traditionals', year: '1884', key: 'G', bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'G', 'D', 'D', 'G', 'D', 'G'] }], form: [0, 0, 0, 0]
     },
     {
-      id: 'red-river-valley', title: 'Red River Valley', artist: 'Traditional', year: '1870er', bpm: 96, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'tom-dooley', title: 'Tom Dooley', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 104, beats: 4, groove: 'two', pattern: 'bc',
+      sections: [{ name: 'Refrain', lines: ['G G G D7', 'D7 D7 D7 G'] }, { name: 'Strophe', lines: ['G G G D7', 'D7 D7 D7 G'] }], form: [0, 1, 0, 1, 0]
+    },
+    {
+      id: 'red-river-valley', title: 'Red River Valley', artist: 'Traditional', group: 'Traditionals', year: '1870er', key: 'G', bpm: 96, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'D', 'D', 'D', 'D', 'G', 'G', 'G', 'C', 'C', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'will-the-circle', title: 'Will the Circle Be Unbroken', artist: 'Habershon & Gabriel', year: '1907', bpm: 100, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'will-the-circle', title: 'Will the Circle Be Unbroken', artist: 'Habershon & Gabriel', group: 'Traditionals', year: '1907', key: 'G', bpm: 100, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'G', 'G', 'C', 'C', 'G', 'G', 'G', 'G', 'G', 'G', 'D', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'amazing-grace', title: 'Amazing Grace', artist: 'Traditional', year: '1779/1835', bpm: 84, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
+      id: 'amazing-grace', title: 'Amazing Grace', artist: 'Traditional', group: 'Traditionals', year: '1779/1835', key: 'G', bpm: 84, beats: 3, groove: 'waltz', pattern: 'q', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'C', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'G', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'shell-be-coming', title: "She'll Be Coming 'Round the Mountain", artist: 'Traditional', year: 'um 1900', bpm: 112, beats: 4, groove: 'two', pattern: 'h', level: 1,
+      id: 'shell-be-coming', title: "She'll Be Coming 'Round the Mountain", artist: 'Traditional', group: 'Traditionals', year: 'um 1900', key: 'G', bpm: 112, beats: 4, groove: 'two', pattern: 'h', level: 1,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'G', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'C', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'keep-on-the-sunny-side', title: 'Keep on the Sunny Side', artist: 'Blenkhorn & Entwisle', year: '1899', bpm: 108, beats: 4, groove: 'two', pattern: 'bc', level: 2,
+      id: 'saints', title: 'When the Saints Go Marching In', artist: 'Traditional', group: 'Traditionals', year: 'um 1900', key: 'G', bpm: 120, beats: 4, groove: 'two', pattern: 'q',
+      sections: [{ name: 'Strophe', lines: ['G G G G', 'G G D7 D7', 'G G7 C C', 'G D7 G G'] }], form: [0, 0, 0]
+    },
+    {
+      id: 'swing-low', title: 'Swing Low, Sweet Chariot', artist: 'Traditional (Spiritual)', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 80, beats: 4, groove: 'ballad', pattern: 'h',
+      sections: [{ name: 'Refrain', lines: ['G C:h G:h', 'G D7', 'G C:h G:h', 'G D7:h G:h'] }], form: [0, 0, 0]
+    },
+    {
+      id: 'banks-of-the-ohio', title: 'Banks of the Ohio', artist: 'Traditional', group: 'Traditionals', year: '19. Jh.', key: 'G', bpm: 92, beats: 4, groove: 'ballad', pattern: 'h',
+      sections: [{ name: 'Strophe', lines: ['G G D7 D7', 'D7 D7 G G'] }, { name: 'Refrain', lines: ['G G7 C C', 'G D7 G G'] }], form: [0, 1, 0, 1]
+    },
+    {
+      id: 'oh-susanna', title: 'Oh! Susanna', artist: 'Stephen Foster', group: 'Traditionals', year: '1848', key: 'G', bpm: 116, beats: 4, groove: 'two', pattern: 'bc',
+      sections: [{ name: 'Strophe', lines: ['G G G D7', 'G G D7 G', 'G G G D7', 'G G D7 G'] }, { name: 'Refrain', lines: ['C C G G', 'G G D7 D7', 'G G G D7', 'G G D7 G'] }], form: [0, 1, 0, 1]
+    },
+    {
+      id: 'keep-on-the-sunny-side', title: 'Keep on the Sunny Side', artist: 'Blenkhorn & Entwisle', group: 'Traditionals', year: '1899', key: 'G', bpm: 108, beats: 4, groove: 'two', pattern: 'bc', level: 2,
       sections: [{ name: 'Refrain', bars: ['G', 'G', 'C', 'G', 'G', 'G', 'D', 'D', 'G', 'G', 'C', 'G', 'G', 'D', 'G', 'G'] }], form: [0, 0]
     },
     {
-      id: 'wabash-cannonball', title: 'Wabash Cannonball', artist: 'Traditional', year: '1904', bpm: 116, beats: 4, groove: 'train', pattern: 'bc', level: 2,
+      id: 'wabash-cannonball', title: 'Wabash Cannonball', artist: 'Traditional', group: 'Traditionals', year: '1904', key: 'G', bpm: 116, beats: 4, groove: 'train', pattern: 'bc', level: 2,
       sections: [{ name: 'Strophe', bars: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G', 'G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'] }], form: [0, 0]
     },
+    // ---------- Übungsgrooves ----------
     {
-      id: 'groove-a', title: 'Übung: Two-Step in A', artist: 'Übungsgroove', year: '', bpm: 92, beats: 4, groove: 'two', pattern: 'bc', level: 2,
+      id: 'groove-a', title: 'Übung: Two-Step in A', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'A', bpm: 92, beats: 4, groove: 'two', pattern: 'bc', level: 2,
       sections: [{ name: 'Runde', bars: ['A', 'A', 'D', 'D', 'E', 'E', 'A', 'A', 'A', 'A', 'D', 'D', 'A', 'E', 'A', 'A'] }], form: [0, 0]
     },
     {
-      id: 'groove-e', title: 'Übung: Boom-Chick in E', artist: 'Übungsgroove', year: '', bpm: 96, beats: 4, groove: 'train', pattern: 'bc', level: 2,
+      id: 'groove-e', title: 'Übung: Boom-Chick in E', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'E', bpm: 96, beats: 4, groove: 'train', pattern: 'bc', level: 2,
       sections: [{ name: 'Runde', bars: ['E', 'E', 'E', 'E', 'A', 'A', 'E', 'E', 'B7', 'B7', 'E', 'E', 'B7', 'B7', 'E', 'E'] }], form: [0, 0]
     },
     {
-      id: 'groove-am', title: 'Übung: Moll-Ballade', artist: 'Übungsgroove', year: '', bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', level: 2,
+      id: 'groove-am', title: 'Übung: Moll-Ballade', artist: 'Übungsgroove', group: 'Übungen', year: '', key: 'Am', bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', level: 2,
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
+  const GROUPS = ['Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {
@@ -216,7 +449,7 @@
     bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] }
   };
 
-  const api = { LEVELS, SONGS, PATTERNS };
+  const api = { LEVELS, SONGS, PATTERNS, GROUPS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTData = api;
 })(typeof self !== 'undefined' ? self : this);

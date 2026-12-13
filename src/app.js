@@ -1,14 +1,14 @@
-/* Gitarren-Trainer · App */
+/* GuitarPal · App */
 (function () {
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
 
   /* ================= Speicher ================= */
-  const KEY = 'gitarren-trainer.v1';
+  const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
   const DEFAULTS = {
-    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false },
+    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'blatt' },
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false
   };
   function merge(a, b) {
@@ -17,7 +17,7 @@
     return o;
   }
   let st;
-  try { st = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { st = merge(DEFAULTS, {}); }
+  try { st = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = merge(DEFAULTS, {}); }
   let saveT = null;
   function save(now) {
     clearTimeout(saveT);
@@ -78,21 +78,58 @@
     }
   }, 1000);
 
-  /* ================= Song-Zeitleiste ================= */
+  /* ================= Song-Zeitleiste und Akkordblatt ================= */
+  const DUR = { h: 0.5, q: 0.25 };
+  function parseLine(str, beats) {
+    let s = String(str).trim(), rep = 1;
+    const m = /\s+x(\d+)\s*$/i.exec(s);
+    if (m) { rep = +m[1]; s = s.slice(0, m.index); }
+    const toks = s.split(/\s+/).filter(t => t && t !== '|').map(t => {
+      const i = t.lastIndexOf(':');
+      const c = i > 0 ? t.slice(0, i) : t, d = i > 0 ? t.slice(i + 1) : undefined;
+      return { c, bars: d === undefined ? null : (DUR[d] !== undefined ? DUR[d] : +d) };
+    });
+    if (toks.length === 1 && toks[0].bars === null) toks[0].bars = 2;
+    toks.forEach(t => { if (!(t.bars > 0)) t.bars = 1; t.b = t.bars * beats; });
+    return { toks, rep };
+  }
+  // Teile in Form-Reihenfolge → Zeilen → Akkorde (jeder mit eindeutiger Ref fürs Akkordblatt)
+  function sheetModel(song) {
+    const beats = song.beats || 4;
+    const form = song.form || song.sections.map((_, i) => i);
+    return form.map((si, fi) => {
+      const sec = song.sections[si] || { name: '', lines: [] };
+      let lines = [];
+      if (sec.lines) lines = sec.lines.map(l => parseLine(l, beats));
+      else if (sec.bars) {
+        for (let i = 0; i < sec.bars.length; i += 4) {
+          lines.push({ rep: 1, toks: sec.bars.slice(i, i + 4).flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, bars: 1 / cs.length, b: beats / cs.length })); }) });
+        }
+      } else if (sec.seq) {
+        let cur = [], acc = 0;
+        for (const e of sec.seq) {
+          cur.push({ c: e.c, b: e.b, bars: e.b / beats, ref: e.ref });
+          acc += e.b;
+          if (acc >= beats * 4) { lines.push({ toks: cur, rep: 1 }); cur = []; acc = 0; }
+        }
+        if (cur.length) lines.push({ toks: cur, rep: 1 });
+      }
+      lines.forEach((ln, li) => ln.toks.forEach((t, ti) => { t.ref = t.ref || `f${fi}-l${li}-t${ti}`; }));
+      return { name: sec.name, lines };
+    });
+  }
   function timeline(song, capo = 0) {
     const beats = song.beats || 4, events = [];
     let t = 0;
-    const form = song.form || song.sections.map((_, i) => i);
-    for (const si of form) {
-      const sec = song.sections[si];
-      if (!sec) continue;
-      const seq = sec.seq || sec.bars.flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, b: beats / cs.length })); });
-      seq.forEach((e, k) => {
+    for (const sec of sheetModel(song)) {
+      let first = true;
+      for (const ln of sec.lines) for (let r = 0; r < ln.rep; r++) for (const tk of ln.toks) {
         const last = events[events.length - 1];
-        if (last && last.c === e.c && k > 0) last.dur += e.b;
-        else events.push({ c: e.c, start: t, dur: e.b, sec: k === 0 ? sec.name : null });
-        t += e.b;
-      });
+        if (last && last.c === tk.c && !first) { last.dur += tk.b; last.refs.push({ ref: tk.ref, start: t, dur: tk.b }); }
+        else events.push({ c: tk.c, start: t, dur: tk.b, sec: first ? sec.name : null, refs: [{ ref: tk.ref, start: t, dur: tk.b }] });
+        first = false;
+        t += tk.b;
+      }
     }
     for (const ev of events) {
       if (ev.c === 'N.C.' || !T.parseChord(ev.c)) { ev.nc = true; continue; }
@@ -102,6 +139,37 @@
       ev.root = 40 + (((ch.bass + capo) % 12 - 4 + 12) % 12);
     }
     return { events, total: t, beats };
+  }
+  // Schwierigkeit aus den Griffen: 1 offene Akkorde, 2 Slash/Sus/kleines F, 3 Barré
+  const EASY = new Set(['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'G7', 'C7', 'B7', 'Cadd9', 'Em7', 'Am7']);
+  function difficulty(song) {
+    let lv = 1;
+    for (const c of songChords(song)) {
+      const sh = T.shapeFor(c);
+      if (sh && sh.b && sh.b[2] - sh.b[1] >= 3) return 3;
+      if (!EASY.has(c)) lv = 2;
+    }
+    return lv;
+  }
+  const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
+
+  function chordStrip(song, capo) {
+    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div>`;
+  }
+  function sheetHTML(song) {
+    if (song.sheet && song.sheet.lines) {
+      const byLine = new Map();
+      for (const [ref, v] of Object.entries(song.sheet.occ || {})) { if (!byLine.has(v[0])) byLine.set(v[0], []); byLine.get(v[0]).push({ ref, col: v[1], len: v[2] }); }
+      return '<div class="txt">' + song.sheet.lines.map((ln, i) => {
+        const oc = (byLine.get(i) || []).sort((a, b) => a.col - b.col);
+        if (!oc.length) return `<div class="tl${/^\s*\[.*\]\s*$/.test(ln) ? ' hd' : ''}">${esc(ln) || '&nbsp;'}</div>`;
+        let h = '', p = 0;
+        for (const o of oc) { h += esc(ln.slice(p, o.col)) + `<span class="ch" data-ref="${o.ref}">${esc(ln.slice(o.col, o.col + o.len))}</span>`; p = o.col + o.len; }
+        return `<div class="tl cl">${h}${esc(ln.slice(p))}</div>`;
+      }).join('') + '</div>';
+    }
+    return sheetModel(song).map(sec => `<section class="shs"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
+      `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${esc(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
   }
   const eventAt = (tl, b) => tl.events.find(e => b >= e.start && b < e.start + e.dur) || null;
   function hitsFor(tl, pid) {
@@ -269,11 +337,12 @@
   };
 
   function songRow(s) {
-    const cs = songChords(s), learned = learnedChords(), stt = st.songStats[s.id];
+    const cs = songChords(s), learned = learnedChords(), stt = st.songStats[s.id], d = difficulty(s);
+    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', s.capo ? 'Kapo ' + s.capo : ''].filter(Boolean).map(esc).join(' · ');
     return `<button class="row" data-song="${esc(s.id)}">
-      <span class="row-main"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.year ? ' · ' + esc(s.year) : ''}${s.capo ? ' · Kapo ' + s.capo : ''}</small>
-      <span class="cchips">${cs.slice(0, 8).map(c => `<i class="${learned.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}</span></span>
-      <span class="row-end">${U.stars(stt ? stt.stars : 0)}</span></button>`;
+      <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
+      <span class="cchips">${cs.slice(0, 9).map(c => `<i class="${learned.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
+      <span class="row-end"><span class="diff d${d}">${DIFF[d]}</span>${U.stars(stt ? stt.stars : 0)}</span></button>`;
   }
 
   VIEWS.kurs = () => {
@@ -301,17 +370,25 @@
     } else openLesson(l.dataset.lesson);
   });
 
-  let songTab = 'klassiker';
-  VIEWS.songs = () => `<header class="top"><h1>Songs</h1>
-      <div class="seg" role="tablist"><button data-st="klassiker" class="${songTab === 'klassiker' ? 'on' : ''}">Klassiker</button><button data-st="meine" class="${songTab === 'meine' ? 'on' : ''}">Meine Songs (${st.songs.length})</button></div></header>
-    <section class="pad">
-      ${songTab === 'klassiker' ? `<p class="note">Gemeinfreie Country-Traditionals und Übungsgrooves. Grüne Akkorde hast du im Kurs schon gelernt.</p><div class="list">${DATA.SONGS.map(songRow).join('')}</div>`
-      : `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
-         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
-        : `<div class="empty"><p>Hier landen deine Songs, z. B. von Tyler Childers, George Strait oder Randy Travis. Kopier das Akkord-Sheet eines Songs (etwa von Ultimate Guitar) und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt.</p></div>`}`}
-    </section>`;
+  let songGroup = 'Alle';
+  VIEWS.songs = () => {
+    const groups = ['Alle', ...DATA.GROUPS, 'Meine Songs'];
+    const chips = `<div class="chiprow" role="tablist">${groups.map(g => `<button data-g="${esc(g)}" class="${g === songGroup ? 'on' : ''}">${esc(g)}${g === 'Meine Songs' ? ` (${st.songs.length})` : ''}</button>`).join('')}</div>`;
+    let body;
+    if (songGroup === 'Meine Songs') {
+      body = `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
+        ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
+        : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
+    } else {
+      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup);
+      const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
+      body = `<p class="note">Akkorde ohne Songtext, zum Mitspielen mit Band oder im Warte-Modus. Grün = im Kurs gelernt.</p>` +
+        by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
+    }
+    return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${body}</section>`;
+  };
   BIND.songs = v => v.addEventListener('click', e => {
-    const t = e.target.closest('[data-st]'); if (t) { songTab = t.dataset.st; return render(); }
+    const t = e.target.closest('[data-g]'); if (t) { songGroup = t.dataset.g; render(); return; }
     if (e.target.closest('[data-import]')) return openImport();
     const d = e.target.closest('[data-del]');
     if (d) {
@@ -366,7 +443,7 @@
       <p class="note">Dein Fortschritt liegt nur auf diesem Gerät. Zum Übertragen aufs iPad: hier kopieren, dort einfügen.</p>
       <div class="btnrow"><button class="btn" data-export>${icon('copy')}Fortschritt kopieren</button><button class="btn" data-importdata>Fortschritt einfügen</button></div>
       <button class="btn ghost danger" data-reset>Alles zurücksetzen</button>
-      <p class="ver">Gitarren-Trainer v${VERSION}</p>
+      <p class="ver">GuitarPal v${VERSION}</p>
     </section>`;
   };
   BIND.ich = v => {
@@ -489,14 +566,15 @@
       <div class="ovb"><div class="libgrid">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
     o.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openChordTest(b.dataset.c); });
   }
-  function openChordTest(sym) {
+  function openChordTest(sym, capo = 0) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${esc(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
       <div class="ovb center"><div class="bigdiag">${U.chordSVG(sym, { lefty: st.settings.lefty })}</div><p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
-    $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, 0), 0, 'down', 0.6); });
+    $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, capo), 0, 'down', 0.6); });
+    if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
     micGate(box, () => {
       box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p></div>${meterHTML()}`;
-      let chk = new R.ChordCheck(A.det, sym, 0, st.settings.sens), okUntil = 0;
+      let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0;
       const id = setInterval(() => {
         updMeter(box);
         const s = chk.update();
@@ -665,8 +743,10 @@
       tempo: opts.rhythm ? 1 : (st.tempo[song.id] || (song.level === 2 ? 0.9 : 0.85)),
       pattern: song.pattern || 'q',
       capo: song.capo || 0,
-      drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false
+      drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
+      view: opts.rhythm ? 'band' : (st.settings.view || 'blatt')
     };
+    let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
     let wIdx = 0, wList = [], wChk = null, wT0 = 0, wTimes = [], wOff = 0, curEv = null;
     const bpm = () => Math.round(song.bpm * P.tempo);
@@ -683,7 +763,11 @@
           <div class="pnext"><span class="lbl">Danach</span><div class="cname sm">–</div><div class="cdiag sm"></div></div>
           <div class="pcount" hidden></div>
         </div>
-        <canvas class="hw" aria-hidden="true"></canvas>
+        ${opts.rhythm ? '' : `<div class="pview"><div class="seg" role="tablist"><button data-view="blatt">Akkordblatt</button><button data-view="band">Laufband</button></div></div>`}
+        <div class="pmain">
+          <canvas class="hw" aria-hidden="true"></canvas>
+          ${opts.rhythm ? '' : `<div class="sheetv" hidden><p class="shmeta"></p>${chordStrip(song, song.capo || 0)}<div class="shbody">${sheetHTML(song)}</div></div>`}
+        </div>
         <div class="pstat"><span class="msg"></span><span class="score"></span></div>
         <div class="pmic"></div>
         <div class="pctrl">
@@ -715,14 +799,54 @@
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
-      $('.pmeta', box).textContent = `${bpm()} BPM · ${tl.beats}/4${P.capo ? ' · Kapo ' + P.capo : ''} · ${DATA.PATTERNS[P.pattern].name}`;
+      $('.pmeta', box).textContent = `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      const sm = $('.shmeta', box);
+      if (sm) sm.textContent = [song.artist, song.year, song.capo ? `Kapo ${song.capo}. Bund` : 'ohne Kapo', song.approx ? 'Taktlängen angenähert' : '', song.tip || ''].filter(Boolean).join(' · ');
+      $$('.shbody .ch', box).forEach(el => el.classList.remove('now', 'done', 'ok', 'bad'));
+      curRef = null; lastEvI = -1;
+      setView(P.view);
       $$('[data-mode]', box).forEach(b => b.classList.toggle('on', b.dataset.mode === P.mode));
       wIdx = 0; wTimes = []; pauseBeat = 0; curEv = null;
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
+      const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
+      if (e0) markRef(e0.refs[0].ref, true);
       msg(P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? 'Hör dir den Song mit Gitarre an.' : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
+    function setView(v) {
+      P.view = v;
+      const sv = $('.sheetv', box);
+      if (!sv) { P.view = 'band'; }
+      cv.hidden = P.view !== 'band';
+      if (sv) sv.hidden = P.view !== 'blatt';
+      box.querySelector('.player').classList.toggle('blatt', P.view === 'blatt');
+      $$('[data-view]', box).forEach(b => b.classList.toggle('on', b.dataset.view === P.view));
+      if (P.view === 'band') requestAnimationFrame(() => draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)));
+      else if (curRef) scrollToRef(curRef, true);
+    }
+    function refEl(ref) { return box.querySelector(`.shbody [data-ref="${ref}"]`); }
+    function scrollToRef(ref, instant) {
+      const el = refEl(ref), c = $('.sheetv', box);
+      if (!el || !c || c.hidden) return;
+      const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert
+      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - c.clientHeight * 0.3;
+      if (!visible) {
+        const top = c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
+        c.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+      }
+      const tx = el.closest('.txt');
+      if (tx) { const left = el.offsetLeft - 48; if (left < tx.scrollLeft || el.offsetLeft + el.offsetWidth > tx.scrollLeft + tx.clientWidth) tx.scrollTo({ left: Math.max(0, left), behavior: instant ? 'auto' : 'smooth' }); }
+    }
+    function markRef(ref, instant) {
+      if (!ref || ref === curRef) return;
+      if (curRef) { const o = refEl(curRef); if (o) o.classList.remove('now'); }
+      curRef = ref;
+      const el = refEl(ref);
+      if (el) { el.classList.add('now'); scrollToRef(ref, instant); }
+    }
+    function markEvent(ev, cls) { if (ev && ev.refs) for (const r of ev.refs) { const el = refEl(r.ref); if (el) { el.classList.remove('ok', 'bad', 'done'); el.classList.add(cls); } } }
     function setChord(ev, nx) {
       if (ev === curEv) return;
       curEv = ev;
@@ -817,8 +941,17 @@
       const pc = $('.pcount', box);
       if (beat < 0) { pc.hidden = false; pc.textContent = Math.floor(beat + tr.countBeats) + 1; } else pc.hidden = true;
       const ev = eventAt(tl, Math.max(0, beat));
-      if (ev) setChord(ev, tl.events[tl.events.indexOf(ev) + 1]);
-      draw(beat);
+      if (ev) {
+        const ei = tl.events.indexOf(ev);
+        setChord(ev, tl.events[ei + 1]);
+        const rr = ev.refs.find(r => beat >= r.start && beat < r.start + r.dur) || ev.refs[0];
+        if (P.view === 'blatt' && beat >= 0) markRef(rr.ref);
+        if (ei !== lastEvI) {
+          if (lastEvI >= 0 && P.mode === 'play') { const pe = tl.events[lastEvI]; if (pe.tgt) markEvent(pe, pe.frames && pe.ok / Math.max(1, pe.frames * 0.5) >= 0.5 ? 'ok' : 'bad'); }
+          lastEvI = ei;
+        }
+      }
+      if (P.view === 'band') draw(beat);
       if (P.mode === 'play' && A.det) detectPlay(beat);
       if (fb && performance.now() > fbT) { fb = null; msg(''); }
       updMeter(box);
@@ -895,7 +1028,7 @@
         const target = wList[wIdx] ? wList[wIdx].start : tl.total;
         shown += (target - shown) * 0.18;
         wOff = shown;
-        draw(shown);
+        if (P.view === 'band') draw(shown);
         updMeter(box);
       };
       step();
@@ -907,21 +1040,35 @@
           if (wIdx > 0) wTimes.push((now - wT0) / 1000);
           wT0 = now;
           feedback(wIdx === 0 ? 'Los geht’s' : 'Richtig!', 'good');
+          const doneUntil = wList[wIdx + 1] ? wList[wIdx + 1].start : tl.total;
+          for (const e of tl.events) if (e.start < doneUntil && e.start >= wList[wIdx].start) markEvent(e, 'done');
           wIdx++;
           $('.score', box).textContent = `${Math.min(wIdx, wList.length)} / ${wList.length}`;
           if (wIdx >= wList.length) { clearInterval(id); return finishWait(); }
           armWait();
         } else if (s === 'wrong' && wChk.hint) {
-          msg(`Klingt nach ${wChk.hint.name}. Prüf ${wList[wIdx].c}.`, 'bad');
+          msg(hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
       }, 50);
       o.add(() => clearInterval(id));
       stopWaitTimer = () => clearInterval(id);
     }
     let stopWaitTimer = null;
+    function hintText(h, target) {
+      if (!h) return '';
+      if (h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten sauber anschlagen.';
+      if (h.kind === 'open') return 'Klingt nach Leersaiten. Greif ' + target + '.';
+      if (h.kind !== 'chord') return `Klingt nach ${h.name}. Prüf ${target}.`;
+      if (!P.capo) return `Klingt nach ${h.name}. Prüf ${target}.`;
+      const asShape = T.transposeSym(h.name, -P.capo);
+      if (T.chordPcsKey(asShape) === T.chordPcsKey(target, P.capo) || asShape === target) return `Klingt nach ${target}. Prüf ${target}.`;
+      if (h.name === target || T.chordPcsKey(h.name) === T.chordPcsKey(target)) return `Klingt nach ${target} ohne Kapo. Sitzt der Kapo im ${P.capo}. Bund?`;
+      return `Klingt nach ${asShape}. Prüf ${target}.`;
+    }
     function armWait() {
       const ev = wList[wIdx];
       setChord(ev, wList[wIdx + 1]);
+      markRef(ev.refs[0].ref);
       wChk = A.det ? new R.ChordCheck(A.det, ev.c, P.capo, st.settings.sens, wIdx > 0 ? 0.25 : 0) : null;
       if (!fb) msg(`Spiel ${ev.c}`);
     }
@@ -992,6 +1139,10 @@
     }
 
     box.addEventListener('click', e => {
+      const vw = e.target.closest('[data-view]');
+      if (vw) { st.settings.view = vw.dataset.view; save(); setView(vw.dataset.view); return; }
+      const sc = e.target.closest('[data-chord]');
+      if (sc) return openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
       const m = e.target.closest('[data-mode]');
       if (m) { P.mode = m.dataset.mode; reset(); return; }
       if (e.target.closest('[data-set]')) return settingsSheet();
@@ -1009,7 +1160,7 @@
       }
     });
     if (A.on) $('.pmic', box).innerHTML = meterHTML();
-    const ro = new ResizeObserver(() => draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)));
+    const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
     rebuild();
@@ -1183,7 +1334,7 @@
         st.songs.unshift(song);
         save(true);
         o.close();
-        songTab = 'meine';
+        songGroup = 'Meine Songs';
         go('songs');
         setTimeout(() => openPlayer(song, { mode: 'wait' }), 250);
       });
@@ -1193,7 +1344,7 @@
   /* ================= Erster Start ================= */
   function onboarding() {
     const o = overlay('full onb', `<div class="ovb center onbx">
-      <h1>Gitarren-Trainer</h1>
+      <h1>GuitarPal</h1>
       <p class="lead">Dein Country-Kurs mit Mikrofon-Feedback. So geht's:</p>
       <ol class="steps"><li><b>Mikro erlauben.</b> Die App hört zu und sagt dir, ob Griff und Timing sitzen.</li><li><b>Stimmen.</b> Nylonsaiten verstimmen sich schnell.</li><li><b>Lektion 1.</b> 4 Minuten, dann bist du drin.</li></ol>
       <div class="onbmic"></div>

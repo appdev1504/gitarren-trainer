@@ -1,6 +1,6 @@
 {
- "name": "Gitarren-Trainer",
- "short_name": "Gitarre",
+ "name": "GuitarPal",
+ "short_name": "GuitarPal",
  "lang": "de",
  "start_url": "./",
  "scope": "./",

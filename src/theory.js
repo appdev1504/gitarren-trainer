@@ -1,4 +1,4 @@
-/* Gitarren-Trainer · Akkordlehre und Griffbibliothek */
+/* GuitarPal · Akkordlehre und Griffbibliothek */
 (function (root) {
   'use strict';
 
@@ -96,7 +96,37 @@
     'Asus4': { f: [-1, 0, 2, 2, 3, 0], g: [0, 0, 1, 2, 3, 0] },
     'B7':    { f: [-1, 2, 1, 2, 0, 2], g: [0, 2, 1, 3, 0, 4] },
     'Bm':    { f: [-1, 2, 4, 4, 3, 2], g: [0, 1, 3, 4, 2, 1], b: [2, 1, 5] },
-    'F#m':   { f: [2, 4, 4, 2, 2, 2], g: [1, 3, 4, 1, 1, 1], b: [2, 0, 5] }
+    'F#m':   { f: [2, 4, 4, 2, 2, 2], g: [1, 3, 4, 1, 1, 1], b: [2, 0, 5] },
+    'Bm7':   { f: [-1, 2, 0, 2, 0, 2], g: [0, 1, 0, 2, 0, 3] },
+    'Dm7':   { f: [-1, -1, 0, 2, 1, 1], g: [0, 0, 0, 2, 1, 1], b: [1, 4, 5] },
+    'Dmaj7': { f: [-1, -1, 0, 2, 2, 2], g: [0, 0, 0, 1, 2, 3] },
+    'Gmaj7': { f: [3, 2, 0, 0, 0, 2], g: [3, 2, 0, 0, 0, 1] },
+    'G6':    { f: [3, 2, 0, 0, 0, 0], g: [2, 1, 0, 0, 0, 0] },
+    'D6':    { f: [-1, -1, 0, 2, 0, 2], g: [0, 0, 0, 1, 0, 2] },
+    'Esus4': { f: [0, 2, 2, 2, 0, 0], g: [0, 2, 3, 4, 0, 0] },
+    'A7sus4':{ f: [-1, 0, 2, 0, 3, 0], g: [0, 0, 2, 0, 3, 0] },
+    'Gsus4': { f: [3, 3, 0, 0, 1, 3], g: [2, 3, 0, 0, 1, 4] },
+    'Gsus2': { f: [3, 0, 0, 2, 3, 3], g: [2, 0, 0, 1, 3, 4] },
+    'Csus2': { f: [-1, 3, 0, 0, 1, 3], g: [0, 3, 0, 0, 1, 4] },
+    'F#7':   { f: [2, 4, 2, 3, 2, 2], g: [1, 3, 1, 2, 1, 1], b: [2, 0, 5] },
+    'C#m':   { f: [-1, 4, 6, 6, 5, 4], g: [0, 1, 3, 4, 2, 1], b: [4, 1, 5] },
+    'G#m':   { f: [4, 6, 6, 4, 4, 4], g: [1, 3, 4, 1, 1, 1], b: [4, 0, 5] },
+    'B':     { f: [-1, 2, 4, 4, 4, 2], g: [0, 1, 2, 3, 4, 1], b: [2, 1, 5] },
+    'Bb':    { f: [-1, 1, 3, 3, 3, 1], g: [0, 1, 2, 3, 4, 1], b: [1, 1, 5] },
+    // Slash-Akkorde, wie man sie in Country-Songs greift
+    'C/G':   { f: [3, 3, 2, 0, 1, 0], g: [3, 4, 2, 0, 1, 0] },
+    'C/B':   { f: [-1, 2, 2, 0, 1, 0], g: [0, 2, 3, 0, 1, 0] },
+    'C/D':   { f: [-1, -1, 0, 0, 1, 0], g: [0, 0, 0, 0, 1, 0] },
+    'C/E':   { f: [0, 3, 2, 0, 1, 0], g: [0, 3, 2, 0, 1, 0] },
+    'Am/G':  { f: [3, 0, 2, 2, 1, 0], g: [4, 0, 2, 3, 1, 0] },
+    'G/F#':  { f: [2, -1, 0, 0, 3, 3], g: [1, 0, 0, 0, 3, 4] },
+    'G/D':   { f: [-1, -1, 0, 0, 0, 3], g: [0, 0, 0, 0, 0, 3] },
+    'E7/G#': { f: [4, -1, 0, 1, 0, 0], g: [4, 0, 0, 1, 0, 0] },
+    'D/A':   { f: [-1, 0, 0, 2, 3, 2], g: [0, 0, 0, 1, 3, 2] },
+    'F/C':   { f: [-1, 3, 3, 2, 1, 1], g: [0, 3, 4, 2, 1, 1], b: [1, 4, 5] },
+    'A/C#':  { f: [-1, 4, 2, 2, 2, 0], g: [0, 4, 1, 2, 3, 0] },
+    'A/E':   { f: [0, 0, 2, 2, 2, 0], g: [0, 0, 1, 2, 3, 0] },
+    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
   };
 
   // Barrégriffe für alles, was nicht in der Bibliothek steht (E- und A-Form)
@@ -108,11 +138,11 @@
   function formOf(ch) {
     const k = chordKey(ch.iv.map(i => i % 12));
     const map = { '0,4,7': 'maj', '0,3,7': 'min', '0,4,7,10': '7', '0,3,7,10': 'm7', '0,5,7': 'sus4', '0,2,7': 'sus2', '0,4,7,11': 'maj7' };
-    return map[k] || (ch.minor ? 'min' : 'maj');
+    return map[k] || null; // unbekannte Form → Griff-Finder
   }
 
   function barreShape(ch) {
-    const form = formOf(ch);
+    if (!formOf(ch)) return null;
     const opts = [];
     const mk = (forms, fings, rootStr, low) => {
       const r = (ch.root - rootStr + 12) % 12; // Bund des Grundtons
@@ -131,9 +161,95 @@
     return { f: o.f, g: o.g, b: o.b, barre: !!o.b };
   }
 
-  // Griff für ein Akkordsymbol: Bibliothek, sonst Barré, sonst null
+  /* Griff-Finder: sucht für jeden Akkord (auch Slash-Akkorde) einen spielbaren Griff.
+     Regeln: tiefster Ton = Bass, alle wichtigen Akkordtöne drin (Quinte darf fehlen),
+     max. 4 Bünde Spannweite, max. 4 Finger (oder Barré + 3), möglichst viele Saiten, tiefe Lage. */
+  const pcOfNote = m => ((m % 12) + 12) % 12;
+  function findShape(ch, prefer) {
+    const need = new Set(ch.pcs), essential = new Set([ch.root, ch.bass]);
+    for (const i of ch.iv) if (i % 12 !== 7) essential.add((ch.root + i) % 12);
+    const minStrings = ch.pcs.length <= 2 ? 3 : 4;
+    let best = null, bestScore = Infinity;
+    const cur = new Array(6);
+    const evaluate = () => {
+      const fr = cur;
+      let low = -1, high = -1, sounded = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] >= 0) { if (low < 0) low = s; high = s; sounded++; }
+      if (sounded < minStrings) return;
+      let interior = 0;
+      for (let s = low; s <= high; s++) if (fr[s] < 0) interior++;
+      if (interior > 1) return;
+      const trailing = 5 - high;
+      if (trailing > 1) return;
+      const got = new Set();
+      for (let s = 0; s < 6; s++) if (fr[s] >= 0) got.add(pcOfNote(STRING_MIDI[s] + fr[s]));
+      for (const e of essential) if (!got.has(e)) return;
+      let minF = 99, maxF = 0, fretted = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] > 0) { fretted++; minF = Math.min(minF, fr[s]); maxF = Math.max(maxF, fr[s]); }
+      if (fretted && maxF - minF > 3) return;
+      let barre = null, fingers = fretted;
+      if (fretted > 4) {
+        let bl = -1;
+        for (let s = 0; s < 6; s++) if (fr[s] === minF) { bl = s; break; }
+        for (let s = bl; s < 6; s++) if (fr[s] < minF) return; // leere/gedämpfte Saite unter dem Barré
+        const rest = fr.filter((f, s) => s >= bl ? f > minF : f > 0).length;
+        if (rest > 3) return;
+        barre = [minF, bl, 5];
+        fingers = rest + 1;
+      }
+      let score = (fretted ? minF : 0) * 1.3 + (6 - sounded) * 1.3 + interior * 3 + trailing * 2 + fingers * 0.6 + (barre ? 3 : 0) + (fretted ? (maxF - minF) * 0.7 : 0);
+      let opens = 0;
+      for (let s = 0; s < 6; s++) if (fr[s] === 0) opens++;
+      if (opens && maxF >= 5) score += 3; // leere Saiten zu hoher Lage: unbequem
+      if (!barre) { // gleicher Bund weit auseinander, ohne Barré möglich → Streckung
+        for (let a = 0; a < 6; a++) for (let b = a + 2; b < 6; b++) if (fr[a] > 0 && fr[a] === fr[b]) { let open = false; for (let m = a + 1; m < b; m++) if (fr[m] <= 0) open = true; if (open) score += 1.5; }
+      }
+      if (!got.has((ch.root + 7) % 12) && need.has((ch.root + 7) % 12)) score += 1;
+      if (low >= 2) score += 1.5;
+      if (prefer) for (let s = 0; s < 6; s++) if (prefer[s] === fr[s] && fr[s] !== -1) score -= 0.9;
+      if (score < bestScore) { bestScore = score; best = { f: fr.slice(), barre }; }
+    };
+    for (let base = 1; base <= 9; base++) {
+      const opts = [];
+      for (let s = 0; s < 6; s++) {
+        const o = [-1];
+        if (base <= 3 && need.has(pcOfNote(STRING_MIDI[s]))) o.push(0);
+        for (let f = base; f <= base + 3; f++) if (need.has(pcOfNote(STRING_MIDI[s] + f))) o.push(f);
+        opts.push(o);
+      }
+      const rec = (s, started) => {
+        if (s === 6) { evaluate(); return; }
+        for (const v of opts[s]) {
+          if (!started && v >= 0 && pcOfNote(STRING_MIDI[s] + v) !== ch.bass) continue; // tiefster Ton muss der Bass sein
+          if (!started && v < 0 && s >= 3) continue; // spätestens die G-Saite muss klingen
+          cur[s] = v;
+          rec(s + 1, started || v >= 0);
+        }
+      };
+      rec(0, false);
+    }
+    if (!best) return null;
+    // Finger verteilen
+    const f = best.f, g = [0, 0, 0, 0, 0, 0];
+    const order = [];
+    for (let s = 0; s < 6; s++) if (f[s] > 0 && !(best.barre && f[s] === best.barre[0] && s >= best.barre[1])) order.push(s);
+    order.sort((a, b) => f[a] - f[b] || a - b);
+    let next = best.barre ? 2 : 1;
+    if (best.barre) for (let s = best.barre[1]; s < 6; s++) if (f[s] === best.barre[0]) g[s] = 1;
+    for (const s of order) g[s] = next++;
+    return { f, g, b: best.barre, found: true, score: bestScore };
+  }
+
+  const shapeCache = new Map();
+  // Griff für ein Akkordsymbol: Bibliothek → Barré-Form (bis 5. Bund) → Griff-Finder
   function shapeFor(sym) {
-    const s = sym.trim();
+    const s = String(sym || '').trim();
+    if (shapeCache.has(s)) return shapeCache.get(s);
+    const r = shapeFor0(s);
+    shapeCache.set(s, r);
+    return r;
+  }
+  function shapeFor0(s) {
     if (SHAPES[s]) return { ...SHAPES[s], name: s };
     const ch = parseChord(s);
     if (!ch) return null;
@@ -143,10 +259,14 @@
       if (c2 && c2.root === ch.root && c2.bass === ch.bass && chordKey(c2.pcs) === chordKey(ch.pcs)) return { ...sh, name: n };
     }
     if (ch.bass !== ch.root) {
-      const base = shapeFor(s.split('/')[0]);
-      return base ? { ...base, name: s, bassNote: ch.bass } : null;
+      const baseSym = s.split('/')[0], base = SHAPES[baseSym] || shapeFor(baseSym);
+      const fs = findShape(ch, base && base.f);
+      return fs ? { ...fs, name: s } : (base ? { ...base, name: s } : null);
     }
     const b = barreShape(ch);
+    if (b && (!b.b || b.b[0] <= 5)) return { ...b, name: s };
+    const fs = findShape(ch);
+    if (fs) return { ...fs, name: s };
     return b ? { ...b, name: s } : null;
   }
 
@@ -187,7 +307,7 @@
     return chordKey(ch.pcs.map(p => (p + capo) % 12));
   }
 
-  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
+  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTTheory = api;
 })(typeof self !== 'undefined' ? self : this);
