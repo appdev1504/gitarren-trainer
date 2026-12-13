@@ -1,0 +1,6 @@
+test/audio/
+test/audio44/
+test/e2e/
+test/shots/
+__pycache__/
+.DS_Store

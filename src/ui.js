@@ -1,0 +1,129 @@
+/* Gitarren-Trainer · UI-Helfer: Icons, Griffbilder, Griffbrett, Sterne */
+(function (root) {
+  'use strict';
+  const T = root.GTTheory;
+  const U = {};
+
+  U.esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  U.$ = (s, el = document) => el.querySelector(s);
+  U.$$ = (s, el = document) => [...el.querySelectorAll(s)];
+  // **fett** in Texten
+  U.rich = s => U.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+  const P = {
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+    restart: '<path d="M4 5v5h5"/><path d="M5.5 15a7 7 0 1 0 1.6-7.3L4 10"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    flame: '<path d="M12 3c.6 3.2 4.8 5 4.8 10.2A4.8 4.8 0 0 1 12 18a4.8 4.8 0 0 1-4.8-4.8c0-2.6 1.6-4 2.4-5.6.4 1.6 1.1 2.4 2 2.6C11.8 8 11.4 5.6 12 3z"/><path d="M12 21c2.6 0 4.5-1.4 5-3.4"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+    home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+    path: '<path d="M5 19c3 0 3-4 7-4s4 4 7 4"/><circle cx="5" cy="6" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="19" cy="6" r="2"/><path d="M6.6 7.2L10.4 9M13.6 9l3.8-1.8"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    tools: '<path d="M4 20h16"/><path d="M7 20V9M12 20V4M17 20v-7"/><circle cx="7" cy="8" r="2"/><circle cx="12" cy="4" r="0.5"/><circle cx="17" cy="12" r="2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+    tuner: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.5-6"/><path d="M4 21h16"/>',
+    metro: '<path d="M8.5 3h7L19 21H5z"/><path d="M12 15l5.5-8"/><path d="M7 17h10"/>',
+    grid: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 8h14M9.7 3v18M14.3 3v18M5 12.5h14M5 17h14"/>',
+    swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    ear: '<path d="M6 10a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 20 11.5 20 8 18 8 18"/><path d="M10 10a2 2 0 1 1 4 0"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+    wave: '<path d="M3 12h2l2-6 3 12 3-15 3 15 2-6h3"/>'
+  };
+  U.icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+
+  U.stars = (n, max = 3) => `<span class="stars" aria-label="${n} von ${max} Sternen">${Array.from({ length: max }, (_, i) => U.icon('star', i < n ? 'on' : 'off')).join('')}</span>`;
+
+  /* ---------- Griffbild (vertikal, tiefe E links) ---------- */
+  U.chordSVG = function (sym, o = {}) {
+    const sh = T.shapeFor(sym);
+    const lefty = !!o.lefty;
+    if (!sh) return `<div class="nodiag"><b>${U.esc(sym)}</b><span>kein Griffbild</span></div>`;
+    const fr = sh.f.slice(), fg = (sh.g || []).slice();
+    if (lefty) { fr.reverse(); fg.reverse(); }
+    const played = fr.filter(f => f > 0);
+    const maxF = played.length ? Math.max(...played) : 1, minF = played.length ? Math.min(...played) : 1;
+    const base = maxF <= 4 ? 1 : minF;
+    const rows = Math.max(4, maxF - base + 1);
+    const W = 100, L = base > 1 ? 20 : 12, R = 8, top = 22, sx = (W - L - R) / 5, sy = 19, H = top + rows * sy + 8;
+    const x = i => L + i * sx, y = f => top + (f - base + 0.5) * sy;
+    let s = `<svg class="diag" viewBox="0 0 ${W} ${H}" role="img" aria-label="Griffbild ${U.esc(sym)}">`;
+    for (let j = 0; j <= rows; j++) s += `<line x1="${L}" x2="${W - R}" y1="${top + j * sy}" y2="${top + j * sy}" class="fret${j === 0 && base === 1 ? ' nut' : ''}"/>`;
+    for (let i = 0; i < 6; i++) s += `<line x1="${x(i)}" x2="${x(i)}" y1="${top}" y2="${top + rows * sy}" class="str"/>`;
+    if (base > 1) s += `<text x="${L - 4}" y="${top + 0.5 * sy + 4}" class="fno" text-anchor="end">${base}</text>`;
+    let bx = null;
+    if (sh.b) {
+      let [bf, a, b] = sh.b;
+      if (lefty) { const a2 = 5 - b, b2 = 5 - a; a = a2; b = b2; }
+      s += `<rect x="${x(a) - 6}" y="${y(bf) - 6.4}" width="${x(b) - x(a) + 12}" height="12.8" rx="6.4" class="barre"/>`;
+      bx = { f: bf, lo: a, hi: b };
+      s += `<text x="${x(lefty ? b : a)}" y="${y(bf) + 3.6}" class="fing" text-anchor="middle">1</text>`;
+    }
+    fr.forEach((f, i) => {
+      if (f < 0) s += `<text x="${x(i)}" y="${top - 7}" class="xo" text-anchor="middle">×</text>`;
+      else if (f === 0) s += `<circle cx="${x(i)}" cy="${top - 10.5}" r="3.6" class="open"/>`;
+      else if (!(bx && f === bx.f && fg[i] === 1 && i >= bx.lo && i <= bx.hi)) {
+        s += `<circle cx="${x(i)}" cy="${y(f)}" r="6.4" class="dot"/>`;
+        if (fg[i]) s += `<text x="${x(i)}" y="${y(f) + 3.6}" class="fing" text-anchor="middle">${fg[i] === 5 ? 'D' : fg[i]}</text>`;
+      }
+    });
+    s += '</svg>';
+    return s;
+  };
+
+  // Fingerbeschreibung aus dem Griff
+  const FN = ['', 'Zeigefinger', 'Mittelfinger', 'Ringfinger', 'kleiner Finger', 'Daumen'];
+  const SN = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'];
+  U.fingerText = function (sym) {
+    const sh = T.shapeFor(sym);
+    if (!sh) return '';
+    const parts = [];
+    if (sh.b) parts.push(`${FN[1]} als Barré im ${sh.b[0]}. Bund`);
+    sh.f.forEach((f, i) => {
+      if (f > 0 && sh.g && sh.g[i] && !(sh.b && sh.g[i] === 1 && f === sh.b[0])) parts.push(`${FN[sh.g[i]]}: ${SN[i]}, ${f}. Bund`);
+    });
+    const first = sh.f.findIndex(f => f >= 0);
+    parts.push(first <= 0 ? 'alle sechs Saiten anschlagen' : `ab der ${SN[first]} anschlagen`);
+    return parts.join(' · ');
+  };
+
+  /* ---------- Griffbrett für Einzeltöne (wie Tabulatur: hohe e oben) ---------- */
+  U.neckSVG = function (string, fret, o = {}) {
+    const frets = Math.max(5, fret + 1), W = 320, top = 14, sy = 16, L = 40, fw = (W - L - 10) / frets, H = top + 5 * sy + 22;
+    let s = `<svg class="neck" viewBox="0 0 ${W} ${H}" role="img" aria-label="${SN[6 - string]}, ${fret === 0 ? 'leer' : fret + '. Bund'}">`;
+    s += `<rect x="${L}" y="${top - 6}" width="${W - L - 10}" height="${5 * sy + 12}" rx="3" class="wood"/>`;
+    for (let j = 0; j <= frets; j++) s += `<line x1="${L + j * fw}" x2="${L + j * fw}" y1="${top - 6}" y2="${top + 5 * sy + 6}" class="${j === 0 ? 'nut' : 'fret'}"/>`;
+    for (const m of [3, 5]) if (m <= frets) s += `<circle cx="${L + (m - 0.5) * fw}" cy="${top + 2.5 * sy}" r="3.5" class="inlay"/>`;
+    for (let i = 0; i < 6; i++) {
+      const sNo = i + 1, yy = top + i * sy, on = sNo === string;
+      s += `<line x1="${L}" x2="${W - 10}" y1="${yy}" y2="${yy}" class="gs${on ? ' on' : ''}" stroke-width="${0.8 + i * 0.35}"/>`;
+      s += `<text x="10" y="${yy + 4}" class="sl${on ? ' on' : ''}" text-anchor="middle">${'eBGDAE'[i]}</text>`;
+    }
+    const yy = top + (string - 1) * sy;
+    if (fret === 0) s += `<circle cx="${L - 0}" cy="${yy}" r="7" class="target open"/><text x="${L}" y="${yy + 3.5}" class="tn" text-anchor="middle">0</text>`;
+    else s += `<circle cx="${L + (fret - 0.5) * fw}" cy="${yy}" r="8" class="target"/><text x="${L + (fret - 0.5) * fw}" y="${yy + 4}" class="tn" text-anchor="middle">${fret}</text>`;
+    for (let j = 1; j <= frets; j++) s += `<text x="${L + (j - 0.5) * fw}" y="${H - 4}" class="fnum" text-anchor="middle">${j}</text>`;
+    s += '</svg>';
+    return s;
+  };
+  U.noteLabel = (string, fret) => `${SN[6 - string].replace(/^./, c => c.toUpperCase())}, ${fret === 0 ? 'leer' : fret + '. Bund'}`;
+
+  U.toast = function (msg, kind = '') {
+    let el = document.getElementById('toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.className = 'show ' + kind;
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 2400);
+  };
+
+  root.GTUI = U;
+})(typeof self !== 'undefined' ? self : this);
