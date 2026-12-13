@@ -3,12 +3,12 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
   const DEFAULTS = {
-    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'blatt' },
+    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'band', diag: 'neck', ui: 3 },
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false
   };
   function merge(a, b) {
@@ -24,6 +24,8 @@
     const w = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* voll oder gesperrt */ } };
     if (now) w(); else saveT = setTimeout(w, 400);
   }
+  if ((st.settings.ui || 0) < 3) { st.settings.view = 'band'; st.settings.diag = 'neck'; st.settings.ui = 3; }
+  U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* */ }
@@ -154,7 +156,7 @@
   const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
 
   function chordStrip(song, capo) {
-    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div>`;
+    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${esc(c)}</b></button>`).join('')}</div>`;
   }
   function sheetHTML(song) {
     if (song.sheet && song.sheet.lines) {
@@ -436,6 +438,7 @@
         <label class="fl">Latenz <output>${Math.round(s.latency * 1000)} ms${s.latencyMeasured ? ' (gemessen)' : ''}</output><input type="range" min="0" max="0.4" step="0.005" value="${s.latency}" data-set="latency"></label>
         <button class="btn" data-tool="latency">${icon('headphones')}Latenz messen</button>
         <label class="tg"><input type="checkbox" data-set="headphones" ${s.headphones ? 'checked' : ''}><span>Ich übe mit Kopfhörern <small>Dann spielt die Band die Gitarre mit vor und lauter.</small></span></label>
+        <div class="fl">Griffbilder<div class="seg" data-diag>${[['neck', 'Griffbrett'], ['box', 'Klassisch']].map(([k, l]) => `<button data-dg="${k}" class="${(s.diag || 'neck') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="tg"><input type="checkbox" data-set="lefty" ${s.lefty ? 'checked' : ''}><span>Linkshänder <small>Griffbilder gespiegelt</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
@@ -458,6 +461,8 @@
       save();
     });
     v.addEventListener('click', e => {
+      const dg = e.target.closest('[data-dg]');
+      if (dg) { st.settings.diag = dg.dataset.dg; U.style = dg.dataset.dg; save(); render(); return; }
       if (e.target.closest('[data-tool]')) return openTool('latency');
       if (e.target.closest('[data-export]')) {
         const txt = JSON.stringify(st);
@@ -563,12 +568,12 @@
   const LIB = ['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'B7', 'G7', 'C7', 'Cadd9', 'Em7', 'Am7', 'Dsus4', 'Dsus2', 'Asus2', 'Asus4', 'G/B', 'D/F#', 'F', 'Fmaj7', 'Cmaj7', 'Bm', 'F#m'];
   function openChordLib() {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Griffe</h2><span></span></header>
-      <div class="ovb"><div class="libgrid">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
+      <div class="ovb"><div class="libgrid dg-${U.style}">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
     o.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openChordTest(b.dataset.c); });
   }
   function openChordTest(sym, capo = 0) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${esc(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
-      <div class="ovb center"><div class="bigdiag">${U.chordSVG(sym, { lefty: st.settings.lefty })}</div><p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
+      <div class="ovb center"><div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>${U.legend()}<p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
     $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, capo), 0, 'down', 0.6); });
     if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
@@ -629,7 +634,7 @@
       <p class="msg">Schlag den Akkord an</p>${meterHTML()}</div>`;
     const show = () => {
       $('.chg-now .cname', box).textContent = tgt(i);
-      $('.chg-now .cdiag', box).innerHTML = U.chordSVG(tgt(i), { lefty: st.settings.lefty });
+      $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), { lefty: st.settings.lefty });
       $('.chg-next .cname', box).textContent = tgt(i + 1);
       chk = new R.ChordCheck(A.det, tgt(i), 0, st.settings.sens, i > 0 ? 0.25 : 0);
     };
@@ -744,7 +749,7 @@
       pattern: song.pattern || 'q',
       capo: song.capo || 0,
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
-      view: opts.rhythm ? 'band' : (st.settings.view || 'blatt')
+      view: opts.rhythm ? 'band' : (st.settings.view || 'band')
     };
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
@@ -759,8 +764,9 @@
           ${opts.rhythm ? '<span></span>' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}
         </header>
         <div class="pchords">
-          <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div><div class="cdiag"></div></div>
-          <div class="pnext"><span class="lbl">Danach</span><div class="cname sm">–</div><div class="cdiag sm"></div></div>
+          <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div></div>
+          <div class="pnext"><span class="lbl">Danach</span><div class="nx"><div class="cname sm">–</div><div class="cdiag sm"></div></div></div>
+          <div class="pneck"></div>
           <div class="pcount" hidden></div>
         </div>
         ${opts.rhythm ? '' : `<div class="pview"><div class="seg" role="tablist"><button data-view="blatt">Akkordblatt</button><button data-view="band">Laufband</button></div></div>`}
@@ -830,10 +836,11 @@
       const el = refEl(ref), c = $('.sheetv', box);
       if (!el || !c || c.hidden) return;
       const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
-      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert
-      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - c.clientHeight * 0.3;
+      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert (beim Öffnen: nur, wenn er gar nicht zu sehen ist)
+      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - (instant ? 0 : c.clientHeight * 0.3);
       if (!visible) {
-        const top = c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
+        // beim Öffnen nur so weit wie nötig scrollen, damit die Griffleiste oben möglichst sichtbar bleibt
+        const top = instant && r.top >= cr.top ? c.scrollTop + (r.bottom - cr.bottom) + 12 : c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
         c.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
       }
       const tx = el.closest('.txt');
@@ -850,66 +857,129 @@
     function setChord(ev, nx) {
       if (ev === curEv) return;
       curEv = ev;
-      const n = $('.pnow', box), x = $('.pnext', box);
-      $('.cname', n).textContent = ev ? ev.c : '–';
-      $('.cdiag', n).innerHTML = ev && !ev.nc ? U.chordSVG(ev.c, { lefty: st.settings.lefty }) : '';
-      $('.cname', x).textContent = nx ? nx.c : '–';
-      $('.cdiag', x).innerHTML = nx && !nx.nc ? U.chordSVG(nx.c, { lefty: st.settings.lefty }) : '';
+      const n = $('.pnow', box), x = $('.pnext', box), lefty = st.settings.lefty;
+      $('.cname', n).textContent = ev ? (ev.c === 'N.C.' ? 'Pause' : ev.c) : '–';
+      n.style.setProperty('--cc', ev && !ev.nc ? U.chordColor(ev.c) : 'var(--line)');
+      $('.pneck', box).innerHTML = ev && !ev.nc ? U.diagram(ev.c, { lefty }) : '';
+      $('.cname', x).textContent = nx ? (nx.c === 'N.C.' ? 'Pause' : nx.c) : '–';
+      x.style.setProperty('--cc', nx && !nx.nc ? U.chordColor(nx.c) : 'var(--line)');
+      $('.cdiag', x).innerHTML = nx && !nx.nc ? U.diagram(nx.c, { lefty, compact: true }) : '';
     }
     function msg(t, kind = '') { const m = $('.msg', box); m.textContent = t; m.className = 'msg ' + kind; }
+    // dunkle oder helle Schrift auf einer Farbe
+    function textOn(c) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(c);
+      if (!m) return '#fff';
+      const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255;
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1c1a17' : '#fff';
+    }
 
-    /* ----- Zeichnen ----- */
+    /* ----- Zeichnen: Saiten-Highway wie bei Yousician ----- */
     function draw(beat) {
       const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
       if (!W || !H) return;
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       g2.clearRect(0, 0, W, H);
-      const ppb = Math.max(44, Math.min(130, W / 7.5)), x0 = Math.round(W * 0.2);
+      const ppb = Math.max(54, Math.min(140, W / 7)), x0 = Math.round(Math.min(W * 0.22, 120));
       const X = b => x0 + (b - beat) * ppb;
-      const bt = 14, bh = Math.round(H * 0.5), hy = Math.round(H * 0.8);
-      const cLine = col('--line'), cInk = col('--ink'), cMut = col('--muted'), cAcc = col('--accent'), cOk = col('--ok'), cBad = col('--bad'), cCard = col('--card'), cPri = col('--primary');
+      const nameH = 40, hitH = P.mode === 'wait' ? 4 : 30;
+      const sy = (H - nameH - hitH - 6) / 6.6, laneTop = nameH + 0.8 * sy, laneBot = laneTop + 5 * sy;
+      const yI = i => laneTop + (5 - i) * sy; // Saite 0 = tiefe E (unten), 5 = hohe e (oben)
+      const fhead = (css.getPropertyValue('--fhead') || 'serif').trim(), fbody = (css.getPropertyValue('--fbody') || 'sans-serif').trim();
+      // Griffbrett-Holz
+      const wy = nameH, wh = 6.6 * sy;
+      const grd = g2.createLinearGradient(0, wy, 0, wy + wh);
+      grd.addColorStop(0, '#4b3223'); grd.addColorStop(1, '#2b1d14');
+      g2.fillStyle = grd; rr(0, wy, W, wh, 12); g2.fill();
       // Taktstriche
-      g2.lineWidth = 1;
       const b0 = Math.floor(beat - x0 / ppb) - 1, b1 = Math.ceil(beat + (W - x0) / ppb) + 1;
       for (let b = Math.max(0, b0); b <= Math.min(tl.total, b1); b++) {
-        const x = X(b);
-        g2.strokeStyle = cLine; g2.globalAlpha = b % tl.beats === 0 ? 0.9 : 0.35;
-        g2.beginPath(); g2.moveTo(x + 0.5, bt - 6); g2.lineTo(x + 0.5, H - 4); g2.stroke();
+        const x = X(b), bar = b % tl.beats === 0;
+        g2.strokeStyle = bar ? 'rgba(255,238,210,0.30)' : 'rgba(255,238,210,0.10)';
+        g2.lineWidth = bar ? 2 : 1;
+        g2.beginPath(); g2.moveTo(x + 0.5, wy + 4); g2.lineTo(x + 0.5, wy + wh - 4); g2.stroke();
       }
-      g2.globalAlpha = 1;
-      // Akkordblöcke
-      g2.font = `700 ${Math.round(Math.min(26, bh * 0.42))}px ${css.getPropertyValue('--fhead') || 'serif'}`;
+      // Saiten
+      for (let i = 0; i < 6; i++) {
+        const y = yI(i);
+        g2.strokeStyle = i < 3 ? 'rgba(226,206,170,0.95)' : 'rgba(240,234,222,0.95)';
+        g2.lineWidth = 0.9 + (5 - i) * 0.42;
+        g2.beginPath(); g2.moveTo(0, y); g2.lineTo(W, y); g2.stroke();
+      }
       g2.textBaseline = 'middle';
+      // Akkorde: Block über alle Saiten, Griff mit Bundzahlen, Name als Etikett
+      const r = Math.max(8, Math.min(sy * 0.47, 15));
       for (const e of tl.events) {
         const xa = X(e.start), xb = X(e.start + e.dur);
-        if (xb < -10 || xa > W + 10) continue;
-        const past = e.start + e.dur <= beat;
-        const cur = P.mode === 'wait' ? (wList[wIdx] === e) : (beat >= e.start && beat < e.start + e.dur);
-        let fill = cCard, stroke = cLine;
-        if (e.nc) fill = 'transparent';
-        if (cur) stroke = cAcc;
-        if (past && P.mode === 'play' && e.tgt && e.frames > 0) { const q = e.ok / Math.max(1, e.frames * 0.5); fill = q >= 0.6 ? cOk : q > 0.2 ? cPri : cBad; }
-        if (P.mode === 'wait' && wIdx > 0 && e.tgt && e.start + e.dur <= (wList[wIdx] ? wList[wIdx].start : tl.total)) fill = cOk;
-        g2.fillStyle = fill; g2.strokeStyle = stroke; g2.lineWidth = cur ? 3 : 1.2;
-        rr(xa + 3, bt, Math.max(8, xb - xa - 6), bh, 10); g2.fill(); g2.stroke();
-        const lx = Math.max(xa + 12, cur ? x0 + 10 : xa + 12);
-        if (lx < xb - 14 || xb - xa < 40) { g2.fillStyle = (past && fill !== cCard) ? '#fff' : cInk; g2.fillText(e.c === 'N.C.' ? '–' : e.c, Math.min(lx, xb - 30), bt + bh / 2 + 1); }
-        if (e.sec) { g2.font = `600 11px ${css.getPropertyValue('--fbody') || 'sans-serif'}`; g2.fillStyle = cMut; g2.fillText(e.sec, xa + 6, bt - 7); g2.font = `700 ${Math.round(Math.min(26, bh * 0.42))}px ${css.getPropertyValue('--fhead') || 'serif'}`; }
+        if (xb < -30 || xa > W + 30) continue;
+        const cur = P.mode === 'wait' ? wList[wIdx] === e : (beat >= e.start && beat < e.start + e.dur);
+        const doneUntil = P.mode === 'wait' ? (wList[wIdx] ? wList[wIdx].start : tl.total) : beat;
+        const past = e.start + e.dur <= doneUntil && (P.mode !== 'wait' || wIdx > 0);
+        let res = null;
+        if (past && e.tgt) res = P.mode === 'wait' ? 'ok' : (e.frames > 0 ? (e.ok / Math.max(1, e.frames * 0.5) >= 0.5 ? 'ok' : 'bad') : null);
+        const col = e.nc ? '#8a8f98' : U.chordColor(e.c);
+        const bc = res === 'ok' ? colors['--ok'] : res === 'bad' ? colors['--bad'] : col;
+        g2.globalAlpha = cur ? 0.36 : past ? 0.16 : 0.24;
+        g2.fillStyle = bc;
+        rr(xa + 2, laneTop - sy * 0.62, Math.max(10, xb - xa - 4), (laneBot - laneTop) + sy * 1.24, 10); g2.fill();
+        g2.globalAlpha = past ? 0.6 : 1;
+        g2.strokeStyle = bc; g2.lineWidth = cur ? 3.5 : 1.6; g2.stroke();
+        if (!e.nc) {
+          const sh = T.shapeFor(e.c);
+          // Griff bleibt an der Jetzt-Linie stehen, solange der Akkord läuft
+          const cx = cur ? Math.min(Math.max(xa + r + 7, x0 + r + 10), Math.max(xa + r + 7, xb - r - 7)) : xa + r + 7;
+          if (sh) for (let i = 0; i < 6; i++) {
+            const f = sh.f[i], y = yI(i), fing = sh.g ? sh.g[i] : 0;
+            g2.textAlign = 'center';
+            if (f < 0) { g2.fillStyle = 'rgba(255,238,210,0.5)'; g2.font = `700 ${Math.round(r * 1.1)}px ${fbody}`; g2.fillText('×', cx, y + 1); continue; }
+            if (f === 0) {
+              g2.beginPath(); g2.arc(cx, y, r * 0.8, 0, Math.PI * 2);
+              g2.fillStyle = '#21160f'; g2.fill(); g2.lineWidth = 2; g2.strokeStyle = '#f4ead6'; g2.stroke();
+              g2.fillStyle = '#f4ead6'; g2.font = `800 ${Math.round(r * 0.95)}px ${fbody}`; g2.fillText('0', cx, y + 1);
+              continue;
+            }
+            g2.beginPath(); g2.arc(cx, y, r, 0, Math.PI * 2);
+            g2.fillStyle = U.FINGER[fing] || '#6b7280'; g2.fill();
+            g2.lineWidth = 1.6; g2.strokeStyle = 'rgba(255,255,255,0.9)'; g2.stroke();
+            g2.fillStyle = '#fff'; g2.font = `800 ${Math.round(r * 1.08)}px ${fbody}`; g2.fillText(String(f), cx, y + 1);
+          }
+        }
+        g2.globalAlpha = 1;
+        const label = e.c === 'N.C.' ? 'Pause' : e.c;
+        g2.font = `700 ${cur ? 25 : 21}px ${fhead}`;
+        const tw = g2.measureText(label).width + 20, th = nameH - 8;
+        let lx = cur ? Math.max(xa + 2, x0 + 8) : xa + 2;
+        lx = Math.min(lx, Math.max(xa + 2, xb - tw - 2));
+        if (lx + tw > -10 && lx < W + 10) {
+          g2.globalAlpha = past ? 0.55 : 1;
+          g2.fillStyle = bc; rr(lx, 4, tw, th, 10); g2.fill();
+          if (cur) { g2.lineWidth = 2.5; g2.strokeStyle = colors['--ink']; g2.stroke(); }
+          g2.fillStyle = textOn(bc); g2.textAlign = 'left';
+          g2.fillText(label, lx + 10, 4 + th / 2 + 1);
+          g2.globalAlpha = 1;
+        }
       }
+      // Saitennamen am linken Rand
+      g2.font = `700 11px ${fbody}`; g2.textAlign = 'left';
+      for (let i = 0; i < 6; i++) { g2.fillStyle = 'rgba(43,29,20,0.85)'; g2.fillRect(0, yI(i) - 7, 15, 14); g2.fillStyle = 'rgba(255,238,210,0.75)'; g2.fillText('EADGBe'[i], 4, yI(i) + 1); }
       // Anschläge
-      if (P.mode !== 'wait') for (const h of hits) {
-        const x = X(h.at);
-        if (x < -10 || x > W + 10) continue;
-        g2.fillStyle = h.res === 'perfect' ? cOk : h.res === 'good' ? cPri : h.res === 'miss' ? cBad : cMut;
-        g2.globalAlpha = h.res ? 1 : 0.75;
-        if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6, 0, Math.PI * 2); g2.fill(); }
-        else { g2.beginPath(); g2.moveTo(x - 7, hy - 8); g2.lineTo(x + 7, hy - 8); g2.lineTo(x, hy + 7); g2.closePath(); g2.fill(); }
+      if (P.mode !== 'wait') {
+        const hy = wy + wh + hitH / 2 + 2;
+        for (const h of hits) {
+          const x = X(h.at);
+          if (x < -10 || x > W + 10) continue;
+          g2.fillStyle = h.res === 'perfect' ? colors['--ok'] : h.res === 'good' ? colors['--primary'] : h.res === 'miss' ? colors['--bad'] : colors['--muted'];
+          g2.globalAlpha = h.res ? 1 : 0.8;
+          if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6.5, 0, Math.PI * 2); g2.fill(); }
+          else { g2.beginPath(); g2.moveTo(x - 8, hy - 8); g2.lineTo(x + 8, hy - 8); g2.lineTo(x, hy + 8); g2.closePath(); g2.fill(); }
+        }
+        g2.globalAlpha = 1;
       }
-      g2.globalAlpha = 1;
-      // Jetzt-Linie
-      g2.strokeStyle = cAcc; g2.lineWidth = 3;
-      g2.beginPath(); g2.moveTo(x0, 4); g2.lineTo(x0, H - 4); g2.stroke();
+      // Jetzt-Linie mit Schein
+      g2.globalAlpha = 0.2; g2.fillStyle = colors['--accent']; g2.fillRect(x0 - 8, wy, 16, wh); g2.globalAlpha = 1;
+      g2.strokeStyle = colors['--accent']; g2.lineWidth = 3.5;
+      g2.beginPath(); g2.moveTo(x0, 2); g2.lineTo(x0, H - 2); g2.stroke();
     }
     function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
 
@@ -1192,7 +1262,7 @@
       const skip = '<button class="link skip" data-skip>Überspringen</button>';
       if (s.t === 'info') {
         body.innerHTML = `<div class="step info"><h2>${esc(s.title)}</h2>
-          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.chordSVG(s.chord, { lefty: st.settings.lefty })}</div><button class="btn" data-hear>${icon('ear')}${esc(s.chord)} anhören</button></div>` : ''}
+          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(s.chord)} anhören</button></div>` : ''}
           ${s.visual === 'strings' ? `<div class="strvis">${U.neckSVG(6, 0).replace('class="target open"', 'class="target open hide"')}<div class="snames">${['E', 'A', 'D', 'G', 'B', 'e'].map(n => `<b>${n}</b>`).join('')}</div></div>` : ''}
           <p class="lead">${U.rich(s.text)}</p>
           <button class="btn primary big wide" data-next>Weiter</button></div>`;
@@ -1241,7 +1311,7 @@
       }
       if (s.t === 'chord') {
         let n = 0;
-        ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.chordSVG(s.chord, { lefty: st.settings.lefty })}</div>
+        ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}
           <div class="cname">${esc(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
           <div class="sim"><i></i></div><p class="msg">Schlag ${esc(s.chord)} an</p>${meterHTML()}
@@ -1324,7 +1394,7 @@
           <label class="fl">Takte pro Textzeile<select data-f="bpl"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></label></div>
         </div>
         <p class="note">${res.sections.length} Teile: ${res.sections.map(s => esc(s.name)).join(', ')}. Das Timing aus dem Sheet ist eine Schätzung. Im Warte-Modus spielt das keine Rolle.</p>
-        <div class="libgrid small">${res.chords.map(c => `<div class="libc${res.unknown.includes(c) ? ' unk' : ''}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></div>`).join('')}</div>
+        <div class="libgrid small dg-${U.style}">${res.chords.map(c => `<div class="libc${res.unknown.includes(c) ? ' unk' : ''}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${esc(c)}</b></div>`).join('')}</div>
         ${res.unknown.length ? `<p class="err">Ohne Griffbild: ${res.unknown.map(esc).join(', ')}. Diese Stellen werden nicht bewertet.</p>` : ''}
         <button class="btn primary big wide" data-save>${icon('check')}Speichern</button>`;
       $('[data-save]', prev).addEventListener('click', () => {

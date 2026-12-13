@@ -79,6 +79,80 @@
     return s;
   };
 
+  /* ---------- Griffbrett-Griff (wie bei Yousician): Saiten waagerecht, hohe e oben, Sattel links ---------- */
+  // Fingerfarben: 1 Zeige, 2 Mittel, 3 Ring, 4 kleiner, 5 Daumen
+  U.FINGER = { 1: '#2f7de1', 2: '#e39b0b', 3: '#e5484d', 4: '#23a26a', 5: '#8e6bd6' };
+  // Akkordfarbe nach Grundton (gleicher Akkord = gleiche Farbe, hilft beim schnellen Erkennen)
+  const ROOTCOL = ['#e5484d', '#e8590c', '#f08c00', '#d4a106', '#e0b300', '#2fa86a', '#12a594', '#1c9bd6', '#3e63dd', '#5b5bd6', '#8e4ec6', '#c2298a'];
+  U.chordColor = function (sym) {
+    const ch = T.parseChord(sym);
+    return ch ? ROOTCOL[ch.root] : '#8a8f98';
+  };
+  U.fretSVG = function (sym, o = {}) {
+    const sh = T.shapeFor(sym);
+    if (!sh) return `<div class="nodiag"><b>${U.esc(sym)}</b><span>kein Griffbild</span></div>`;
+    const fr = sh.f, fg = sh.g || [];
+    const played = fr.filter(f => f > 0);
+    const maxF = played.length ? Math.max(...played) : 0, minF = played.length ? Math.min(...played) : 1;
+    const base = maxF <= 5 ? 1 : minF;
+    const C = !!o.compact;
+    const nF = C ? Math.max(3, maxF - base + 1) : Math.max(4, Math.min(5, maxF - base + 2));
+    // kompakt („Danach“): schmaler, ohne Saitennamen, damit die Punkte groß bleiben
+    // o.w / o.sy: schmaleres Griffbrett für kleine Kacheln (Punkte bleiben lesbar)
+    const W = o.w || (C ? 160 : 300), labW = C ? 0 : 16, markW = C ? 15 : 22, nutX = labW + markW, right = C ? 3 : 6;
+    const sy = o.sy || (C ? 18 : 17), top = C ? 10 : 13, H = top + 5 * sy + (C ? (base > 1 ? 20 : 9) : 24);
+    const fw = (W - nutX - right) / nF;
+    const L = !!o.lefty, X = x => L ? W - x : x, anchor = a => L ? (a === 'start' ? 'end' : a === 'end' ? 'start' : a) : a;
+    const yI = i => top + (5 - i) * sy; // Saiten-Index 0 = tiefe E (unten) … 5 = hohe e (oben)
+    let s = `<svg class="fd${o.compact ? ' compact' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Griff ${U.esc(sym)} auf dem Griffbrett">`;
+    const x1 = X(nutX), x2 = X(W - right);
+    s += `<rect x="${Math.min(x1, x2)}" y="${top - 8}" width="${Math.abs(x2 - x1)}" height="${5 * sy + 16}" rx="5" class="fd-wood"/>`;
+    for (let k = 0; k < nF; k++) {
+      const n = base + k, cx = X(nutX + (k + 0.5) * fw);
+      // Bundmarkierung nur, wenn dort kein Finger auf D- oder G-Saite liegt
+      if ([3, 5, 7, 9, 15, 17].includes(n) && fr[2] !== n && fr[3] !== n) s += `<circle cx="${cx}" cy="${top + 2.5 * sy}" r="3.6" class="fd-inlay"/>`;
+      if (n === 12) s += `<circle cx="${cx}" cy="${top + 1.5 * sy}" r="4" class="fd-inlay"/><circle cx="${cx}" cy="${top + 3.5 * sy}" r="4" class="fd-inlay"/>`;
+    }
+    for (let k = 0; k <= nF; k++) {
+      const x = X(nutX + k * fw);
+      s += `<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${top + 5 * sy + 8}" class="${k === 0 && base === 1 ? 'fd-nut' : 'fd-fret'}"/>`;
+    }
+    for (let i = 0; i < 6; i++) {
+      const y = yI(i);
+      s += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" class="fd-str" stroke-width="${(0.9 + (5 - i) * 0.32).toFixed(2)}"/>`;
+      if (!C) s += `<text x="${X(labW / 2 + 1)}" y="${y + 3.6}" class="fd-lab" text-anchor="middle">${'EADGBe'[i]}</text>`;
+      const mx = X(labW + markW / 2 + 1);
+      if (fr[i] < 0) s += `<text x="${mx}" y="${y + 4.2}" class="fd-x" text-anchor="middle">×</text>`;
+      else if (fr[i] === 0) s += `<circle cx="${mx}" cy="${y}" r="5.4" class="fd-open"/>`;
+    }
+    const r = Math.min(sy * 0.47, fw * 0.3);
+    let bx = null;
+    if (sh.b) {
+      const [bf, a, b] = sh.b, cx = X(nutX + (bf - base + 0.5) * fw);
+      bx = { f: bf, lo: a, hi: b };
+      s += `<rect x="${cx - r}" y="${yI(b) - r}" width="${2 * r}" height="${yI(a) - yI(b) + 2 * r}" rx="${r}" fill="${U.FINGER[1]}" class="fd-dot"/>`;
+      s += `<text x="${cx}" y="${yI(b) + (C ? 5 : 4.4)}" class="fd-num" text-anchor="middle">1</text>`;
+    }
+    fr.forEach((f, i) => {
+      if (!(f > 0)) return;
+      if (bx && f === bx.f && fg[i] === 1 && i >= bx.lo && i <= bx.hi) return;
+      const cx = X(nutX + (f - base + 0.5) * fw), cy = yI(i), fing = fg[i] || 0;
+      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${U.FINGER[fing] || '#6b7280'}" class="fd-dot"/>`;
+      s += `<text x="${cx}" y="${cy + (C ? 5 : 4.4)}" class="fd-num" text-anchor="middle">${fing === 5 ? 'D' : (fing || '')}</text>`;
+    });
+    if (!o.compact) {
+      for (let k = 0; k < nF; k++) s += `<text x="${X(nutX + (k + 0.5) * fw)}" y="${H - 5}" class="fd-fno" text-anchor="middle">${base + k}</text>`;
+    } else if (base > 1) {
+      s += `<text x="${X(nutX + 0.5 * fw)}" y="${H - 2}" class="fd-fno" text-anchor="middle">${base}. Bund</text>`;
+    }
+    s += '</svg>';
+    return s;
+  };
+  U.legend = () => U.style === 'box' ? '' : `<p class="legend" aria-label="Fingerfarben">${[[1, 'Zeige'], [2, 'Mittel'], [3, 'Ring'], [4, 'kleiner Finger']].map(([k, n]) => `<span><i style="background:${U.FINGER[k]}"></i>${k} ${n}</span>`).join('')}</p>`;
+  // Einheitlicher Aufruf: Stil "neck" (Griffbrett, Standard) oder "box" (klassisches Griffbild)
+  U.style = 'neck';
+  U.diagram = (sym, o = {}) => (U.style === 'box' ? U.chordSVG(sym, o) : U.fretSVG(sym, o));
+
   // Fingerbeschreibung aus dem Griff
   const FN = ['', 'Zeigefinger', 'Mittelfinger', 'Ringfinger', 'kleiner Finger', 'Daumen'];
   const SN = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'];

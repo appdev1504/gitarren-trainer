@@ -227,6 +227,8 @@ def sheet(p):
     shot(pg, '71_songs_childers')
     pg.evaluate("GTApp.openPlayer(GTApp.findSong('whitehouse-road'), {mode:'wait'})")
     pg.wait_for_timeout(600)
+    pg.locator('[data-view="blatt"]').click()
+    pg.wait_for_timeout(300)
     shot(pg, '72_sheet_idle')
     pg.locator('[data-go]').click()
     pg.wait_for_timeout(300)
@@ -250,6 +252,8 @@ def chair(p):
     pg, errs = page_for(b)
     pg.evaluate("GTApp.openPlayer(GTApp.findSong('the-chair'), {mode:'wait'})")
     pg.wait_for_timeout(600)
+    pg.locator('[data-view="blatt"]').click()
+    pg.wait_for_timeout(300)
     shot(pg, '75_chair_sheet')
     pg.evaluate("document.querySelector('.strip').scrollLeft = 99999")
     pg.wait_for_timeout(200)
@@ -284,7 +288,82 @@ def import_sheet(p):
     b.close()
 
 
-SCEN = {'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def yousician(p):
+    b = browser(p, os.path.join(ROOT, 'test/e2e/gfc.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('feathered-indians'), {mode:'wait'})")
+    pg.wait_for_timeout(700)
+    shot(pg, '80_band_idle')
+    pg.locator('[data-close]').first.click()
+    pg.wait_for_timeout(300)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('whitehouse-road'), {mode:'wait'})")
+    pg.wait_for_timeout(500)
+    pg.locator('[data-go]').click()
+    pg.wait_for_timeout(300)
+    start_mic(pg)
+    pg.wait_for_timeout(9000)
+    shot(pg, '81_band_wait_running')
+    sc = pg.locator('.score').first.inner_text()
+    pg.locator('[data-close]').first.click()
+    pg.wait_for_timeout(300)
+    pg.evaluate("GTApp.openTool('chords')")
+    pg.wait_for_timeout(500)
+    shot(pg, '82_library_neck')
+    pg.locator('.libc[data-c="F"]').click()
+    pg.wait_for_timeout(500)
+    shot(pg, '83_chordtest_F')
+    results['yousician'] = {'waitScore': sc, 'errors': errs[:10]}
+    b.close()
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = page_for(b, dark=True)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('wagon-wheel'), {mode:'play'})")
+    pg.wait_for_timeout(400)
+    pg.locator('[data-go]').click()
+    pg.wait_for_timeout(300)
+    start_mic(pg)
+    pg.wait_for_timeout(6500)
+    shot(pg, '84_band_play_dark')
+    pg.locator('[data-close]').first.click()
+    pg.wait_for_timeout(300)
+    pg.evaluate("GTApp.openLesson('l1-g')")
+    pg.wait_for_timeout(500)
+    shot(pg, '85_lesson_info_dark')
+    results['yousician_dark'] = {'errors': errs[:10]}
+    b.close()
+    # weitere Ansichten und Bildschirmgrößen
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openTool('change')")
+    pg.wait_for_timeout(600)
+    shot(pg, '86_change')
+    pg.locator('[data-close]').first.click(); pg.wait_for_timeout(300)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('all-my-exs'), {mode:'wait'})")
+    pg.wait_for_timeout(500)
+    pg.locator('[data-view="blatt"]').click(); pg.wait_for_timeout(400)
+    shot(pg, '87_blatt')
+    pg.locator('[data-close]').first.click(); pg.wait_for_timeout(300)
+    pg.locator('nav [data-tab="ich"]').click(); pg.wait_for_timeout(400)
+    pg.locator('[data-dg="box"]').click(); pg.wait_for_timeout(300)
+    pg.evaluate("GTApp.openTool('chords')"); pg.wait_for_timeout(400)
+    shot(pg, '88_library_box')
+    pg.locator('[data-close]').first.click(); pg.wait_for_timeout(300)
+    pg.locator('[data-dg="neck"]').click(); pg.wait_for_timeout(300)
+    results['views'] = {'errors': errs[:10], 'diag': pg.evaluate("GTApp.st().settings.diag")}
+    for (w, h, tag) in [(375, 667, 'se'), (390, 664, 'safari'), (820, 1180, 'ipad'), (1180, 820, 'ipadq'), (844, 390, 'phoneq')]:
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(200)
+        pg.evaluate("GTApp.openPlayer(GTApp.findSong('amarillo-by-morning'), {mode:'wait'})")
+        pg.wait_for_timeout(500)
+        res = {}
+        for v in ('band', 'blatt'):
+            pg.locator(f'[data-view="{v}"]').click(); pg.wait_for_timeout(400)
+            shot(pg, f'89_{tag}_{v}')
+            res[v] = pg.evaluate("""(() => { const q = s => document.querySelector(s); const seg = [...document.querySelectorAll('.player .seg')].pop(); return {segBottom: Math.round(seg.getBoundingClientRect().bottom), vh: innerHeight, hw: Math.round(q('.hw').getBoundingClientRect().height), neck: Math.round(q('.pneck').getBoundingClientRect().width), sheet: Math.round(q('.sheetv').getBoundingClientRect().height)}; })()""")
+        results['size_' + tag] = res
+        pg.locator('[data-close]').first.click(); pg.wait_for_timeout(300)
+    b.close()
+
+
+SCEN = {'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

@@ -256,15 +256,16 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .ptitle{text-align:center;display:flex;flex-direction:column}
 .ptitle b{font-family:var(--fhead);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptitle small{color:var(--muted);font-size:12.5px}
-.pchords{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;padding:10px 16px 0;position:relative;align-items:end;max-width:820px;width:100%;margin:0 auto}
-.pnow{text-align:center}.pnext{text-align:center;opacity:.72}
-.pchords .cname{font-family:var(--fhead);font-size:clamp(40px,12vw,64px);font-weight:700;line-height:1}
-.pchords .cname.sm{font-size:clamp(26px,7vw,38px)}
-.pchords .cdiag{width:min(36vw,170px);margin:4px auto 0}
-.pchords .cdiag.sm{width:min(24vw,110px)}
+.pchords{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 16px 0;position:relative;align-items:end;max-width:820px;width:100%;margin:0 auto}
+.pnow{text-align:left}.pnext{text-align:right}
+.pnext .lbl,.pnext .cname{opacity:.8}
+.pchords .cname{font-family:var(--fhead);font-size:clamp(40px,12vw,60px);font-weight:700;line-height:1;display:inline-block;padding-bottom:3px;border-bottom:6px solid var(--cc,var(--line))}
+.pchords .cname.sm{font-size:clamp(24px,6.5vw,34px);border-bottom-width:4px}
+.pchords .pneck{grid-column:1/-1;width:100%;max-width:560px;margin:2px auto 0}
+.pnext .nx{display:flex;align-items:center;gap:8px;justify-content:flex-end}.pchords .cdiag.sm{width:min(30vw,128px)}
 .pcount[hidden]{display:none}
 .pcount{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fhead);font-size:110px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
-.hw{width:100%;height:clamp(120px,22vh,240px);display:block;margin-top:8px}
+.hw{width:100%;height:clamp(210px,33vh,400px);display:block;margin-top:6px}
 .pstat{display:flex;justify-content:space-between;gap:10px;padding:0 16px;max-width:820px;width:100%;margin:0 auto;min-height:2.6em;align-items:center}
 .pstat .msg{margin:0;font-size:17px}.pstat .score{color:var(--muted);font-weight:650;white-space:nowrap}
 .pmic{padding:0 16px}
@@ -296,16 +297,37 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .mdots i.on{background:var(--accent)}.mdots i:first-child.on{background:var(--primary)}
 
 @media (min-width:760px){
-  .pchords .cdiag{width:190px}.pchords .cdiag.sm{width:120px}
+  .pchords .cdiag.sm{width:150px}
   .bigdiag{width:220px}
 }
-@media (orientation:landscape) and (max-height:520px){
-  .pchords{grid-template-columns:auto auto auto;align-items:center}
-  .pchords .cdiag{width:96px}.pchords .cdiag.sm{width:70px}
-  .pchords .cname{font-size:44px}
-  .hw{height:34vh}
-  .hero{padding-top:14px}
+/* Kopfzeile kompakt: Namen links, Griffbrett rechts (Akkordblatt und niedrige Bildschirme) */
+.player.blatt .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+.player.blatt .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
+.player.blatt .pnext{text-align:left}.player.blatt .pnext .nx{justify-content:flex-start}
+.player.blatt .pnext .cdiag{display:none}
+.player.blatt .pchords .cname{font-size:clamp(32px,9vw,46px)}
+.player.blatt .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
+@media (orientation:portrait) and (max-height:800px){
+  .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+  .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
+  .pnext{text-align:left}.pnext .nx{justify-content:flex-start}
+  .pnext .cdiag{display:none}
+  .pchords .cname{font-size:clamp(32px,9vw,46px)}
+  .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
+  .hw{height:clamp(200px,31vh,280px)}
 }
+@media (orientation:portrait) and (min-height:1000px){
+  .hw{height:clamp(300px,38vh,480px)}
+}
+/* Querformat (iPad quer, Handy quer): Jetzt | Griffbrett | Danach in einer Reihe */
+@media (orientation:landscape) and (max-height:900px){
+  .pchords,.player.blatt .pchords{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .pchords .pneck,.player.blatt .pchords .pneck{grid-column:2;grid-row:1;max-width:400px;margin:0 auto}
+  .pnext,.player.blatt .pnext{text-align:right}.pnext .nx,.player.blatt .pnext .nx{justify-content:flex-end}
+  .pnext .cdiag,.player.blatt .pnext .cdiag{display:block}
+  .hw{height:clamp(200px,40vh,420px)}
+}
+
 
 /* Akkordblatt */
 .hw[hidden],.sheetv[hidden]{display:none}
@@ -333,9 +355,6 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .txt .ch.now{background:var(--accent)!important;color:#fff;box-shadow:none}
 .txt .ch.done,.txt .ch.ok{color:var(--ok)}
 .txt .ch.bad{color:var(--bad)}
-.player.blatt .pchords .cdiag{width:min(28vw,124px)}
-.player.blatt .pchords .cdiag.sm{width:min(19vw,82px)}
-.player.blatt .pchords .cname{font-size:clamp(34px,10vw,52px)}
 .chiprow{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
 .chiprow button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:6px 14px;font-weight:650;font-size:14px;color:var(--muted)}
 .chiprow button.on{border-color:var(--primary);color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--card))}
@@ -344,6 +363,46 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .diff.d1{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
 .diff.d2{color:var(--straw);background:color-mix(in srgb,var(--straw) 14%,transparent)}
 .diff.d3{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+
+/* Griffbrett-Griffbild (wie bei Yousician) */
+.fd{width:100%;height:auto;display:block}
+.fd-wood{fill:#3d2a1e}
+.fd-fret{stroke:#bfb6a6;stroke-width:2}
+.fd-nut{stroke:#f2e8d2;stroke-width:6}
+.fd-inlay{fill:#e9dcc2;opacity:.35}
+.fd-str{stroke:#efe6d4}
+.fd-lab{fill:var(--muted);font:700 11px var(--fbody)}
+.fd-x{fill:var(--muted);font:700 15px var(--fbody)}
+.fd-open{fill:none;stroke:var(--ink);stroke-width:1.8}
+.fd-dot{stroke:#fff;stroke-width:1.6}
+.fd-num{fill:#fff;font:800 12px var(--fbody)}
+.fd-fno{fill:var(--muted);font:600 10.5px var(--fbody)}
+.fd.compact .fd-num{font-size:14px}.fd.compact .fd-x{font-size:16px}.fd.compact .fd-fno{font-size:13px}
+.libgrid.dg-neck{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.libgrid.small.dg-neck{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.libc .fd{min-width:0}
+.bigdiag:has(.fd){width:min(94vw,460px)}
+.chg-now .cdiag:has(.fd){width:min(56vw,260px)}
+.sc:has(.fd){width:116px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+/* Handy quer: nur Namen oben, Umschalter in die Mitte, Laufband bekommt den Platz */
+@media (orientation:landscape) and (max-height:520px){
+  .pchords .pneck,.player.blatt .pchords .pneck,.pchords .cdiag.sm,.player.blatt .pnext .cdiag{display:none}
+  .pchords .cname,.player.blatt .pchords .cname{font-size:30px}
+  .pchords .cname.sm,.player.blatt .pchords .cname.sm{font-size:26px}
+  .player .pview{position:absolute;left:50%;transform:translateX(-50%);top:66px;padding:0;z-index:2}
+  .pchords{padding-top:2px}
+  .player .sheetv .strip{display:none}
+  .hw{height:clamp(140px,37vh,220px)}
+  .pstat{min-height:2em}
+  .pctrl{padding-top:4px}
+  .hero{padding-top:14px}
+}
+/* klassische Griffbilder (Einstellung „Klassisch“) im Player klein halten */
+.pchords .pneck:has(.diag){max-width:150px}
+.player.blatt .pchords .pneck:has(.diag){max-width:110px}
 
 </style>
 </head>
@@ -2362,6 +2421,80 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     return s;
   };
 
+  /* ---------- Griffbrett-Griff (wie bei Yousician): Saiten waagerecht, hohe e oben, Sattel links ---------- */
+  // Fingerfarben: 1 Zeige, 2 Mittel, 3 Ring, 4 kleiner, 5 Daumen
+  U.FINGER = { 1: '#2f7de1', 2: '#e39b0b', 3: '#e5484d', 4: '#23a26a', 5: '#8e6bd6' };
+  // Akkordfarbe nach Grundton (gleicher Akkord = gleiche Farbe, hilft beim schnellen Erkennen)
+  const ROOTCOL = ['#e5484d', '#e8590c', '#f08c00', '#d4a106', '#e0b300', '#2fa86a', '#12a594', '#1c9bd6', '#3e63dd', '#5b5bd6', '#8e4ec6', '#c2298a'];
+  U.chordColor = function (sym) {
+    const ch = T.parseChord(sym);
+    return ch ? ROOTCOL[ch.root] : '#8a8f98';
+  };
+  U.fretSVG = function (sym, o = {}) {
+    const sh = T.shapeFor(sym);
+    if (!sh) return `<div class="nodiag"><b>${U.esc(sym)}</b><span>kein Griffbild</span></div>`;
+    const fr = sh.f, fg = sh.g || [];
+    const played = fr.filter(f => f > 0);
+    const maxF = played.length ? Math.max(...played) : 0, minF = played.length ? Math.min(...played) : 1;
+    const base = maxF <= 5 ? 1 : minF;
+    const C = !!o.compact;
+    const nF = C ? Math.max(3, maxF - base + 1) : Math.max(4, Math.min(5, maxF - base + 2));
+    // kompakt („Danach“): schmaler, ohne Saitennamen, damit die Punkte groß bleiben
+    // o.w / o.sy: schmaleres Griffbrett für kleine Kacheln (Punkte bleiben lesbar)
+    const W = o.w || (C ? 160 : 300), labW = C ? 0 : 16, markW = C ? 15 : 22, nutX = labW + markW, right = C ? 3 : 6;
+    const sy = o.sy || (C ? 18 : 17), top = C ? 10 : 13, H = top + 5 * sy + (C ? (base > 1 ? 20 : 9) : 24);
+    const fw = (W - nutX - right) / nF;
+    const L = !!o.lefty, X = x => L ? W - x : x, anchor = a => L ? (a === 'start' ? 'end' : a === 'end' ? 'start' : a) : a;
+    const yI = i => top + (5 - i) * sy; // Saiten-Index 0 = tiefe E (unten) … 5 = hohe e (oben)
+    let s = `<svg class="fd${o.compact ? ' compact' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Griff ${U.esc(sym)} auf dem Griffbrett">`;
+    const x1 = X(nutX), x2 = X(W - right);
+    s += `<rect x="${Math.min(x1, x2)}" y="${top - 8}" width="${Math.abs(x2 - x1)}" height="${5 * sy + 16}" rx="5" class="fd-wood"/>`;
+    for (let k = 0; k < nF; k++) {
+      const n = base + k, cx = X(nutX + (k + 0.5) * fw);
+      // Bundmarkierung nur, wenn dort kein Finger auf D- oder G-Saite liegt
+      if ([3, 5, 7, 9, 15, 17].includes(n) && fr[2] !== n && fr[3] !== n) s += `<circle cx="${cx}" cy="${top + 2.5 * sy}" r="3.6" class="fd-inlay"/>`;
+      if (n === 12) s += `<circle cx="${cx}" cy="${top + 1.5 * sy}" r="4" class="fd-inlay"/><circle cx="${cx}" cy="${top + 3.5 * sy}" r="4" class="fd-inlay"/>`;
+    }
+    for (let k = 0; k <= nF; k++) {
+      const x = X(nutX + k * fw);
+      s += `<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${top + 5 * sy + 8}" class="${k === 0 && base === 1 ? 'fd-nut' : 'fd-fret'}"/>`;
+    }
+    for (let i = 0; i < 6; i++) {
+      const y = yI(i);
+      s += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" class="fd-str" stroke-width="${(0.9 + (5 - i) * 0.32).toFixed(2)}"/>`;
+      if (!C) s += `<text x="${X(labW / 2 + 1)}" y="${y + 3.6}" class="fd-lab" text-anchor="middle">${'EADGBe'[i]}</text>`;
+      const mx = X(labW + markW / 2 + 1);
+      if (fr[i] < 0) s += `<text x="${mx}" y="${y + 4.2}" class="fd-x" text-anchor="middle">×</text>`;
+      else if (fr[i] === 0) s += `<circle cx="${mx}" cy="${y}" r="5.4" class="fd-open"/>`;
+    }
+    const r = Math.min(sy * 0.47, fw * 0.3);
+    let bx = null;
+    if (sh.b) {
+      const [bf, a, b] = sh.b, cx = X(nutX + (bf - base + 0.5) * fw);
+      bx = { f: bf, lo: a, hi: b };
+      s += `<rect x="${cx - r}" y="${yI(b) - r}" width="${2 * r}" height="${yI(a) - yI(b) + 2 * r}" rx="${r}" fill="${U.FINGER[1]}" class="fd-dot"/>`;
+      s += `<text x="${cx}" y="${yI(b) + (C ? 5 : 4.4)}" class="fd-num" text-anchor="middle">1</text>`;
+    }
+    fr.forEach((f, i) => {
+      if (!(f > 0)) return;
+      if (bx && f === bx.f && fg[i] === 1 && i >= bx.lo && i <= bx.hi) return;
+      const cx = X(nutX + (f - base + 0.5) * fw), cy = yI(i), fing = fg[i] || 0;
+      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${U.FINGER[fing] || '#6b7280'}" class="fd-dot"/>`;
+      s += `<text x="${cx}" y="${cy + (C ? 5 : 4.4)}" class="fd-num" text-anchor="middle">${fing === 5 ? 'D' : (fing || '')}</text>`;
+    });
+    if (!o.compact) {
+      for (let k = 0; k < nF; k++) s += `<text x="${X(nutX + (k + 0.5) * fw)}" y="${H - 5}" class="fd-fno" text-anchor="middle">${base + k}</text>`;
+    } else if (base > 1) {
+      s += `<text x="${X(nutX + 0.5 * fw)}" y="${H - 2}" class="fd-fno" text-anchor="middle">${base}. Bund</text>`;
+    }
+    s += '</svg>';
+    return s;
+  };
+  U.legend = () => U.style === 'box' ? '' : `<p class="legend" aria-label="Fingerfarben">${[[1, 'Zeige'], [2, 'Mittel'], [3, 'Ring'], [4, 'kleiner Finger']].map(([k, n]) => `<span><i style="background:${U.FINGER[k]}"></i>${k} ${n}</span>`).join('')}</p>`;
+  // Einheitlicher Aufruf: Stil "neck" (Griffbrett, Standard) oder "box" (klassisches Griffbild)
+  U.style = 'neck';
+  U.diagram = (sym, o = {}) => (U.style === 'box' ? U.chordSVG(sym, o) : U.fretSVG(sym, o));
+
   // Fingerbeschreibung aus dem Griff
   const FN = ['', 'Zeigefinger', 'Mittelfinger', 'Ringfinger', 'kleiner Finger', 'Daumen'];
   const SN = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'];
@@ -2417,12 +2550,12 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
   const DEFAULTS = {
-    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'blatt' },
+    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'band', diag: 'neck', ui: 3 },
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false
   };
   function merge(a, b) {
@@ -2438,6 +2571,8 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     const w = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* voll oder gesperrt */ } };
     if (now) w(); else saveT = setTimeout(w, 400);
   }
+  if ((st.settings.ui || 0) < 3) { st.settings.view = 'band'; st.settings.diag = 'neck'; st.settings.ui = 3; }
+  U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* */ }
@@ -2568,7 +2703,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
 
   function chordStrip(song, capo) {
-    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div>`;
+    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${esc(c)}</b></button>`).join('')}</div>`;
   }
   function sheetHTML(song) {
     if (song.sheet && song.sheet.lines) {
@@ -2850,6 +2985,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
         <label class="fl">Latenz <output>${Math.round(s.latency * 1000)} ms${s.latencyMeasured ? ' (gemessen)' : ''}</output><input type="range" min="0" max="0.4" step="0.005" value="${s.latency}" data-set="latency"></label>
         <button class="btn" data-tool="latency">${icon('headphones')}Latenz messen</button>
         <label class="tg"><input type="checkbox" data-set="headphones" ${s.headphones ? 'checked' : ''}><span>Ich übe mit Kopfhörern <small>Dann spielt die Band die Gitarre mit vor und lauter.</small></span></label>
+        <div class="fl">Griffbilder<div class="seg" data-diag>${[['neck', 'Griffbrett'], ['box', 'Klassisch']].map(([k, l]) => `<button data-dg="${k}" class="${(s.diag || 'neck') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="tg"><input type="checkbox" data-set="lefty" ${s.lefty ? 'checked' : ''}><span>Linkshänder <small>Griffbilder gespiegelt</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
@@ -2872,6 +3008,8 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       save();
     });
     v.addEventListener('click', e => {
+      const dg = e.target.closest('[data-dg]');
+      if (dg) { st.settings.diag = dg.dataset.dg; U.style = dg.dataset.dg; save(); render(); return; }
       if (e.target.closest('[data-tool]')) return openTool('latency');
       if (e.target.closest('[data-export]')) {
         const txt = JSON.stringify(st);
@@ -2977,12 +3115,12 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   const LIB = ['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'B7', 'G7', 'C7', 'Cadd9', 'Em7', 'Am7', 'Dsus4', 'Dsus2', 'Asus2', 'Asus4', 'G/B', 'D/F#', 'F', 'Fmaj7', 'Cmaj7', 'Bm', 'F#m'];
   function openChordLib() {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Griffe</h2><span></span></header>
-      <div class="ovb"><div class="libgrid">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
+      <div class="ovb"><div class="libgrid dg-${U.style}">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
     o.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openChordTest(b.dataset.c); });
   }
   function openChordTest(sym, capo = 0) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${esc(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
-      <div class="ovb center"><div class="bigdiag">${U.chordSVG(sym, { lefty: st.settings.lefty })}</div><p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
+      <div class="ovb center"><div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>${U.legend()}<p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
     $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, capo), 0, 'down', 0.6); });
     if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
@@ -3043,7 +3181,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       <p class="msg">Schlag den Akkord an</p>${meterHTML()}</div>`;
     const show = () => {
       $('.chg-now .cname', box).textContent = tgt(i);
-      $('.chg-now .cdiag', box).innerHTML = U.chordSVG(tgt(i), { lefty: st.settings.lefty });
+      $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), { lefty: st.settings.lefty });
       $('.chg-next .cname', box).textContent = tgt(i + 1);
       chk = new R.ChordCheck(A.det, tgt(i), 0, st.settings.sens, i > 0 ? 0.25 : 0);
     };
@@ -3158,7 +3296,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       pattern: song.pattern || 'q',
       capo: song.capo || 0,
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
-      view: opts.rhythm ? 'band' : (st.settings.view || 'blatt')
+      view: opts.rhythm ? 'band' : (st.settings.view || 'band')
     };
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
@@ -3173,8 +3311,9 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           ${opts.rhythm ? '<span></span>' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}
         </header>
         <div class="pchords">
-          <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div><div class="cdiag"></div></div>
-          <div class="pnext"><span class="lbl">Danach</span><div class="cname sm">–</div><div class="cdiag sm"></div></div>
+          <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div></div>
+          <div class="pnext"><span class="lbl">Danach</span><div class="nx"><div class="cname sm">–</div><div class="cdiag sm"></div></div></div>
+          <div class="pneck"></div>
           <div class="pcount" hidden></div>
         </div>
         ${opts.rhythm ? '' : `<div class="pview"><div class="seg" role="tablist"><button data-view="blatt">Akkordblatt</button><button data-view="band">Laufband</button></div></div>`}
@@ -3244,10 +3383,11 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       const el = refEl(ref), c = $('.sheetv', box);
       if (!el || !c || c.hidden) return;
       const r = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
-      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert
-      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - c.clientHeight * 0.3;
+      // nur scrollen, wenn der Akkord aus dem gut lesbaren Bereich wandert (beim Öffnen: nur, wenn er gar nicht zu sehen ist)
+      const visible = r.top >= cr.top + 8 && r.bottom <= cr.bottom - (instant ? 0 : c.clientHeight * 0.3);
       if (!visible) {
-        const top = c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
+        // beim Öffnen nur so weit wie nötig scrollen, damit die Griffleiste oben möglichst sichtbar bleibt
+        const top = instant && r.top >= cr.top ? c.scrollTop + (r.bottom - cr.bottom) + 12 : c.scrollTop + (r.top - cr.top) - c.clientHeight * 0.3;
         c.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
       }
       const tx = el.closest('.txt');
@@ -3264,66 +3404,129 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     function setChord(ev, nx) {
       if (ev === curEv) return;
       curEv = ev;
-      const n = $('.pnow', box), x = $('.pnext', box);
-      $('.cname', n).textContent = ev ? ev.c : '–';
-      $('.cdiag', n).innerHTML = ev && !ev.nc ? U.chordSVG(ev.c, { lefty: st.settings.lefty }) : '';
-      $('.cname', x).textContent = nx ? nx.c : '–';
-      $('.cdiag', x).innerHTML = nx && !nx.nc ? U.chordSVG(nx.c, { lefty: st.settings.lefty }) : '';
+      const n = $('.pnow', box), x = $('.pnext', box), lefty = st.settings.lefty;
+      $('.cname', n).textContent = ev ? (ev.c === 'N.C.' ? 'Pause' : ev.c) : '–';
+      n.style.setProperty('--cc', ev && !ev.nc ? U.chordColor(ev.c) : 'var(--line)');
+      $('.pneck', box).innerHTML = ev && !ev.nc ? U.diagram(ev.c, { lefty }) : '';
+      $('.cname', x).textContent = nx ? (nx.c === 'N.C.' ? 'Pause' : nx.c) : '–';
+      x.style.setProperty('--cc', nx && !nx.nc ? U.chordColor(nx.c) : 'var(--line)');
+      $('.cdiag', x).innerHTML = nx && !nx.nc ? U.diagram(nx.c, { lefty, compact: true }) : '';
     }
     function msg(t, kind = '') { const m = $('.msg', box); m.textContent = t; m.className = 'msg ' + kind; }
+    // dunkle oder helle Schrift auf einer Farbe
+    function textOn(c) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(c);
+      if (!m) return '#fff';
+      const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255;
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1c1a17' : '#fff';
+    }
 
-    /* ----- Zeichnen ----- */
+    /* ----- Zeichnen: Saiten-Highway wie bei Yousician ----- */
     function draw(beat) {
       const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
       if (!W || !H) return;
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       g2.clearRect(0, 0, W, H);
-      const ppb = Math.max(44, Math.min(130, W / 7.5)), x0 = Math.round(W * 0.2);
+      const ppb = Math.max(54, Math.min(140, W / 7)), x0 = Math.round(Math.min(W * 0.22, 120));
       const X = b => x0 + (b - beat) * ppb;
-      const bt = 14, bh = Math.round(H * 0.5), hy = Math.round(H * 0.8);
-      const cLine = col('--line'), cInk = col('--ink'), cMut = col('--muted'), cAcc = col('--accent'), cOk = col('--ok'), cBad = col('--bad'), cCard = col('--card'), cPri = col('--primary');
+      const nameH = 40, hitH = P.mode === 'wait' ? 4 : 30;
+      const sy = (H - nameH - hitH - 6) / 6.6, laneTop = nameH + 0.8 * sy, laneBot = laneTop + 5 * sy;
+      const yI = i => laneTop + (5 - i) * sy; // Saite 0 = tiefe E (unten), 5 = hohe e (oben)
+      const fhead = (css.getPropertyValue('--fhead') || 'serif').trim(), fbody = (css.getPropertyValue('--fbody') || 'sans-serif').trim();
+      // Griffbrett-Holz
+      const wy = nameH, wh = 6.6 * sy;
+      const grd = g2.createLinearGradient(0, wy, 0, wy + wh);
+      grd.addColorStop(0, '#4b3223'); grd.addColorStop(1, '#2b1d14');
+      g2.fillStyle = grd; rr(0, wy, W, wh, 12); g2.fill();
       // Taktstriche
-      g2.lineWidth = 1;
       const b0 = Math.floor(beat - x0 / ppb) - 1, b1 = Math.ceil(beat + (W - x0) / ppb) + 1;
       for (let b = Math.max(0, b0); b <= Math.min(tl.total, b1); b++) {
-        const x = X(b);
-        g2.strokeStyle = cLine; g2.globalAlpha = b % tl.beats === 0 ? 0.9 : 0.35;
-        g2.beginPath(); g2.moveTo(x + 0.5, bt - 6); g2.lineTo(x + 0.5, H - 4); g2.stroke();
+        const x = X(b), bar = b % tl.beats === 0;
+        g2.strokeStyle = bar ? 'rgba(255,238,210,0.30)' : 'rgba(255,238,210,0.10)';
+        g2.lineWidth = bar ? 2 : 1;
+        g2.beginPath(); g2.moveTo(x + 0.5, wy + 4); g2.lineTo(x + 0.5, wy + wh - 4); g2.stroke();
       }
-      g2.globalAlpha = 1;
-      // Akkordblöcke
-      g2.font = `700 ${Math.round(Math.min(26, bh * 0.42))}px ${css.getPropertyValue('--fhead') || 'serif'}`;
+      // Saiten
+      for (let i = 0; i < 6; i++) {
+        const y = yI(i);
+        g2.strokeStyle = i < 3 ? 'rgba(226,206,170,0.95)' : 'rgba(240,234,222,0.95)';
+        g2.lineWidth = 0.9 + (5 - i) * 0.42;
+        g2.beginPath(); g2.moveTo(0, y); g2.lineTo(W, y); g2.stroke();
+      }
       g2.textBaseline = 'middle';
+      // Akkorde: Block über alle Saiten, Griff mit Bundzahlen, Name als Etikett
+      const r = Math.max(8, Math.min(sy * 0.47, 15));
       for (const e of tl.events) {
         const xa = X(e.start), xb = X(e.start + e.dur);
-        if (xb < -10 || xa > W + 10) continue;
-        const past = e.start + e.dur <= beat;
-        const cur = P.mode === 'wait' ? (wList[wIdx] === e) : (beat >= e.start && beat < e.start + e.dur);
-        let fill = cCard, stroke = cLine;
-        if (e.nc) fill = 'transparent';
-        if (cur) stroke = cAcc;
-        if (past && P.mode === 'play' && e.tgt && e.frames > 0) { const q = e.ok / Math.max(1, e.frames * 0.5); fill = q >= 0.6 ? cOk : q > 0.2 ? cPri : cBad; }
-        if (P.mode === 'wait' && wIdx > 0 && e.tgt && e.start + e.dur <= (wList[wIdx] ? wList[wIdx].start : tl.total)) fill = cOk;
-        g2.fillStyle = fill; g2.strokeStyle = stroke; g2.lineWidth = cur ? 3 : 1.2;
-        rr(xa + 3, bt, Math.max(8, xb - xa - 6), bh, 10); g2.fill(); g2.stroke();
-        const lx = Math.max(xa + 12, cur ? x0 + 10 : xa + 12);
-        if (lx < xb - 14 || xb - xa < 40) { g2.fillStyle = (past && fill !== cCard) ? '#fff' : cInk; g2.fillText(e.c === 'N.C.' ? '–' : e.c, Math.min(lx, xb - 30), bt + bh / 2 + 1); }
-        if (e.sec) { g2.font = `600 11px ${css.getPropertyValue('--fbody') || 'sans-serif'}`; g2.fillStyle = cMut; g2.fillText(e.sec, xa + 6, bt - 7); g2.font = `700 ${Math.round(Math.min(26, bh * 0.42))}px ${css.getPropertyValue('--fhead') || 'serif'}`; }
+        if (xb < -30 || xa > W + 30) continue;
+        const cur = P.mode === 'wait' ? wList[wIdx] === e : (beat >= e.start && beat < e.start + e.dur);
+        const doneUntil = P.mode === 'wait' ? (wList[wIdx] ? wList[wIdx].start : tl.total) : beat;
+        const past = e.start + e.dur <= doneUntil && (P.mode !== 'wait' || wIdx > 0);
+        let res = null;
+        if (past && e.tgt) res = P.mode === 'wait' ? 'ok' : (e.frames > 0 ? (e.ok / Math.max(1, e.frames * 0.5) >= 0.5 ? 'ok' : 'bad') : null);
+        const col = e.nc ? '#8a8f98' : U.chordColor(e.c);
+        const bc = res === 'ok' ? colors['--ok'] : res === 'bad' ? colors['--bad'] : col;
+        g2.globalAlpha = cur ? 0.36 : past ? 0.16 : 0.24;
+        g2.fillStyle = bc;
+        rr(xa + 2, laneTop - sy * 0.62, Math.max(10, xb - xa - 4), (laneBot - laneTop) + sy * 1.24, 10); g2.fill();
+        g2.globalAlpha = past ? 0.6 : 1;
+        g2.strokeStyle = bc; g2.lineWidth = cur ? 3.5 : 1.6; g2.stroke();
+        if (!e.nc) {
+          const sh = T.shapeFor(e.c);
+          // Griff bleibt an der Jetzt-Linie stehen, solange der Akkord läuft
+          const cx = cur ? Math.min(Math.max(xa + r + 7, x0 + r + 10), Math.max(xa + r + 7, xb - r - 7)) : xa + r + 7;
+          if (sh) for (let i = 0; i < 6; i++) {
+            const f = sh.f[i], y = yI(i), fing = sh.g ? sh.g[i] : 0;
+            g2.textAlign = 'center';
+            if (f < 0) { g2.fillStyle = 'rgba(255,238,210,0.5)'; g2.font = `700 ${Math.round(r * 1.1)}px ${fbody}`; g2.fillText('×', cx, y + 1); continue; }
+            if (f === 0) {
+              g2.beginPath(); g2.arc(cx, y, r * 0.8, 0, Math.PI * 2);
+              g2.fillStyle = '#21160f'; g2.fill(); g2.lineWidth = 2; g2.strokeStyle = '#f4ead6'; g2.stroke();
+              g2.fillStyle = '#f4ead6'; g2.font = `800 ${Math.round(r * 0.95)}px ${fbody}`; g2.fillText('0', cx, y + 1);
+              continue;
+            }
+            g2.beginPath(); g2.arc(cx, y, r, 0, Math.PI * 2);
+            g2.fillStyle = U.FINGER[fing] || '#6b7280'; g2.fill();
+            g2.lineWidth = 1.6; g2.strokeStyle = 'rgba(255,255,255,0.9)'; g2.stroke();
+            g2.fillStyle = '#fff'; g2.font = `800 ${Math.round(r * 1.08)}px ${fbody}`; g2.fillText(String(f), cx, y + 1);
+          }
+        }
+        g2.globalAlpha = 1;
+        const label = e.c === 'N.C.' ? 'Pause' : e.c;
+        g2.font = `700 ${cur ? 25 : 21}px ${fhead}`;
+        const tw = g2.measureText(label).width + 20, th = nameH - 8;
+        let lx = cur ? Math.max(xa + 2, x0 + 8) : xa + 2;
+        lx = Math.min(lx, Math.max(xa + 2, xb - tw - 2));
+        if (lx + tw > -10 && lx < W + 10) {
+          g2.globalAlpha = past ? 0.55 : 1;
+          g2.fillStyle = bc; rr(lx, 4, tw, th, 10); g2.fill();
+          if (cur) { g2.lineWidth = 2.5; g2.strokeStyle = colors['--ink']; g2.stroke(); }
+          g2.fillStyle = textOn(bc); g2.textAlign = 'left';
+          g2.fillText(label, lx + 10, 4 + th / 2 + 1);
+          g2.globalAlpha = 1;
+        }
       }
+      // Saitennamen am linken Rand
+      g2.font = `700 11px ${fbody}`; g2.textAlign = 'left';
+      for (let i = 0; i < 6; i++) { g2.fillStyle = 'rgba(43,29,20,0.85)'; g2.fillRect(0, yI(i) - 7, 15, 14); g2.fillStyle = 'rgba(255,238,210,0.75)'; g2.fillText('EADGBe'[i], 4, yI(i) + 1); }
       // Anschläge
-      if (P.mode !== 'wait') for (const h of hits) {
-        const x = X(h.at);
-        if (x < -10 || x > W + 10) continue;
-        g2.fillStyle = h.res === 'perfect' ? cOk : h.res === 'good' ? cPri : h.res === 'miss' ? cBad : cMut;
-        g2.globalAlpha = h.res ? 1 : 0.75;
-        if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6, 0, Math.PI * 2); g2.fill(); }
-        else { g2.beginPath(); g2.moveTo(x - 7, hy - 8); g2.lineTo(x + 7, hy - 8); g2.lineTo(x, hy + 7); g2.closePath(); g2.fill(); }
+      if (P.mode !== 'wait') {
+        const hy = wy + wh + hitH / 2 + 2;
+        for (const h of hits) {
+          const x = X(h.at);
+          if (x < -10 || x > W + 10) continue;
+          g2.fillStyle = h.res === 'perfect' ? colors['--ok'] : h.res === 'good' ? colors['--primary'] : h.res === 'miss' ? colors['--bad'] : colors['--muted'];
+          g2.globalAlpha = h.res ? 1 : 0.8;
+          if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6.5, 0, Math.PI * 2); g2.fill(); }
+          else { g2.beginPath(); g2.moveTo(x - 8, hy - 8); g2.lineTo(x + 8, hy - 8); g2.lineTo(x, hy + 8); g2.closePath(); g2.fill(); }
+        }
+        g2.globalAlpha = 1;
       }
-      g2.globalAlpha = 1;
-      // Jetzt-Linie
-      g2.strokeStyle = cAcc; g2.lineWidth = 3;
-      g2.beginPath(); g2.moveTo(x0, 4); g2.lineTo(x0, H - 4); g2.stroke();
+      // Jetzt-Linie mit Schein
+      g2.globalAlpha = 0.2; g2.fillStyle = colors['--accent']; g2.fillRect(x0 - 8, wy, 16, wh); g2.globalAlpha = 1;
+      g2.strokeStyle = colors['--accent']; g2.lineWidth = 3.5;
+      g2.beginPath(); g2.moveTo(x0, 2); g2.lineTo(x0, H - 2); g2.stroke();
     }
     function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
 
@@ -3606,7 +3809,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       const skip = '<button class="link skip" data-skip>Überspringen</button>';
       if (s.t === 'info') {
         body.innerHTML = `<div class="step info"><h2>${esc(s.title)}</h2>
-          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.chordSVG(s.chord, { lefty: st.settings.lefty })}</div><button class="btn" data-hear>${icon('ear')}${esc(s.chord)} anhören</button></div>` : ''}
+          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(s.chord)} anhören</button></div>` : ''}
           ${s.visual === 'strings' ? `<div class="strvis">${U.neckSVG(6, 0).replace('class="target open"', 'class="target open hide"')}<div class="snames">${['E', 'A', 'D', 'G', 'B', 'e'].map(n => `<b>${n}</b>`).join('')}</div></div>` : ''}
           <p class="lead">${U.rich(s.text)}</p>
           <button class="btn primary big wide" data-next>Weiter</button></div>`;
@@ -3655,7 +3858,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       }
       if (s.t === 'chord') {
         let n = 0;
-        ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.chordSVG(s.chord, { lefty: st.settings.lefty })}</div>
+        ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}
           <div class="cname">${esc(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
           <div class="sim"><i></i></div><p class="msg">Schlag ${esc(s.chord)} an</p>${meterHTML()}
@@ -3738,7 +3941,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           <label class="fl">Takte pro Textzeile<select data-f="bpl"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></label></div>
         </div>
         <p class="note">${res.sections.length} Teile: ${res.sections.map(s => esc(s.name)).join(', ')}. Das Timing aus dem Sheet ist eine Schätzung. Im Warte-Modus spielt das keine Rolle.</p>
-        <div class="libgrid small">${res.chords.map(c => `<div class="libc${res.unknown.includes(c) ? ' unk' : ''}">${U.chordSVG(c, { lefty: st.settings.lefty })}<b>${esc(c)}</b></div>`).join('')}</div>
+        <div class="libgrid small dg-${U.style}">${res.chords.map(c => `<div class="libc${res.unknown.includes(c) ? ' unk' : ''}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${esc(c)}</b></div>`).join('')}</div>
         ${res.unknown.length ? `<p class="err">Ohne Griffbild: ${res.unknown.map(esc).join(', ')}. Diese Stellen werden nicht bewertet.</p>` : ''}
         <button class="btn primary big wide" data-save>${icon('check')}Speichern</button>`;
       $('[data-save]', prev).addEventListener('click', () => {

@@ -6,6 +6,15 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.3: Griffe auf dem Griffbrett wie bei Yousician
+
+- **Griffbilder auf dem Griffbrett**: Jeder Akkord liegt quer auf einem Holz-Griffbrett, hohe e-Saite oben wie in Tabs. Die Finger sind farbig (1 Zeige blau, 2 Mittel orange, 3 Ring rot, 4 kleiner Finger grün), Leersaiten haben einen Ring, gedämpfte Saiten ein ×, Barrés einen Balken, darunter stehen die Bundzahlen. Gilt überall: Player, Griff-Bibliothek, Kurs, Wechseltraining, Akkordblatt und Import-Vorschau.
+- **Laufband als Saiten-Highway**: sechs Saiten auf Holz, die Akkorde fahren als farbige Blöcke auf die Jetzt-Linie zu. Am Anfang jedes Blocks steht der Griff mit Bundzahlen auf den Saiten, eingefärbt nach Finger. Der Akkordname bleibt an der Linie stehen, solange der Akkord läuft. Im Takt-Modus zeigen Pfeile unter dem Griffbrett die Anschläge.
+- **Großer Griff für den aktuellen Akkord**, daneben der nächste Akkord als kleines Griffbrett
+- Laufband ist jetzt die Standardansicht, das Akkordblatt bleibt umschaltbar
+- Unter „Ich › Griffbilder“ lässt sich auf die klassischen Griffbilder zurückschalten
+- Layouts für iPhone (auch mit Safari-Leiste und iPhone SE), iPad hoch und quer sowie Handy quer
+
 ## Was v0.2 kann
 
 - **Stimmgerät** mit automatischer Saitenerkennung (Genauigkeit unter 1 Cent) und Referenztönen
@@ -49,6 +58,6 @@ python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Da
 
 ## Fahrplan
 
-- **v0.2.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, Loops
-- **v0.3**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Licks mit Tab-Ansicht, Level 3–4
-- **v0.4**: Kapo und Barré (Level 5), Sync zwischen iPhone und iPad
+- **v0.3.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, Loops
+- **v0.4**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Licks als Einzeltöne im Saiten-Highway, Level 3–4
+- **v0.5**: Kapo und Barré (Level 5), Sync zwischen iPhone und iPad

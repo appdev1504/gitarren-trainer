@@ -237,15 +237,16 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .ptitle{text-align:center;display:flex;flex-direction:column}
 .ptitle b{font-family:var(--fhead);font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptitle small{color:var(--muted);font-size:12.5px}
-.pchords{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;padding:10px 16px 0;position:relative;align-items:end;max-width:820px;width:100%;margin:0 auto}
-.pnow{text-align:center}.pnext{text-align:center;opacity:.72}
-.pchords .cname{font-family:var(--fhead);font-size:clamp(40px,12vw,64px);font-weight:700;line-height:1}
-.pchords .cname.sm{font-size:clamp(26px,7vw,38px)}
-.pchords .cdiag{width:min(36vw,170px);margin:4px auto 0}
-.pchords .cdiag.sm{width:min(24vw,110px)}
+.pchords{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 16px 0;position:relative;align-items:end;max-width:820px;width:100%;margin:0 auto}
+.pnow{text-align:left}.pnext{text-align:right}
+.pnext .lbl,.pnext .cname{opacity:.8}
+.pchords .cname{font-family:var(--fhead);font-size:clamp(40px,12vw,60px);font-weight:700;line-height:1;display:inline-block;padding-bottom:3px;border-bottom:6px solid var(--cc,var(--line))}
+.pchords .cname.sm{font-size:clamp(24px,6.5vw,34px);border-bottom-width:4px}
+.pchords .pneck{grid-column:1/-1;width:100%;max-width:560px;margin:2px auto 0}
+.pnext .nx{display:flex;align-items:center;gap:8px;justify-content:flex-end}.pchords .cdiag.sm{width:min(30vw,128px)}
 .pcount[hidden]{display:none}
 .pcount{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fhead);font-size:110px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
-.hw{width:100%;height:clamp(120px,22vh,240px);display:block;margin-top:8px}
+.hw{width:100%;height:clamp(210px,33vh,400px);display:block;margin-top:6px}
 .pstat{display:flex;justify-content:space-between;gap:10px;padding:0 16px;max-width:820px;width:100%;margin:0 auto;min-height:2.6em;align-items:center}
 .pstat .msg{margin:0;font-size:17px}.pstat .score{color:var(--muted);font-weight:650;white-space:nowrap}
 .pmic{padding:0 16px}
@@ -277,16 +278,37 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .mdots i.on{background:var(--accent)}.mdots i:first-child.on{background:var(--primary)}
 
 @media (min-width:760px){
-  .pchords .cdiag{width:190px}.pchords .cdiag.sm{width:120px}
+  .pchords .cdiag.sm{width:150px}
   .bigdiag{width:220px}
 }
-@media (orientation:landscape) and (max-height:520px){
-  .pchords{grid-template-columns:auto auto auto;align-items:center}
-  .pchords .cdiag{width:96px}.pchords .cdiag.sm{width:70px}
-  .pchords .cname{font-size:44px}
-  .hw{height:34vh}
-  .hero{padding-top:14px}
+/* Kopfzeile kompakt: Namen links, Griffbrett rechts (Akkordblatt und niedrige Bildschirme) */
+.player.blatt .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+.player.blatt .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
+.player.blatt .pnext{text-align:left}.player.blatt .pnext .nx{justify-content:flex-start}
+.player.blatt .pnext .cdiag{display:none}
+.player.blatt .pchords .cname{font-size:clamp(32px,9vw,46px)}
+.player.blatt .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
+@media (orientation:portrait) and (max-height:800px){
+  .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+  .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
+  .pnext{text-align:left}.pnext .nx{justify-content:flex-start}
+  .pnext .cdiag{display:none}
+  .pchords .cname{font-size:clamp(32px,9vw,46px)}
+  .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
+  .hw{height:clamp(200px,31vh,280px)}
 }
+@media (orientation:portrait) and (min-height:1000px){
+  .hw{height:clamp(300px,38vh,480px)}
+}
+/* Querformat (iPad quer, Handy quer): Jetzt | Griffbrett | Danach in einer Reihe */
+@media (orientation:landscape) and (max-height:900px){
+  .pchords,.player.blatt .pchords{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .pchords .pneck,.player.blatt .pchords .pneck{grid-column:2;grid-row:1;max-width:400px;margin:0 auto}
+  .pnext,.player.blatt .pnext{text-align:right}.pnext .nx,.player.blatt .pnext .nx{justify-content:flex-end}
+  .pnext .cdiag,.player.blatt .pnext .cdiag{display:block}
+  .hw{height:clamp(200px,40vh,420px)}
+}
+
 
 /* Akkordblatt */
 .hw[hidden],.sheetv[hidden]{display:none}
@@ -314,9 +336,6 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .txt .ch.now{background:var(--accent)!important;color:#fff;box-shadow:none}
 .txt .ch.done,.txt .ch.ok{color:var(--ok)}
 .txt .ch.bad{color:var(--bad)}
-.player.blatt .pchords .cdiag{width:min(28vw,124px)}
-.player.blatt .pchords .cdiag.sm{width:min(19vw,82px)}
-.player.blatt .pchords .cname{font-size:clamp(34px,10vw,52px)}
 .chiprow{display:flex;gap:6px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
 .chiprow button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:6px 14px;font-weight:650;font-size:14px;color:var(--muted)}
 .chiprow button.on{border-color:var(--primary);color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--card))}
@@ -325,3 +344,43 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .diff.d1{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
 .diff.d2{color:var(--straw);background:color-mix(in srgb,var(--straw) 14%,transparent)}
 .diff.d3{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+
+/* Griffbrett-Griffbild (wie bei Yousician) */
+.fd{width:100%;height:auto;display:block}
+.fd-wood{fill:#3d2a1e}
+.fd-fret{stroke:#bfb6a6;stroke-width:2}
+.fd-nut{stroke:#f2e8d2;stroke-width:6}
+.fd-inlay{fill:#e9dcc2;opacity:.35}
+.fd-str{stroke:#efe6d4}
+.fd-lab{fill:var(--muted);font:700 11px var(--fbody)}
+.fd-x{fill:var(--muted);font:700 15px var(--fbody)}
+.fd-open{fill:none;stroke:var(--ink);stroke-width:1.8}
+.fd-dot{stroke:#fff;stroke-width:1.6}
+.fd-num{fill:#fff;font:800 12px var(--fbody)}
+.fd-fno{fill:var(--muted);font:600 10.5px var(--fbody)}
+.fd.compact .fd-num{font-size:14px}.fd.compact .fd-x{font-size:16px}.fd.compact .fd-fno{font-size:13px}
+.libgrid.dg-neck{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.libgrid.small.dg-neck{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.libc .fd{min-width:0}
+.bigdiag:has(.fd){width:min(94vw,460px)}
+.chg-now .cdiag:has(.fd){width:min(56vw,260px)}
+.sc:has(.fd){width:116px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+/* Handy quer: nur Namen oben, Umschalter in die Mitte, Laufband bekommt den Platz */
+@media (orientation:landscape) and (max-height:520px){
+  .pchords .pneck,.player.blatt .pchords .pneck,.pchords .cdiag.sm,.player.blatt .pnext .cdiag{display:none}
+  .pchords .cname,.player.blatt .pchords .cname{font-size:30px}
+  .pchords .cname.sm,.player.blatt .pchords .cname.sm{font-size:26px}
+  .player .pview{position:absolute;left:50%;transform:translateX(-50%);top:66px;padding:0;z-index:2}
+  .pchords{padding-top:2px}
+  .player .sheetv .strip{display:none}
+  .hw{height:clamp(140px,37vh,220px)}
+  .pstat{min-height:2em}
+  .pctrl{padding-top:4px}
+  .hero{padding-top:14px}
+}
+/* klassische Griffbilder (Einstellung „Klassisch“) im Player klein halten */
+.pchords .pneck:has(.diag){max-width:150px}
+.player.blatt .pchords .pneck:has(.diag){max-width:110px}
