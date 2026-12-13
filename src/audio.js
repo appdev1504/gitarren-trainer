@@ -7,9 +7,17 @@
 
   const WORKLET = /*WORKLET*/'';
 
+  // iOS (Safari ab 16.4): Audio-Sitzung passend setzen. 'playback' spielt auch bei Stummschalter,
+  // 'play-and-record' vor dem Mikro, danach wieder 'playback' (sonst bleibt die Lautstärke halbiert).
+  function session(type) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* */ }
+  }
+  A.lost = null; // Rückruf, wenn iOS das Mikro unterbricht
+
   // Muss synchron in einem Tipp-Handler laufen (iOS)
   A.unlock = function () {
     if (!A.ctx) {
+      if (!A.on) session('playback');
       const C = window.AudioContext || window.webkitAudioContext;
       A.ctx = new C({ latencyHint: 'interactive' });
       S.init(A.ctx);
@@ -38,14 +46,23 @@
     if (A.on) return true;
     A.unlock();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nomedia');
+    session('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
     });
     A.stream = stream;
+    // iOS beendet oder stummt die Aufnahme z. B. bei Anrufen, Siri oder im Hintergrund
+    const track = stream.getAudioTracks()[0];
+    if (track) {
+      track.addEventListener('ended', () => { if (A.stream === stream) { A.on = false; A.stream = null; if (A.lost) A.lost('ended'); } });
+      track.addEventListener('mute', () => { A.muted = true; });
+      track.addEventListener('unmute', () => { A.muted = false; });
+    }
     const ctx = A.ctx;
     if (ctx.state !== 'running') await ctx.resume().catch(() => {});
     src = ctx.createMediaStreamSource(stream);
-    A.det = new D.Detector(ctx.sampleRate);
+    // Detektor behalten, wenn das Mikro nach einer Unterbrechung neu startet: laufende Prüfungen arbeiten einfach weiter
+    if (!A.det || A.det.sr !== ctx.sampleRate) A.det = new D.Detector(ctx.sampleRate);
     A.det.sens = A.sens || 1;
     sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
     let ok = false;
@@ -84,14 +101,35 @@
       stopTimer = null;
       if (!A.on) return;
       try { src.disconnect(); node.disconnect(); sink.disconnect(); } catch (e) { /* */ }
-      if (A.stream) A.stream.getTracks().forEach(t => t.stop());
+      const st = A.stream;
       A.stream = null; A.on = false; node = null; src = null;
+      if (st) st.getTracks().forEach(t => t.stop());
+      session('playback');
     }, delay);
   };
 
   A.setSens = function (s) { A.sens = s; if (A.det) A.det.sens = s; };
 
+  // Bildschirm anlassen. iOS als Home-Bildschirm-App ignoriert die Wake-Lock-API vor iOS 18.4,
+  // deshalb dort zusätzlich ein winziges stummes Video in Schleife.
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let vid = null;
+  function videoAwake(on) {
+    if (!IOS) return;
+    if (on) {
+      if (!vid) {
+        vid = document.createElement('video');
+        vid.setAttribute('playsinline', ''); vid.setAttribute('muted', ''); vid.muted = true; vid.loop = true;
+        vid.setAttribute('aria-hidden', 'true');
+        vid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;bottom:0';
+        vid.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMpbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlN0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHLbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABdm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATZzdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAe/+EAFWdCwB7aewEQAAADABAAAAMAIPFi6gEABGjOPIAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAKaAAACmgAAAAYc3R0cwAAAAAAAAABAAAAAgAAQAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAgAAAAEAAAAcc3RzegAAAAAAAAAAAAAAAgAAApEAAAAJAAAAFHN0Y28AAAAAAAAAAQAAA1kAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAACom1kYXQAAAJ8BgX//3jcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MSBkZWJsb2NrPTE6LTM6LTMgYW5hbHlzZT0weDE6MHgxIG1lPWhleCBzdWJtZT0yIHBzeT0xIHBzeV9yZD0yLjAwOjAuNzAgbWl4ZWRfcmVmPTAgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0wIDh4OGRjdD0wIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PTAgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBzdGl0Y2hhYmxlPTEgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAgd2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9MTAgcmM9Y3JmIG1idHJlZT0xIGNyZj01MS4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4yMACAAAAADWWIhM5///w9FAAECP4AAAAFQZohTnU=';
+        document.body.appendChild(vid);
+      }
+      const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {});
+    } else if (vid) vid.pause();
+  }
   A.keepAwake = async function (on) {
+    videoAwake(on);
     try {
       if (on && 'wakeLock' in navigator) { if (!wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } }
       else if (!on && wake) { await wake.release(); wake = null; }

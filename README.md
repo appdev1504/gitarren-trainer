@@ -6,6 +6,16 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.5: Querformat, iPhone und iPad
+
+- **Echtes Querformat**: Im Player stehen links der aktuelle Griff groß auf dem Griffbrett und der nächste Akkord, rechts läuft das Laufband über die ganze Höhe. Lektionen zeigen das Griffbild links und Text und Steuerung rechts. Stimmgerät, Wechseltraining und Song-Seite sind zweispaltig.
+- **Seitenleiste statt Tab-Leiste**, wenn das Handy quer liegt und auf dem iPad quer. Die Startseite, Songs und Profil nutzen auf breiten Bildschirmen zwei Spalten.
+- **Notch, Dynamic Island und Home-Balken** werden in jeder Lage freigehalten. Die Uhrzeit oben bleibt in der Home-Bildschirm-App immer lesbar.
+- **iOS-Audio**: Die App spielt auch bei eingeschaltetem Stummschalter. Nach dem Mikro geht die Lautstärke wieder auf normal. Unterbrechen Anrufe oder Siri das Mikro, hält der Player an und das Mikro startet beim nächsten Tippen neu. Beim Wechsel in eine andere App hält der Player ebenfalls an.
+- **Bildschirm bleibt an** beim Üben, auch in der Home-Bildschirm-App auf älteren iOS-Versionen
+- Kein Zoomen beim Doppeltippen, keine Textvergrößerung beim Drehen, keine Farbfehler auf iOS vor 17.5
+- Getestet mit iPhone SE, iPhone 15, iPhone 15 Pro Max (je hoch und quer), iPad mini, iPad Air quer und iPad Pro hoch
+
 ## Neu in v0.4: Song-Weg und Lernpfad
 
 - **Song-Weg für jeden Song**: Ein Tipp auf einen Song öffnet seine Seite mit sechs Etappen.

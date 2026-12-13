@@ -17,14 +17,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#fbfaf7,#121417);--ink:light-dark(#1c1a17,#efebe4);--muted:light-dark(#6a655d,#a29c92);
---card:light-dark(#ffffff,#1c2025);--line:light-dark(#e2ddd4,#30363e);--soft:light-dark(#f1eee8,#191c21);
---primary:light-dark(#23578c,#6fa3dd);--primary-ink:light-dark(#ffffff,#0d1724);--accent:light-dark(#c4362b,#f0695c);
---straw:light-dark(#cf8f12,#f3c35a);--ok:light-dark(#2b8a55,#47c07b);--bad:light-dark(#b8342a,#ee6a5d);
---wood:light-dark(#4a3428,#3a2a22);--hero:light-dark(#23578c,#16314f);
+:root{color-scheme:light dark;--bg:#fbfaf7;--ink:#1c1a17;--muted:#6a655d;--card:#ffffff;--line:#e2ddd4;--soft:#f1eee8;--primary:#23578c;--primary-ink:#ffffff;--accent:#c4362b;--straw:#cf8f12;--ok:#2b8a55;--bad:#b8342a;--wood:#4a3428;--hero:#23578c;
+
+
+
+
+
 --fhead:"Zilla Slab",Rockwell,"Roboto Slab",Georgia,serif;--fbody:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 --r:16px;--tabh:64px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--ink:#efebe4;--muted:#a29c92;--card:#1c2025;--line:#30363e;--soft:#191c21;--primary:#6fa3dd;--primary-ink:#0d1724;--accent:#f0695c;--straw:#f3c35a;--ok:#47c07b;--bad:#ee6a5d;--wood:#3a2a22;--hero:#16314f;}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fbody);overflow-x:clip}
 body.has-ov{overflow:hidden}
@@ -265,7 +266,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .pnext .nx{display:flex;align-items:center;gap:8px;justify-content:flex-end}.pchords .cdiag.sm{width:min(30vw,128px)}
 .pcount[hidden]{display:none}
 .pcount{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fhead);font-size:110px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
-.hw{width:100%;height:clamp(210px,33vh,400px);display:block;margin-top:6px}
+.hw{width:100%;display:block;margin-top:6px;flex:1 1 0;min-height:200px;max-height:min(70vh,680px)}
 .pstat{display:flex;justify-content:space-between;gap:10px;padding:0 16px;max-width:820px;width:100%;margin:0 auto;min-height:2.6em;align-items:center}
 .pstat .msg{margin:0;font-size:17px}.pstat .score{color:var(--muted);font-weight:650;white-space:nowrap}
 .pmic{padding:0 16px}
@@ -307,25 +308,13 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .player.blatt .pnext .cdiag{display:none}
 .player.blatt .pchords .cname{font-size:clamp(32px,9vw,46px)}
 .player.blatt .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
-@media (orientation:portrait) and (max-height:800px){
+@media (orientation:portrait) and (max-height:900px){
   .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
   .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
   .pnext{text-align:left}.pnext .nx{justify-content:flex-start}
   .pnext .cdiag{display:none}
   .pchords .cname{font-size:clamp(32px,9vw,46px)}
   .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
-  .hw{height:clamp(200px,31vh,280px)}
-}
-@media (orientation:portrait) and (min-height:1000px){
-  .hw{height:clamp(300px,38vh,480px)}
-}
-/* Querformat (iPad quer, Handy quer): Jetzt | Griffbrett | Danach in einer Reihe */
-@media (orientation:landscape) and (max-height:900px){
-  .pchords,.player.blatt .pchords{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
-  .pchords .pneck,.player.blatt .pchords .pneck{grid-column:2;grid-row:1;max-width:400px;margin:0 auto}
-  .pnext,.player.blatt .pnext{text-align:right}.pnext .nx,.player.blatt .pnext .nx{justify-content:flex-end}
-  .pnext .cdiag,.player.blatt .pnext .cdiag{display:block}
-  .hw{height:clamp(200px,40vh,420px)}
 }
 
 
@@ -387,19 +376,6 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 
-/* Handy quer: nur Namen oben, Umschalter in die Mitte, Laufband bekommt den Platz */
-@media (orientation:landscape) and (max-height:520px){
-  .pchords .pneck,.player.blatt .pchords .pneck,.pchords .cdiag.sm,.player.blatt .pnext .cdiag{display:none}
-  .pchords .cname,.player.blatt .pchords .cname{font-size:30px}
-  .pchords .cname.sm,.player.blatt .pchords .cname.sm{font-size:26px}
-  .player .pview{position:absolute;left:50%;transform:translateX(-50%);top:66px;padding:0;z-index:2}
-  .pchords{padding-top:2px}
-  .player .sheetv .strip{display:none}
-  .hw{height:clamp(140px,37vh,220px)}
-  .pstat{min-height:2em}
-  .pctrl{padding-top:4px}
-  .hero{padding-top:14px}
-}
 /* klassische Griffbilder (Einstellung „Klassisch“) im Player klein halten */
 .pchords .pneck:has(.diag){max-width:150px}
 .player.blatt .pchords .pneck:has(.diag){max-width:110px}
@@ -565,6 +541,186 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .wd span{font-size:12px;color:var(--muted);font-weight:650}
 .wd.today span{color:var(--ink)}
 .wgoal{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:13px;text-align:center}
+
+/* ===================== v0.5: iPhone, iPad und Querformat ===================== */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--rail:0px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+button,.row,.pn,.tool,.libc,.sc,#tabs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ovb,.sheetv,.sheet-card,.strip,.pmain{overscroll-behavior:contain}
+textarea{font-size:16px}
+.note.small{font-size:13px;margin-top:12px}
+/* seitliche Ränder für Notch und Dynamic Island */
+.top,.pad{padding-left:max(16px,var(--sr));padding-right:max(16px,var(--sr))}
+.hero{padding-left:max(16px,var(--sr));padding-right:max(16px,var(--sr))}
+#tabs{padding-left:max(8px,var(--sl));padding-right:max(8px,var(--sr))}
+.ovh{padding-left:calc(8px + var(--sl));padding-right:calc(8px + var(--sr))}
+.ovb{padding-left:max(16px,var(--sl));padding-right:max(16px,var(--sr))}
+.sheet-card{padding-left:max(18px,var(--sl));padding-right:max(18px,var(--sr))}
+.pchords,.pview,.pstat,.pctrl{padding-left:max(16px,var(--sl));padding-right:max(16px,var(--sr))}
+.player .hw{margin-left:var(--sl);margin-right:var(--sr);width:calc(100% - var(--sl) - var(--sr))}
+.sheetv{padding-left:max(16px,var(--sl));padding-right:max(16px,var(--sr))}
+
+/* Startseite: zwei Spalten, sobald Platz ist */
+.home{display:grid;gap:12px}
+.hc{display:flex;flex-direction:column;gap:12px;min-width:0}
+.hc>.card{margin-top:0}
+.hc:first-child>.card.next{margin-top:-4px}
+.hc .quick{margin-top:0}
+
+@media (min-width:700px){
+  .home{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .pad .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .skills{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form{max-width:640px}
+  .pathbox{max-width:720px;margin-left:auto;margin-right:auto}
+  /* Song-Seite: links Song, rechts die Etappen */
+  .ovb.swb{max-width:1100px;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);column-gap:22px;align-items:start}
+  .swb>*{grid-column:1}
+  .swb>.stages{grid-column:2;grid-row:1/span 8}
+}
+@media (min-width:1000px){
+  .pad,.top,.hero>*{max-width:1040px}
+}
+
+/* Seitenleiste statt Tab-Leiste: Handy quer und iPad quer */
+@media (orientation:landscape) and (max-height:540px),(min-width:1000px){
+  :root{--rail:84px}
+  #tabs{inset:0 auto 0 0;width:calc(var(--rail) + var(--sl));height:auto;padding:calc(var(--st) + 10px) 6px calc(var(--sb) + 10px) calc(6px + var(--sl));grid-template-columns:1fr;grid-auto-rows:64px;align-content:center;gap:4px;border-top:0;border-right:1px solid var(--line)}
+  #view{padding-left:calc(var(--rail) + var(--sl));padding-bottom:calc(var(--sb) + 24px)}
+  #toast{bottom:calc(var(--sb) + 18px);left:calc(50% + var(--rail) / 2)}
+}
+
+/* Handy quer: kompakter Kopf auf der Startseite */
+@media (orientation:landscape) and (max-height:540px){
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:calc(var(--st) + 12px);padding-bottom:14px}
+  .hero>*{margin-inline:0}
+  .hero h1{font-size:28px}
+  .goal{margin-top:0}
+  .ring{width:58px;height:58px}
+  .top{padding-top:calc(var(--st) + 14px)}
+  .top h1{font-size:32px}
+  .step h2{font-size:22px;margin:4px 0 6px}
+  .step .lead{font-size:16px}
+  .ovb{padding-top:12px}
+}
+
+/* ---------- Querformat: Player in zwei Spalten ---------- */
+@media (orientation:landscape) and (min-width:640px){
+  .player,.player.blatt{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:16px}
+  .player>.ovh{grid-column:1/-1;grid-row:1}
+  .player>.pchords,.player.blatt>.pchords{grid-column:1;grid-row:2;align-self:start;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px;padding:10px 0 0 max(16px,var(--sl));margin:0;max-width:none}
+  .player .pchords .pneck,.player.blatt .pchords .pneck{grid-column:1/-1;grid-row:2;max-width:none;width:100%;margin:8px 0 0}
+  .player .pnow,.player.blatt .pnow{grid-column:1;grid-row:1}
+  .player .pnext,.player.blatt .pnext{grid-column:2;grid-row:1;text-align:right}
+  .player .pnext .nx,.player.blatt .pnext .nx{justify-content:flex-end}
+  .player .pnext .cdiag,.player.blatt .pnext .cdiag{display:none}
+  .player .pchords .cname,.player.blatt .pchords .cname{font-size:clamp(34px,5.4vw,56px)}
+  .player .pchords .cname.sm,.player.blatt .pchords .cname.sm{font-size:clamp(22px,3.2vw,34px)}
+  .player .pchords .pneck:has(.diag){max-width:150px;margin:8px auto 0}
+  .player>.pview{grid-column:1;grid-row:3;align-self:start;justify-content:flex-start;padding:12px 0 0 max(16px,var(--sl));position:static;transform:none}
+  .player>.pmain{grid-column:2;grid-row:2/span 2;min-height:0;padding:8px max(12px,var(--sr)) 0 0}
+  .player .hw{flex:1 1 0;height:auto;min-height:150px;max-height:none;margin:0;width:100%}
+  .player .sheetv{padding-left:0;padding-right:0}
+  .player>.pstat{grid-column:2;grid-row:4;padding:4px max(12px,var(--sr)) 0 0;min-height:2.2em}
+  .player>.pmic{grid-column:1;grid-row:4;align-self:center;padding:0 0 0 max(16px,var(--sl))}
+  .player>.pctrl{grid-column:1/-1;grid-row:5;padding-top:8px}
+  .ex .player{height:max(300px,calc(100dvh - 128px - var(--st) - var(--sb)));min-height:0}
+  .lesson .step:has(.player){max-width:1100px}
+  .lesson .step.ex:has(.player)>h2{font-size:19px;margin:0 0 2px}
+  .lesson .step.ex:has(.player)>.lead{font-size:14.5px;margin:0 0 6px}
+  .lesson .step.ex:has(.player) .exbox{margin-top:6px}
+  .psheet .sheet-card{max-width:560px}
+  /* Lektionen: Griffbild links, Text und Steuerung rechts */
+  .step{max-width:880px}
+  .step.info:has(.infochord){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:center;text-align:left}
+  .step.info:has(.infochord)>h2{grid-column:2;grid-row:1;align-self:end}
+  .step.info:has(.infochord)>.infochord{grid-column:1;grid-row:1/span 3}
+  .step.info:has(.infochord)>.lead{grid-column:2;grid-row:2}
+  .step.info:has(.infochord)>.btn{grid-column:2;grid-row:3;align-self:start}
+  .step.info:has(.infochord) .bigdiag{width:100%}
+  .chordex{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:24px;align-items:center}
+  .chordex>.bigdiag{grid-column:1;grid-row:1/span 8;width:100%;margin:0}
+  .chordex>.legend{grid-column:1;grid-row:9}
+  .chordex>:not(.bigdiag):not(.legend){grid-column:2}
+  .chg{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+  .chg-stat{grid-column:3;grid-row:1;flex-direction:column;align-items:center}
+  .chg-stat span{margin-right:0}
+  .chg-now .cdiag:has(.fd){width:min(40vw,320px)}
+  .tuner{max-width:780px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"note strings" "gauge strings" "cents hint" "meter done";column-gap:24px;align-items:center}
+  .tn-note{grid-area:note}.tn-gauge{grid-area:gauge;justify-self:center}.tn-cents{grid-area:cents}.tn-strings{grid-area:strings;align-self:center}
+  .tuner>.note{grid-area:hint}.tuner>.meter{grid-area:meter}.tuner>[data-done]{grid-area:done;margin-top:0}
+  .tn-note b{font-size:64px}
+  .notes{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:20px;align-items:center}
+  .notes>.neckbox{grid-column:1;grid-row:1/span 5}
+  .notes>:not(.neckbox){grid-column:2}
+  .bigdiag:has(.fd){width:min(46vw,460px)}
+  .ovb.center:has(.bigdiag){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;align-items:center;text-align:left;max-width:1000px}
+  .ovb.center:has(.bigdiag)>.bigdiag{grid-row:1/span 4;width:100%}
+  .ovb.center:has(.bigdiag)>.legend{grid-column:1}
+}
+/* Handy quer: wenig Höhe, also kompakter */
+@media (orientation:landscape) and (max-height:540px){
+  .player>.ovh{padding-top:calc(var(--st) + 2px);padding-bottom:2px}
+  .player .ptitle b{font-size:16px}
+  .player .ptitle small{font-size:12px}
+  .player .pchords .cname,.player.blatt .pchords .cname{font-size:clamp(30px,4.6vw,44px)}
+  .player .pchords .cname{border-bottom-width:5px}
+  .player>.pview .seg button{min-height:32px;padding:3px 12px;font-size:13.5px}
+  .player>.pctrl{padding-top:6px;padding-bottom:calc(8px + var(--sb))}
+  .player>.pctrl .btn.big{min-height:46px;font-size:16px;padding:8px 20px}
+  .player>.pctrl .seg button{min-height:38px}
+  .player .pstat .msg{font-size:15px}
+  .player .sheetv .strip{display:none}
+  .player .shmeta{display:none}
+  /* Player in Lektionen und Etappen: ohne eigenen Kopf, damit alles auf den Schirm passt */
+  .ex .player{height:max(250px,calc(100dvh - 92px - var(--st) - var(--sb)))}
+  .ex .player>.ovh{display:none}
+  .ex .player>.pctrl{padding-bottom:8px}
+  .ex .player .pchords{padding-top:6px}
+  .lesson .step.ex:has(.player)>h2{display:none}
+  .lesson .step.ex:has(.player)>.lead{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;margin:0 0 4px}
+  .lesson .ovb:has(.player){padding-top:6px}
+  .step.ex:has(.chordex)>h2{display:none}
+  .chordex .cname{font-size:40px}
+  .chordex .ftext{font-size:13.5px;margin:4px 0}
+  .lesson .ovh .lprog{max-width:60vw;margin:0 auto}
+  .tn-note b{font-size:52px}
+  .tn-gauge{max-width:240px}
+  .tstr{min-height:50px}
+}
+/* Mikro-Freigabe im Player: eine Zeile */
+.gate.mini{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;text-align:left;padding:8px 0;max-width:none}
+.gate.mini>.ic{width:24px;height:24px;color:var(--primary);flex:none}
+.gate.mini span{color:var(--muted);font-size:14px;flex:1 1 180px}
+.gate.mini .btn{margin-top:0;min-height:44px}
+.gate.mini .err{flex-basis:100%;margin:0}
+@media (orientation:landscape) and (min-width:640px){
+  .player>.pmic{grid-column:1/-1;grid-row:4;padding:0 max(16px,var(--sr)) 0 max(16px,var(--sl))}
+  .player>.pmic:has(.gate){grid-row:5;align-self:center;z-index:2;padding-bottom:var(--sb)}
+  .player:has(>.pmic .gate)>.pctrl{visibility:hidden}
+  .player>.pmic:has(.meter){grid-column:1;grid-row:4}
+}
+/* Player in Lektionen und Etappen (hochkant): kompakter Kopf, damit Laufband und Start auf den Schirm passen */
+@media (orientation:portrait){
+  .ex .player{min-height:0}
+  .ex .player .pchords,.ex .player.blatt .pchords{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}
+  .ex .player .pchords .pneck,.ex .player.blatt .pchords .pneck{grid-column:2;grid-row:1/span 2;max-width:330px;margin:0 0 0 auto}
+  .ex .player .pnext{text-align:left}.ex .player .pnext .nx{justify-content:flex-start}
+  .ex .player .pnext .cdiag{display:none}
+  .ex .player .pchords .cname{font-size:clamp(32px,9vw,46px)}
+  .ex .player .pchords .cname.sm{font-size:clamp(22px,6vw,30px)}
+  .ex .player .hw{flex:none;height:clamp(190px,28vh,340px);min-height:0}
+  .ex .player .pchords .pneck:has(.diag){max-width:110px}
+}
+@media (orientation:portrait) and (max-height:700px){
+  .ex .player>.ovh{display:none}
+  .lesson .step.ex:has(.player)>h2{font-size:21px;margin:2px 0 4px}
+  .lesson .step.ex:has(.player)>.lead{font-size:15px}
+}
+/* Statusleiste der Home-Bildschirm-App: dunkler Streifen, damit Uhrzeit und Akku immer lesbar sind */
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);background:var(--hero);z-index:40;pointer-events:none}
 
 </style>
 </head>
@@ -2443,9 +2599,17 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 
   const WORKLET = "// GuitarPal · reicht Mikrofon-Blöcke (1024 Samples + Zeitstempel) an die Seite weiter\nclass GTTap extends AudioWorkletProcessor {\n  constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }\n  process(inputs) {\n    const ch = inputs[0] && inputs[0][0];\n    if (ch) for (let i = 0; i < ch.length; i++) {\n      this.b[this.n++] = ch[i];\n      if (this.n === 1024) {\n        this.port.postMessage({ b: this.b, t: currentTime + (i - 1023) / sampleRate }, [this.b.buffer]);\n        this.b = new Float32Array(1024);\n        this.n = 0;\n      }\n    }\n    return true;\n  }\n}\nregisterProcessor('gt-tap', GTTap);\n";
 
+  // iOS (Safari ab 16.4): Audio-Sitzung passend setzen. 'playback' spielt auch bei Stummschalter,
+  // 'play-and-record' vor dem Mikro, danach wieder 'playback' (sonst bleibt die Lautstärke halbiert).
+  function session(type) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* */ }
+  }
+  A.lost = null; // Rückruf, wenn iOS das Mikro unterbricht
+
   // Muss synchron in einem Tipp-Handler laufen (iOS)
   A.unlock = function () {
     if (!A.ctx) {
+      if (!A.on) session('playback');
       const C = window.AudioContext || window.webkitAudioContext;
       A.ctx = new C({ latencyHint: 'interactive' });
       S.init(A.ctx);
@@ -2474,14 +2638,23 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
     if (A.on) return true;
     A.unlock();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nomedia');
+    session('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
     });
     A.stream = stream;
+    // iOS beendet oder stummt die Aufnahme z. B. bei Anrufen, Siri oder im Hintergrund
+    const track = stream.getAudioTracks()[0];
+    if (track) {
+      track.addEventListener('ended', () => { if (A.stream === stream) { A.on = false; A.stream = null; if (A.lost) A.lost('ended'); } });
+      track.addEventListener('mute', () => { A.muted = true; });
+      track.addEventListener('unmute', () => { A.muted = false; });
+    }
     const ctx = A.ctx;
     if (ctx.state !== 'running') await ctx.resume().catch(() => {});
     src = ctx.createMediaStreamSource(stream);
-    A.det = new D.Detector(ctx.sampleRate);
+    // Detektor behalten, wenn das Mikro nach einer Unterbrechung neu startet: laufende Prüfungen arbeiten einfach weiter
+    if (!A.det || A.det.sr !== ctx.sampleRate) A.det = new D.Detector(ctx.sampleRate);
     A.det.sens = A.sens || 1;
     sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
     let ok = false;
@@ -2520,14 +2693,35 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       stopTimer = null;
       if (!A.on) return;
       try { src.disconnect(); node.disconnect(); sink.disconnect(); } catch (e) { /* */ }
-      if (A.stream) A.stream.getTracks().forEach(t => t.stop());
+      const st = A.stream;
       A.stream = null; A.on = false; node = null; src = null;
+      if (st) st.getTracks().forEach(t => t.stop());
+      session('playback');
     }, delay);
   };
 
   A.setSens = function (s) { A.sens = s; if (A.det) A.det.sens = s; };
 
+  // Bildschirm anlassen. iOS als Home-Bildschirm-App ignoriert die Wake-Lock-API vor iOS 18.4,
+  // deshalb dort zusätzlich ein winziges stummes Video in Schleife.
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let vid = null;
+  function videoAwake(on) {
+    if (!IOS) return;
+    if (on) {
+      if (!vid) {
+        vid = document.createElement('video');
+        vid.setAttribute('playsinline', ''); vid.setAttribute('muted', ''); vid.muted = true; vid.loop = true;
+        vid.setAttribute('aria-hidden', 'true');
+        vid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;bottom:0';
+        vid.src = 'data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMpbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlN0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHLbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABdm1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAATZzdGJsAAAAtnN0c2QAAAAAAAAAAQAAAKZhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALGF2Y0MBQsAe/+EAFWdCwB7aewEQAAADABAAAAMAIPFi6gEABGjOPIAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAKaAAACmgAAAAYc3R0cwAAAAAAAAABAAAAAgAAQAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAABxzdHNjAAAAAAAAAAEAAAABAAAAAgAAAAEAAAAcc3RzegAAAAAAAAAAAAAAAgAAApEAAAAJAAAAFHN0Y28AAAAAAAAAAQAAA1kAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYwLjE2LjEwMAAAAAhmcmVlAAACom1kYXQAAAJ8BgX//3jcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY0IHIzMTA4IDMxZTE5ZjkgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDIzIC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MSBkZWJsb2NrPTE6LTM6LTMgYW5hbHlzZT0weDE6MHgxIG1lPWhleCBzdWJtZT0yIHBzeT0xIHBzeV9yZD0yLjAwOjAuNzAgbWl4ZWRfcmVmPTAgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0wIDh4OGRjdD0wIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PTAgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBzdGl0Y2hhYmxlPTEgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAgd2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9MTAgcmM9Y3JmIG1idHJlZT0xIGNyZj01MS4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4yMACAAAAADWWIhM5///w9FAAECP4AAAAFQZohTnU=';
+        document.body.appendChild(vid);
+      }
+      const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {});
+    } else if (vid) vid.pause();
+  }
   A.keepAwake = async function (on) {
+    videoAwake(on);
     try {
       if (on && 'wakeLock' in navigator) { if (!wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } }
       else if (!on && wake) { await wake.release(); wake = null; }
@@ -2781,7 +2975,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -3290,14 +3484,30 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) stack[stack.length - 1].close(); });
 
   /* ================= Mikrofon-Freigabe ================= */
-  function micGate(box, ready) {
+  let micLost = false;
+  A.lost = () => {
+    micLost = true;
+    notify('Das Mikrofon wurde unterbrochen. Tipp einmal auf den Bildschirm, dann geht es weiter.', 'bad');
+    document.dispatchEvent(new CustomEvent('gt-miclost'));
+  };
+  // iOS: Audio und Mikro nach einer Unterbrechung beim nächsten Tippen wieder starten; :active-Zustände aktivieren
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  document.addEventListener('pointerdown', () => {
+    if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+    if (micLost && !A.on && stack.some(x => x.practice)) { micLost = false; A.startMic().then(() => U.toast('Mikrofon läuft wieder', 'good')).catch(() => { micLost = true; }); }
+  }, { passive: true });
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function micGate(box, ready, o = {}) {
     if (A.on && A.det) { A.cancelStop(); ready(); return; }
-    box.innerHTML = `
+    // kompakt im Player: eine Zeile statt einer ganzen Seite
+    if (o.mini) box.innerHTML = `<div class="gate mini">${icon('mic')}<span>Die App hört über das Mikro zu, nur auf deinem Gerät.</span><button class="btn primary" data-mic>Mikrofon starten</button><p class="err" hidden></p></div>`;
+    else box.innerHTML = `
       <div class="gate">
         <div class="gate-ic">${icon('mic')}</div>
         <h3>Mikrofon an</h3>
         <p>Die App hört deiner Gitarre zu. Alles wird nur auf deinem Gerät ausgewertet, nichts wird aufgenommen oder gesendet.</p>
         <button class="btn primary big" data-mic>Mikrofon starten</button>
+        ${IOS ? '<p class="note small">Klingt die Band danach leiser? Einfach die Lauter-Taste drücken. iOS merkt sich die Lautstärke, solange das Mikro läuft.</p>' : ''}
         <p class="err" hidden></p>
       </div>`;
     $('[data-mic]', box).addEventListener('click', async () => {
@@ -3347,7 +3557,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad">
+      <section class="pad"><div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -3363,6 +3573,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * np.done / np.total)}%"></i></div><b>${np.done}/${np.total}</b></div>
           <button class="btn ${nl ? '' : 'primary '}big wide" data-sw="${esc(ns.song.id)}" data-st="${np.cur}">${icon(np.cur >= 0 ? 'play' : 'star')}${np.cur >= 0 ? `Etappe ${np.cur + 1}: ${esc(np.stages[np.cur].title)}` : 'Song-Weg ansehen'}</button>
         </article>` : ''}
+        </div><div class="hc">
         <article class="card missions">
           <div class="mhead"><h3>Tagesaufgaben</h3><span>${mDone} von 3${m.bonus ? ' · Bonus geholt' : ''}</span></div>
           ${m.items.map(it => { const d = MISSIONS[it.id]; return `<div class="mi${it.done ? ' done' : ''}"><span class="mc">${it.done ? icon('check') : ''}</span><div class="mt"><b>${esc(d.text)}</b>${d.goal > 1 ? `<div class="mbar"><i style="width:${Math.round(100 * Math.min(1, it.n / d.goal))}%"></i></div><small>${Math.min(it.n, d.goal)} von ${d.goal}</small>` : ''}</div><span class="mxp">+${d.xp} XP</span></div>`; }).join('')}
@@ -3373,6 +3584,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           <button data-tool="chords">${icon('grid')}<span>Griffe</span></button>
           <button data-tool="change">${icon('swap')}<span>Wechsel</span></button>
         </div>
+        </div></div>
         ${playable.length ? `<h3 class="sec">Das kannst du schon spielen</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
         ${!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“, dann startet der Trainer wie eine App und läuft auch offline.</p>` : ''}
       </section>`;
@@ -4013,7 +4225,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       }
       g2.textBaseline = 'middle';
       // Akkorde: Block über alle Saiten, Griff mit Bundzahlen, Name als Etikett
-      const r = Math.max(8, Math.min(sy * 0.47, 15));
+      const r = Math.max(8, Math.min(sy * 0.46, 15 + Math.max(0, sy - 32) * 0.25, 22));
       for (const e of tl.events) {
         const xa = X(e.start), xb = X(e.start + e.dur);
         if (xb < -30 || xa > W + 30) continue;
@@ -4358,16 +4570,25 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
         if (state === 'run') { if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay(); return; }
         if (state === 'done') reset();
         const begin = () => {
-          if (P.mode === 'wait') { if (state === 'paused') { state = 'run'; $('[data-go]', box).innerHTML = icon('pause') + 'Pause'; if (wChk) wChk.rearm(); } else startWait(); }
+          if (P.mode === 'wait') { if (state === 'paused') { state = 'run'; $('[data-go]', box).innerHTML = icon('pause') + 'Pause'; if (wChk && wChk.det !== A.det) armWait(); else if (wChk) wChk.rearm(); } else startWait(); }
           else startPlay(state === 'paused' ? pauseBeat : 0);
         };
         if (P.mode === 'listen') { begin(); return; }
         if (A.on && A.det) begin();
-        else micGate($('.pmic', box), () => { $('.pmic', box).innerHTML = meterHTML(); begin(); });
+        else micGate($('.pmic', box), () => { $('.pmic', box).innerHTML = meterHTML(); begin(); }, { mini: true });
       }
     });
     if (A.on) $('.pmic', box).innerHTML = meterHTML();
     if (opts.autoStart && P.mode === 'wait' && A.on && A.det) setTimeout(() => { if (state === 'idle' && box.isConnected) $('[data-go]', box).click(); }, 500);
+    // Anruf, Siri, App-Wechsel: anhalten statt ins Leere weiterzulaufen
+    const halt = () => {
+      if (state !== 'run') return;
+      if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay();
+    };
+    const onVis = () => { if (document.visibilityState === 'hidden') halt(); };
+    document.addEventListener('gt-miclost', halt);
+    document.addEventListener('visibilitychange', onVis);
+    o.add(() => { document.removeEventListener('gt-miclost', halt); document.removeEventListener('visibilitychange', onVis); });
     const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
@@ -4422,6 +4643,13 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
       $('[data-skip]', body).addEventListener('click', () => nx(cfg.kind === 'stage' && s.t === 'song' && s.mode === 'play' ? 0 : 0.5));
       const ex = $('.exbox', body);
       micGate(ex, () => runStep(s, ex, nx));
+    }
+    // Player ganz in den sichtbaren Bereich holen (Start-Knopf und Laufband)
+    function showPlayer(pb) {
+      requestAnimationFrame(() => {
+        const r = pb.getBoundingClientRect(), vh = window.innerHeight;
+        if (r.bottom > vh - 4) body.scrollTo({ top: body.scrollTop + Math.min(r.top - 60, r.bottom - vh + 8), behavior: 'smooth' });
+      });
     }
     function stepTitle(s) {
       return { tune: 'Stimmen', chord: `${s.chord} anschlagen`, change: `Wechsel ${s.chords ? s.chords.join(' ↔ ') : ''}`, rhythm: 'Im Takt', song: (s.songObj || findSong(s.song) || {}).title || 'Song', notes: 'Töne' }[s.t] || '';
@@ -4494,6 +4722,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
         ex.innerHTML = '';
         ex.appendChild(pb);
         player(pb, sub, song, { mode: 'play', fixedMode: true, rhythm: true, onDone: r => nx(r.score) });
+        showPlayer(pb);
         return;
       }
       if (s.t === 'song') {
@@ -4505,6 +4734,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
           mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
           onDone: r => { if (!s.songObj || s.award) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
         });
+        showPlayer(pb);
       }
     }
     function finish() {

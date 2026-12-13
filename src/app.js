@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -512,14 +512,30 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stack.length) stack[stack.length - 1].close(); });
 
   /* ================= Mikrofon-Freigabe ================= */
-  function micGate(box, ready) {
+  let micLost = false;
+  A.lost = () => {
+    micLost = true;
+    notify('Das Mikrofon wurde unterbrochen. Tipp einmal auf den Bildschirm, dann geht es weiter.', 'bad');
+    document.dispatchEvent(new CustomEvent('gt-miclost'));
+  };
+  // iOS: Audio und Mikro nach einer Unterbrechung beim nächsten Tippen wieder starten; :active-Zustände aktivieren
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  document.addEventListener('pointerdown', () => {
+    if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+    if (micLost && !A.on && stack.some(x => x.practice)) { micLost = false; A.startMic().then(() => U.toast('Mikrofon läuft wieder', 'good')).catch(() => { micLost = true; }); }
+  }, { passive: true });
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function micGate(box, ready, o = {}) {
     if (A.on && A.det) { A.cancelStop(); ready(); return; }
-    box.innerHTML = `
+    // kompakt im Player: eine Zeile statt einer ganzen Seite
+    if (o.mini) box.innerHTML = `<div class="gate mini">${icon('mic')}<span>Die App hört über das Mikro zu, nur auf deinem Gerät.</span><button class="btn primary" data-mic>Mikrofon starten</button><p class="err" hidden></p></div>`;
+    else box.innerHTML = `
       <div class="gate">
         <div class="gate-ic">${icon('mic')}</div>
         <h3>Mikrofon an</h3>
         <p>Die App hört deiner Gitarre zu. Alles wird nur auf deinem Gerät ausgewertet, nichts wird aufgenommen oder gesendet.</p>
         <button class="btn primary big" data-mic>Mikrofon starten</button>
+        ${IOS ? '<p class="note small">Klingt die Band danach leiser? Einfach die Lauter-Taste drücken. iOS merkt sich die Lautstärke, solange das Mikro läuft.</p>' : ''}
         <p class="err" hidden></p>
       </div>`;
     $('[data-mic]', box).addEventListener('click', async () => {
@@ -569,7 +585,7 @@
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad">
+      <section class="pad"><div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -585,6 +601,7 @@
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * np.done / np.total)}%"></i></div><b>${np.done}/${np.total}</b></div>
           <button class="btn ${nl ? '' : 'primary '}big wide" data-sw="${esc(ns.song.id)}" data-st="${np.cur}">${icon(np.cur >= 0 ? 'play' : 'star')}${np.cur >= 0 ? `Etappe ${np.cur + 1}: ${esc(np.stages[np.cur].title)}` : 'Song-Weg ansehen'}</button>
         </article>` : ''}
+        </div><div class="hc">
         <article class="card missions">
           <div class="mhead"><h3>Tagesaufgaben</h3><span>${mDone} von 3${m.bonus ? ' · Bonus geholt' : ''}</span></div>
           ${m.items.map(it => { const d = MISSIONS[it.id]; return `<div class="mi${it.done ? ' done' : ''}"><span class="mc">${it.done ? icon('check') : ''}</span><div class="mt"><b>${esc(d.text)}</b>${d.goal > 1 ? `<div class="mbar"><i style="width:${Math.round(100 * Math.min(1, it.n / d.goal))}%"></i></div><small>${Math.min(it.n, d.goal)} von ${d.goal}</small>` : ''}</div><span class="mxp">+${d.xp} XP</span></div>`; }).join('')}
@@ -595,6 +612,7 @@
           <button data-tool="chords">${icon('grid')}<span>Griffe</span></button>
           <button data-tool="change">${icon('swap')}<span>Wechsel</span></button>
         </div>
+        </div></div>
         ${playable.length ? `<h3 class="sec">Das kannst du schon spielen</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
         ${!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“, dann startet der Trainer wie eine App und läuft auch offline.</p>` : ''}
       </section>`;
@@ -1235,7 +1253,7 @@
       }
       g2.textBaseline = 'middle';
       // Akkorde: Block über alle Saiten, Griff mit Bundzahlen, Name als Etikett
-      const r = Math.max(8, Math.min(sy * 0.47, 15));
+      const r = Math.max(8, Math.min(sy * 0.46, 15 + Math.max(0, sy - 32) * 0.25, 22));
       for (const e of tl.events) {
         const xa = X(e.start), xb = X(e.start + e.dur);
         if (xb < -30 || xa > W + 30) continue;
@@ -1580,16 +1598,25 @@
         if (state === 'run') { if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay(); return; }
         if (state === 'done') reset();
         const begin = () => {
-          if (P.mode === 'wait') { if (state === 'paused') { state = 'run'; $('[data-go]', box).innerHTML = icon('pause') + 'Pause'; if (wChk) wChk.rearm(); } else startWait(); }
+          if (P.mode === 'wait') { if (state === 'paused') { state = 'run'; $('[data-go]', box).innerHTML = icon('pause') + 'Pause'; if (wChk && wChk.det !== A.det) armWait(); else if (wChk) wChk.rearm(); } else startWait(); }
           else startPlay(state === 'paused' ? pauseBeat : 0);
         };
         if (P.mode === 'listen') { begin(); return; }
         if (A.on && A.det) begin();
-        else micGate($('.pmic', box), () => { $('.pmic', box).innerHTML = meterHTML(); begin(); });
+        else micGate($('.pmic', box), () => { $('.pmic', box).innerHTML = meterHTML(); begin(); }, { mini: true });
       }
     });
     if (A.on) $('.pmic', box).innerHTML = meterHTML();
     if (opts.autoStart && P.mode === 'wait' && A.on && A.det) setTimeout(() => { if (state === 'idle' && box.isConnected) $('[data-go]', box).click(); }, 500);
+    // Anruf, Siri, App-Wechsel: anhalten statt ins Leere weiterzulaufen
+    const halt = () => {
+      if (state !== 'run') return;
+      if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay();
+    };
+    const onVis = () => { if (document.visibilityState === 'hidden') halt(); };
+    document.addEventListener('gt-miclost', halt);
+    document.addEventListener('visibilitychange', onVis);
+    o.add(() => { document.removeEventListener('gt-miclost', halt); document.removeEventListener('visibilitychange', onVis); });
     const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
@@ -1644,6 +1671,13 @@
       $('[data-skip]', body).addEventListener('click', () => nx(cfg.kind === 'stage' && s.t === 'song' && s.mode === 'play' ? 0 : 0.5));
       const ex = $('.exbox', body);
       micGate(ex, () => runStep(s, ex, nx));
+    }
+    // Player ganz in den sichtbaren Bereich holen (Start-Knopf und Laufband)
+    function showPlayer(pb) {
+      requestAnimationFrame(() => {
+        const r = pb.getBoundingClientRect(), vh = window.innerHeight;
+        if (r.bottom > vh - 4) body.scrollTo({ top: body.scrollTop + Math.min(r.top - 60, r.bottom - vh + 8), behavior: 'smooth' });
+      });
     }
     function stepTitle(s) {
       return { tune: 'Stimmen', chord: `${s.chord} anschlagen`, change: `Wechsel ${s.chords ? s.chords.join(' ↔ ') : ''}`, rhythm: 'Im Takt', song: (s.songObj || findSong(s.song) || {}).title || 'Song', notes: 'Töne' }[s.t] || '';
@@ -1716,6 +1750,7 @@
         ex.innerHTML = '';
         ex.appendChild(pb);
         player(pb, sub, song, { mode: 'play', fixedMode: true, rhythm: true, onDone: r => nx(r.score) });
+        showPlayer(pb);
         return;
       }
       if (s.t === 'song') {
@@ -1727,6 +1762,7 @@
           mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
           onDone: r => { if (!s.songObj || s.award) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
         });
+        showPlayer(pb);
       }
     }
     function finish() {

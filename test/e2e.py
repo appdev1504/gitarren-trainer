@@ -475,7 +475,75 @@ def songweg_run(p):
     b.close()
 
 
-SCEN = {'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+# Geräte: iPhone/iPad hoch und quer, Safe Areas wie mit Notch simuliert
+DEVICES = [
+    ('se_q', 667, 375, '0px', '0px', '0px', '0px'),
+    ('ip15_q', 844, 390, '47px', '47px', '0px', '21px'),
+    ('max_q', 932, 430, '59px', '59px', '0px', '21px'),
+    ('ip15_h', 390, 844, '0px', '0px', '59px', '34px'),
+    ('ipad_q', 1180, 820, '0px', '0px', '24px', '20px'),
+    ('ipadpro_h', 1024, 1366, '0px', '0px', '24px', '20px'),
+    ('ipadmini_h', 744, 1133, '0px', '0px', '24px', '20px'),
+]
+PROGRESS = """(() => {
+  const L = {}; ['l1-saiten','l1-bass','l1-em','l1-takt','l1-g','l1-d','l1-c','l1-gcd','l1-song1','l1-song2','l2-boom','l2-a','l2-e','l2-am'].forEach((id, i) => L[id] = { stars: 1 + (i % 3), plays: 1, last: 1 });
+  localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: L, xp: 520, goal: 'wagon-wheel', stages: { 'wagon-wheel:griffe': { stars: 3, plays: 1 } } }));
+})()"""
+METRICS = """(() => { const se = document.scrollingElement; const ov = [...document.querySelectorAll('.ov')].pop();
+  const box = ov ? ov.querySelector('.ovb') || ov : null;
+  const wide = [...document.querySelectorAll('body *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' && !el.closest('.strip,.chiprow,.txt,.pline,svg'); }).slice(0, 3).map(el => el.className || el.tagName);
+  const seg = [...document.querySelectorAll('.player .pctrl')].pop();
+  return { vw: innerWidth, vh: innerHeight, docW: se.scrollWidth, wide, ctrlBottom: seg ? Math.round(seg.getBoundingClientRect().bottom) : null,
+    hw: (() => { const c = [...document.querySelectorAll('.hw')].pop(); return c && !c.hidden ? Math.round(c.getBoundingClientRect().height) : null; })() }; })()"""
+
+def geraete(p):
+    b = browser(p, os.path.join(ROOT, 'test/e2e/valley.wav'))
+    out = {}
+    only = os.environ.get('DEV')
+    for (tag, w, h, sl, sr, st_, sb) in DEVICES:
+        if only and tag not in only.split(','):
+            continue
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script(PROGRESS)
+        pg.add_init_script(f"document.addEventListener('DOMContentLoaded', () => {{ const s = document.createElement('style'); s.textContent = ':root{{--sl:{sl} !important;--sr:{sr} !important;--st:{st_} !important;--sb:{sb} !important}}'; document.head.appendChild(s); }})")
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        m = {}
+        for t in ['heute', 'kurs', 'songs', 'ich']:
+            pg.locator(f'#tabs [data-tab="{t}"]').click(); pg.wait_for_timeout(350)
+            shot(pg, f'g_{tag}_{t}')
+            m[t] = pg.evaluate(METRICS)
+        pg.evaluate("GTApp.openSongWeg('wagon-wheel')"); pg.wait_for_timeout(450)
+        shot(pg, f'g_{tag}_songweg'); m['songweg'] = pg.evaluate(METRICS)
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        pg.evaluate("GTApp.openPlayer(GTApp.findSong('down-in-the-valley'), {mode:'wait'})"); pg.wait_for_timeout(450)
+        pg.locator('[data-view="band"]').click(); pg.wait_for_timeout(200)
+        pg.locator('.player [data-go]').click(); pg.wait_for_timeout(300)
+        start_mic(pg); pg.wait_for_timeout(3500)
+        shot(pg, f'g_{tag}_player'); m['player'] = pg.evaluate(METRICS)
+        pg.locator('[data-view="blatt"]').click(); pg.wait_for_timeout(300)
+        shot(pg, f'g_{tag}_blatt'); m['blatt'] = pg.evaluate(METRICS)
+        pg.locator('[data-view="band"]').click()
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        pg.evaluate("GTApp.openLesson('l2-e')"); pg.wait_for_timeout(450)
+        shot(pg, f'g_{tag}_info'); m['info'] = pg.evaluate(METRICS)
+        pg.locator('.lesson [data-next]').click(); pg.wait_for_timeout(500)
+        shot(pg, f'g_{tag}_chord'); m['chord'] = pg.evaluate(METRICS)
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        pg.evaluate("GTApp.openTool('tuner')"); pg.wait_for_timeout(500)
+        shot(pg, f'g_{tag}_tuner'); m['tuner'] = pg.evaluate(METRICS)
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        pg.evaluate("GTApp.openSongWeg('down-in-the-valley', 3)"); pg.wait_for_timeout(900)
+        shot(pg, f'g_{tag}_etappe'); m['etappe'] = pg.evaluate(METRICS)
+        out[tag] = {'m': m, 'errors': errs[:8]}
+        ctx.close()
+    b.close()
+    results['geraete'] = out
+
+
+SCEN = {'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

@@ -8,6 +8,17 @@ const order = ['theory.js', 'dsp.js', 'recog.js', 'data.js', 'parser.js', 'synth
 const worklet = src('tap-worklet.js');
 const js = order.map(f => `/* ---- ${f} ---- */\n` + (f === 'audio.js' ? src(f).replace("/*WORKLET*/''", () => JSON.stringify(worklet)) : src(f))).join('\n');
 const css = src('style.css');
+// Klammern im CSS prüfen: eine verirrte } macht die folgende Regel still ungültig
+{
+  let d = 0, line = 1;
+  const t = css.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' '));
+  for (const ch of t) {
+    if (ch === '\n') line++;
+    else if (ch === '{') d++;
+    else if (ch === '}' && --d < 0) { console.error(`style.css: überzählige } in Zeile ${line}`); process.exit(1); }
+  }
+  if (d) { console.error(`style.css: ${d} offene {`); process.exit(1); }
+}
 let html = src('index.html').replace('/*CSS*/', () => css).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 const hash = crypto.createHash('sha1').update(html).digest('hex').slice(0, 10);
 const dist = root; // GitHub Pages liefert das Repo-Wurzelverzeichnis aus
