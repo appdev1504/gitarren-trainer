@@ -20,6 +20,7 @@ Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**.
   - Reicht es für eine Etappe im Song-Weg nicht, schlägt die App vor, den hakenden Wechsel zu üben oder den Song in Schleife zu spielen, bis das Tempo der Etappe sitzt. Ab dem zweiten Fehlversuch bietet sie zusätzlich eine leichtere Stufe an. Auf der Stufe Einstieg reicht für „Langsam im Takt“ ein Stern.
   - Bei einem Schlag pro Takt zählt der ausklingende Akkord nicht mehr als Fehlgriff.
   - Am ersten Tag wärmt das Tagestraining Finger und Anschlag auf statt Griffe, die du noch nicht kennst. Einen Song-Block gibt es erst, wenn zwei Griffe sitzen.
+- **Querformat (v0.9.1):** Alle neuen Bildschirme gehen auch quer. Auf dem Handy stehen Griffbild oder Bild links, Text, Knöpfe und Hilfen rechts, ohne Scrollen. Getestet auf iPhone SE, iPhone 15 und iPad, je quer und hoch.
 
 ## Neu in v0.8: Erlebnis wie bei Yousician und Simply Guitar
 

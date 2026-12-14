@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.9.0';
+  const VERSION = '0.9.1';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -2255,6 +2255,8 @@
           helped = true;
           const h = $('.help', ex);
           h.hidden = false;
+          // Kasten ins Bild holen (quer und auf kleinen Handys liegt er sonst unter dem Rand)
+          requestAnimationFrame(() => { try { h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { /* alte Browser */ } });
           h.innerHTML = `<b>Klappt noch nicht? Ganz normal am Anfang.</b><p>${esc(chordTip(s.chord))}</p>
             <div class="btnrow"><button class="btn primary" data-hgc>${icon('tuner')}Saite für Saite prüfen</button>${st.settings.sens < 1.35 ? '<button class="btn" data-hloose>Erkennung lockerer</button>' : ''}<button class="btn ghost" data-hlater>Später üben</button></div>`;
           h.addEventListener('click', e => {
