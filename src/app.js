@@ -1178,7 +1178,7 @@
   /* ================= Meine Griffe: Stand der Wiederholung ================= */
   function revWhen(due) {
     const d = due - dayNo();
-    return d <= 0 ? 'heute fällig' : d === 1 ? 'morgen wieder' : `in ${d} Tagen wieder`;
+    return d <= 0 ? 'heute fällig' : d === 1 ? 'morgen wieder' : `in ${d}\u00a0Tagen wieder`;
   }
   const revBar = box => `<span class="rbar" aria-label="Stufe ${box} von 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= box ? 'on' : ''}"></i>`).join('')}</span>`;
   function openMyChords() {
@@ -1194,7 +1194,7 @@
         ${n ? `<div class="revdue"><div><b>${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'} heute fällig</b><small>Dauert etwa zwei Minuten</small></div><button class="btn primary" data-revgo>${icon('play')}Jetzt wiederholen</button></div>`
           : `<div class="revdue ok"><div><b>Heute ist alles wiederholt</b><small>${items.length ? 'Morgen kommt das Nächste dran.' : 'Sobald du Griffe gelernt hast, tauchen sie hier auf.'}</small></div></div>`}
         ${chords.length ? `<h3 class="sec">Griffe</h3><div class="revgrid">${chords.map(([k, v]) => `<button class="revc${v.due <= t ? ' due' : ''}" data-rc="${esc(k.slice(2))}"><b>${U.cnH(k.slice(2))}</b>${revBar(v.box)}<small>${REV_NAME[v.box]} · ${revWhen(v.due)}</small></button>`).join('')}</div>` : ''}
-        ${pairs.length ? `<h3 class="sec">Wechsel</h3><div class="revlist">${pairs.map(([k, v]) => { const [a, b] = k.slice(2).split('|'), c = st.chg[k.slice(2)]; return `<button class="revw${v.due <= t ? ' due' : ''}" data-rw="${esc(k.slice(2))}"><span><b>${U.cnH(a)} ↔ ${U.cnH(b)}</b><small>${c ? `Ø ${fmt1(c.avg)} s · Bestwert ${fmt1(c.best)} s` : 'noch nicht gemessen'} · Ziel ${fmt1(CHG_GOAL[v.box])} s</small></span>${revBar(v.box)}<small class="rw">${REV_NAME[v.box]} · ${revWhen(v.due)}</small></button>`; }).join('')}</div>` : ''}`;
+        ${pairs.length ? `<h3 class="sec">Wechsel</h3><div class="revlist">${pairs.map(([k, v]) => { const [a, b] = k.slice(2).split('|'), c = st.chg[k.slice(2)]; return `<button class="revw${v.due <= t ? ' due' : ''}" data-rw="${esc(k.slice(2))}"><span><b>${U.cnH(a)} ↔ ${U.cnH(b)}</b><small>${c ? `Ø ${fmt1(c.avg)}\u00a0s · Bestwert ${fmt1(c.best)}\u00a0s` : 'noch nicht gemessen'} · Ziel ${fmt1(CHG_GOAL[v.box])}\u00a0s</small></span>${revBar(v.box)}<small class="rw">${REV_NAME[v.box]} · ${revWhen(v.due)}</small></button>`; }).join('')}</div>` : ''}`;
     }
     o.el.addEventListener('click', e => {
       if (e.target.closest('[data-revgo]')) return openWarmup(draw);
