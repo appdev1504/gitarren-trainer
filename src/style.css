@@ -714,3 +714,16 @@ textarea{font-size:16px}
 }
 /* Statusleiste der Home-Bildschirm-App: dunkler Streifen, damit Uhrzeit und Akku immer lesbar sind */
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);background:var(--hero);z-index:40;pointer-events:none}
+
+/* In Schleife üben */
+.pctrl .icon-btn.lp.on{background:var(--primary);color:#fff;border-radius:50%}
+.lpick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.lpick button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;min-height:44px;font:inherit;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;cursor:pointer}
+.lpick button small{font-weight:500;color:var(--muted);font-size:12px}
+.lpick button.on{background:color-mix(in srgb,var(--primary) 14%,var(--card));border-color:var(--primary);color:var(--primary)}
+.lpick button.on small{color:var(--primary)}
+.lsum{margin:6px 0 10px;color:var(--muted)}
+.lsum b{color:var(--ink)}
+.lpsheet .tg{margin-top:4px}
+.shbody .shs.outloop{opacity:.35}
+.spot .spotb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}

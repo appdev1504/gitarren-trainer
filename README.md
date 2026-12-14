@@ -6,6 +6,14 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.6.1: In Schleife üben
+
+- Im Player gibt es neben Start einen **Schleifen-Knopf**. Du wählst einen Teil, zum Beispiel den Refrain, oder mehrere Teile hintereinander. Die App spielt nur diesen Abschnitt, immer wieder von vorn, mit einem Takt zum Einzählen. Das geht in allen drei Modi: Warten, Im Takt und Anhören.
+- **Tempo steigern:** Wenn du das einschaltest, startest du langsamer, zum Beispiel mit 70 %. Nach jedem Durchgang mit zwei Sternen wird es 5 % schneller, bis zum Originaltempo. Dann gibt es +10 XP, und du spielst weiter in Schleife oder den ganzen Song.
+- Oben im Player steht, welcher Teil läuft, der wievielte Durchgang es ist und das aktuelle Tempo. Im Akkordblatt werden die anderen Teile blass.
+- Hakt es nach einem Song an einer Stelle, kannst du den Teil im Ergebnis direkt mit „Schleife“ üben.
+- In den Etappen des Song-Wegs gibt es keine Schleife; dort legt jede Etappe Tempo und Ablauf fest.
+
 ## Neu in v0.6: Country Mix und Stufen pro Song
 
 - **23 neue Songs aus deinem Spotify-Mix „Country Mix“**, zum Beispiel Neon Moon, Boot Scootin' Boogie, When It Rains It Pours, Something in the Orange, I Remember Everything, A Bar Song (Tipsy), White Horse, 'Til You Can't, Buy Dirt, Springsteen, Wondering Why, Heartache Medication, Tennessee Orange, Where the Wild Things Are, Worst Way, Pretty Little Poison und Choosin' Texas. Wagon Wheel, Tennessee Whiskey und Forever and Ever, Amen waren schon dabei und stehen jetzt auch im Filter „Country Mix“. Gespeichert sind nur Akkorde, Teile, Tonart, Kapo und Tempo, kein Songtext. Die Abläufe sind nach Akkordseiten zusammengestellt und als ungefähr markiert.
@@ -97,6 +105,6 @@ python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Da
 
 ## Fahrplan
 
-- **v0.4.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, freie Schleifen im Player
+- **v0.4.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung
 - **v0.5**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Level 4 Fingerpicking, Licks als Einzeltöne im Saiten-Highway (Level 5)
 - **v0.7**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix (2025/26)

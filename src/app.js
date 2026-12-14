@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.1';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -351,18 +351,20 @@
     });
   }
   function timeline(song, capo = 0) {
-    const beats = song.beats || 4, events = [];
+    const beats = song.beats || 4, events = [], secs = [];
     let t = 0;
-    for (const sec of sheetModel(song)) {
+    sheetModel(song).forEach((sec, fi) => {
       let first = true;
+      const s0 = t;
       for (const ln of sec.lines) for (let r = 0; r < ln.rep; r++) for (const tk of ln.toks) {
         const last = events[events.length - 1];
         if (last && last.c === tk.c && !first) { last.dur += tk.b; last.refs.push({ ref: tk.ref, start: t, dur: tk.b }); }
-        else events.push({ c: tk.c, start: t, dur: tk.b, sec: first ? sec.name : null, refs: [{ ref: tk.ref, start: t, dur: tk.b }] });
+        else events.push({ c: tk.c, start: t, dur: tk.b, sec: first ? sec.name : null, fi, refs: [{ ref: tk.ref, start: t, dur: tk.b }] });
         first = false;
         t += tk.b;
       }
-    }
+      if (t > s0) secs.push({ fi, name: sec.name, start: s0, end: t });
+    });
     for (const ev of events) {
       if (ev.c === 'N.C.' || !T.parseChord(ev.c)) { ev.nc = true; continue; }
       ev.midi = T.chordMidi(ev.c, capo);
@@ -370,7 +372,15 @@
       const ch = T.parseChord(ev.c);
       ev.root = 40 + (((ch.bass + capo) % 12 - 4 + 12) % 12);
     }
-    return { events, total: t, beats };
+    return { events, total: t, beats, secs };
+  }
+  // Ausschnitt für die Schleife: Teile a bis b (Form-Reihenfolge), beginnt bei Zählzeit 0
+  function sliceTl(tl, a, b) {
+    const evs = tl.events.filter(e => e.fi >= a && e.fi <= b);
+    if (!evs.length) return tl;
+    const off = evs[0].start, last = evs[evs.length - 1];
+    const events = evs.map((e, i) => Object.assign({}, e, { start: e.start - off, sec: i === 0 && !e.sec ? (tl.secs.find(x => x.fi === e.fi) || {}).name || null : e.sec, refs: e.refs.map(r => Object.assign({}, r, { start: r.start - off })) }));
+    return { events, total: last.start + last.dur - off, beats: tl.beats, secs: tl.secs.filter(x => x.fi >= a && x.fi <= b).map(x => Object.assign({}, x, { start: x.start - off, end: x.end - off })), off };
   }
   // Schwierigkeit aus den Griffen: 1 offene Akkorde, 2 Slash/Sus/kleines F, 3 Barré
   const EASY = new Set(['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'G7', 'C7', 'B7', 'Cadd9', 'Em7', 'Am7']);
@@ -400,7 +410,7 @@
         return `<div class="tl cl">${h}${esc(ln.slice(p))}</div>`;
       }).join('') + '</div>';
     }
-    return sheetModel(song).map(sec => `<section class="shs"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
+    return sheetModel(song).map((sec, fi) => `<section class="shs" data-fi="${fi}"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
       `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${esc(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
   }
   const eventAt = (tl, b) => tl.events.find(e => b >= e.start && b < e.start + e.dur) || null;
@@ -1114,8 +1124,11 @@
       pattern: opts.pattern || song.pattern || 'q',
       capo: opts.capo !== undefined && opts.capo !== null ? opts.capo : (song.capo || 0),
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
-      view: opts.rhythm ? 'band' : (st.settings.view || 'band')
+      view: opts.rhythm ? 'band' : (st.settings.view || 'band'),
+      loop: null       // { a, b, ramp, start, n }: Teile a bis b in Schleife
     };
+    const loopOk = !opts.rhythm && !opts.lock;
+    let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
     let wIdx = 0, wList = [], wChk = null, wT0 = 0, wTimes = [], wPairs = [], wOff = 0, curEv = null, combo = 0, bestCombo = 0;
@@ -1144,6 +1157,7 @@
         <div class="pctrl">
           <button class="icon-btn" data-restart aria-label="Von vorn">${icon('restart')}</button>
           <button class="btn primary big" data-go>${icon('play')}Start</button>
+          ${loopOk ? `<button class="icon-btn lp" data-loop aria-label="In Schleife üben" aria-pressed="false">${icon('loop')}</button>` : ''}
           ${opts.fixedMode ? '<span></span>' : `<div class="seg mode" role="tablist">
             <button data-mode="wait">Warten</button><button data-mode="play">Im Takt</button><button data-mode="listen">Anhören</button></div>`}
         </div>
@@ -1164,13 +1178,18 @@
     const col = n => colors[n] || '#888';
 
     function rebuild() {
-      tl = timeline(song, P.capo);
+      full = timeline(song, P.capo);
+      tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
-      box._dbg = { tl, hits };
+      box._dbg = { tl, hits, P, loopPass };
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
-      $('.pmeta', box).textContent = `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      $('.pmeta', box).textContent = P.loop ? `Schleife: ${loopName()} · ${P.loop.n + 1}. Durchgang · ${Math.round(P.tempo * 100)} %`
+        : `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      $$('.shbody .shs', box).forEach(el => el.classList.toggle('outloop', !!P.loop && !(+el.dataset.fi >= P.loop.a && +el.dataset.fi <= P.loop.b)));
+      const lb = $('[data-loop]', box);
+      if (lb) { lb.classList.toggle('on', !!P.loop); lb.setAttribute('aria-pressed', String(!!P.loop)); }
       const sm = $('.shmeta', box);
       if (sm) sm.textContent = [song.artist, song.year, P.capo ? `Kapo ${P.capo}. Bund` : 'ohne Kapo', song.approx ? 'Taktlängen angenähert' : '', song.tip || ''].filter(Boolean).join(' · ');
       $$('.shbody .ch', box).forEach(el => el.classList.remove('now', 'done', 'ok', 'bad'));
@@ -1448,7 +1467,7 @@
       if (tr) { tr.stop(); tr = null; }
       cancelAnimationFrame(raf);
       state = 'done';
-      if (P.mode === 'listen') { $('[data-go]', box).innerHTML = icon('play') + 'Nochmal'; msg('Jetzt du: Warten oder Im Takt.'); return; }
+      if (P.mode === 'listen') { if (P.loop) return loopPass({ mode: 'listen', stars: 0 }); $('[data-go]', box).innerHTML = icon('play') + 'Nochmal'; msg('Jetzt du: Warten oder Im Takt.'); return; }
       const evs = tl.events.filter(e => e.tgt);
       let cs = 0;
       for (const e of evs) cs += Math.min(1, e.ok / Math.max(1, e.frames * 0.5));
@@ -1468,8 +1487,9 @@
         const k = tl.events.indexOf(worst);
         let prev = null;
         for (let j = k - 1; j >= 0; j--) if (!tl.events[j].nc && tl.events[j].c !== worst.c) { prev = tl.events[j].c; break; }
-        spot = { a: prev, b: worst.c, sec: secOf(worst) };
+        spot = { a: prev, b: worst.c, sec: secOf(worst), fi: worst.fi };
       }
+      if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot });
       showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot });
     }
 
@@ -1540,7 +1560,8 @@
       const avg = wTimes.length ? wTimes.reduce((a, b) => a + b, 0) / wTimes.length : 1;
       const stars = avg <= 1.8 ? 3 : avg <= 3.5 ? 2 : 1;
       const slow = wPairs.slice().sort((x, y) => y[2] - x[2])[0];
-      const spot = slow && slow[2] > 2.5 ? { a: slow[0], b: slow[1], sec: secOf(slow[3]), t: slow[2] } : null;
+      const spot = slow && slow[2] > 2.5 ? { a: slow[0], b: slow[1], sec: secOf(slow[3]), t: slow[2], fi: slow[3].fi } : null;
+      if (P.loop) return loopPass({ stars, avg, mode: 'wait', score: stars / 3, spot });
       showResult({ stars, avg, mode: 'wait', score: stars / 3, spot });
     }
 
@@ -1558,7 +1579,7 @@
         <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Nochmal probieren'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
           : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}`}
-        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(r.spot.a)} → ${esc(r.spot.b)}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><button class="btn" data-drill>${icon('swap')}Üben</button></div>` : ''}
+        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(r.spot.a)} → ${esc(r.spot.b)}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
         ${aw.gain ? `<p class="xpgain">+${aw.gain} XP${aw.levelUp ? ' · Neue Stufe!' : ''}</p>` : ''}
         <div class="btnrow">
           <button class="btn" data-again>${icon('restart')}Nochmal</button>
@@ -1569,10 +1590,106 @@
         if (e.target.closest('[data-totakt]')) { sheet.hidden = true; P.mode = 'play'; reset(); }
         if (e.target.closest('[data-next]')) opts.onDone(r);
         if (e.target.closest('[data-drill]') && r.spot) openDrill(r.spot.a, r.spot.b, P.capo);
+        if (e.target.closest('[data-spotloop]') && r.spot) { sheet.hidden = true; startLoop(r.spot.fi, r.spot.fi, r.mode === 'play', Math.min(P.tempo, 0.75)); }
+      };
+    }
+
+    /* ----- In Schleife üben ----- */
+    const nb = x => String(Math.round(x * 2) / 2).replace('.', ',');
+    function loopName(L = P.loop) {
+      const nm = fi => (full.secs.find(x => x.fi === fi) || {}).name || '';
+      return L.a === L.b ? nm(L.a) : `${nm(L.a)} bis ${nm(L.b)}`;
+    }
+    function pauseNow() {
+      if (state !== 'run') return;
+      if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay();
+    }
+    function loopSheet() {
+      pauseNow();
+      const sh = $('.psheet', box), secs = full.secs;
+      let sel = P.loop ? { a: P.loop.a, b: P.loop.b } : (() => {
+        const ev = P.mode === 'wait' ? wList[wIdx] : eventAt(tl, pauseBeat);
+        const fi = ev ? ev.fi : (secs.find(x => /refrain|chorus/i.test(x.name)) || secs[0]).fi;
+        return { a: fi, b: fi };
+      })();
+      let ramp = P.loop ? P.loop.ramp : P.mode === 'play', start = P.loop ? P.loop.start : Math.min(P.tempo, 0.75), picked = false;
+      const draw = () => {
+        const bars = secs.filter(x => x.fi >= sel.a && x.fi <= sel.b).reduce((a, x) => a + x.end - x.start, 0) / full.beats;
+        sh.innerHTML = `<div class="sheet-card lpsheet"><h3>In Schleife üben</h3>
+          <p class="note">Tipp auf einen Teil. Für mehrere Teile tippst du danach auf den letzten.</p>
+          <div class="lpick" role="group" aria-label="Teile">${secs.map(x => { const on = x.fi >= sel.a && x.fi <= sel.b; return `<button data-fi="${x.fi}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(x.name)}<small>${nb((x.end - x.start) / full.beats)} Takte</small></button>`; }).join('')}</div>
+          <p class="lsum"><b>${esc(loopName(sel))}</b> · ${nb(bars)} Takte</p>
+          <label class="tg"><input type="checkbox" data-lk="ramp" ${ramp ? 'checked' : ''}><span>Tempo steigern <small>Im Takt mit Band. Nach jedem Durchgang mit zwei Sternen 5 % schneller, bis zum Originaltempo.</small></span></label>
+          ${ramp ? `<label class="fl">Starttempo <output>${Math.round(start * 100)} % · ${Math.round(song.bpm * start)} BPM</output><input type="range" min="0.5" max="1" step="0.05" value="${start}" data-lk="start"></label>` : ''}
+          <div class="btnrow">${P.loop ? '<button class="btn" data-lstop>Schleife beenden</button>' : '<button class="btn" data-lcancel>Abbrechen</button>'}<button class="btn primary" data-lgo>${icon('loop')}${P.loop ? 'Neu starten' : 'Starten'}</button></div></div>`;
+      };
+      sh.hidden = false;
+      sh.className = 'psheet';
+      draw();
+      sh.onclick = e => {
+        const f = e.target.closest('[data-fi]');
+        if (f) { const fi = +f.dataset.fi; sel = picked && sel.a === sel.b && fi !== sel.a ? { a: Math.min(sel.a, fi), b: Math.max(sel.a, fi) } : { a: fi, b: fi }; picked = true; draw(); return; }
+        if (e.target.closest('[data-lcancel]')) { sh.hidden = true; return; }
+        if (e.target.closest('[data-lstop]')) { sh.hidden = true; stopLoop(); return; }
+        if (e.target.closest('[data-lgo]')) { sh.hidden = true; startLoop(sel.a, sel.b, ramp, start); }
+      };
+      sh.oninput = e => {
+        const k = e.target.dataset.lk;
+        if (k === 'ramp') { ramp = e.target.checked; draw(); }
+        if (k === 'start') { start = +e.target.value; e.target.previousElementSibling.textContent = `${Math.round(start * 100)} % · ${Math.round(song.bpm * start)} BPM`; }
+      };
+      sh.onchange = sh.oninput;
+    }
+    const autoGo = ms => { clearTimeout(loopT); loopT = setTimeout(() => { if (state === 'idle' && box.isConnected && !o.closed) $('[data-go]', box).click(); }, ms); };
+    function startLoop(a, b, ramp, start) {
+      if (!P.loop) loopBase = P.tempo;
+      P.loop = { a, b, ramp, start, n: 0 };
+      if (ramp) { P.tempo = start; P.mode = 'play'; }
+      reset();
+      autoGo(250);
+    }
+    function stopLoop() {
+      if (!P.loop) return;
+      P.loop = null;
+      P.tempo = loopBase;
+      reset();
+    }
+    // Ein Durchgang ist fertig: kurze Rückmeldung, Tempo anpassen, nach einer Atempause von vorn
+    function loopPass(r) {
+      const L = P.loop;
+      if (!L) return;
+      L.n++;
+      let up = false;
+      if (L.ramp && r.mode === 'play' && r.stars >= 2) {
+        if (P.tempo >= 1 - 1e-6) return loopDone(r);
+        P.tempo = Math.min(1, Math.round((P.tempo + 0.05) * 100) / 100);
+        up = true;
+      }
+      if (r.stars === 3) track('sterne');
+      const res = r.mode === 'listen' ? '' : r.mode === 'play' ? ` · ${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)} · ${Math.round(r.score * 100)} %` : ` · Ø ${fmt1(r.avg)} s pro Wechsel`;
+      reset();
+      msg(`${L.n}. Durchgang geschafft${res}${up ? ` · jetzt ${Math.round(P.tempo * 100)} %` : ''}`, r.stars >= 2 ? 'good' : '');
+      autoGo(1600);
+    }
+    function loopDone(r) {
+      const L = P.loop;
+      addXP(10);
+      state = 'done';
+      const sheet = $('.psheet', box);
+      sheet.hidden = false;
+      sheet.className = 'psheet result';
+      sheet.innerHTML = `<div class="sheet-card">${U.stars(r.stars)}<h3>Tempo-Ziel geschafft</h3>
+        <p>${esc(loopName())} sitzt im Originaltempo, nach ${L.n} ${L.n === 1 ? 'Durchgang' : 'Durchgängen'}.</p>
+        <p class="xpgain">+10 XP</p>
+        <div class="btnrow"><button class="btn" data-lmore>${icon('loop')}Weiter in Schleife</button><button class="btn primary" data-lwhole>Ganzer Song</button></div></div>`;
+      sheet.onclick = e => {
+        if (e.target.closest('[data-lmore]')) { sheet.hidden = true; L.ramp = false; reset(); autoGo(250); }
+        if (e.target.closest('[data-lwhole]')) { sheet.hidden = true; stopLoop(); }
       };
     }
 
     function reset() {
+      clearTimeout(loopT);
       if (tr) { tr.stop(); tr = null; }
       if (stopWaitTimer) { stopWaitTimer(); stopWaitTimer = null; }
       cancelAnimationFrame(raf);
@@ -1613,6 +1730,7 @@
       if (sc) return openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
       const m = e.target.closest('[data-mode]');
       if (m) { P.mode = m.dataset.mode; reset(); return; }
+      if (e.target.closest('[data-loop]')) return loopSheet();
       if (e.target.closest('[data-set]')) return settingsSheet();
       if (e.target.closest('[data-restart]')) return reset();
       if (e.target.closest('[data-go]')) {
@@ -1637,7 +1755,7 @@
     const onVis = () => { if (document.visibilityState === 'hidden') halt(); };
     document.addEventListener('gt-miclost', halt);
     document.addEventListener('visibilitychange', onVis);
-    o.add(() => { document.removeEventListener('gt-miclost', halt); document.removeEventListener('visibilitychange', onVis); });
+    o.add(() => { clearTimeout(loopT); document.removeEventListener('gt-miclost', halt); document.removeEventListener('visibilitychange', onVis); });
     const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });

@@ -16,6 +16,7 @@
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
     pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
     restart: '<path d="M4 5v5h5"/><path d="M5.5 15a7 7 0 1 0 1.6-7.3L4 10"/>',
+    loop: '<path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     flame: '<path d="M12 3c.6 3.2 4.8 5 4.8 10.2A4.8 4.8 0 0 1 12 18a4.8 4.8 0 0 1-4.8-4.8c0-2.6 1.6-4 2.4-5.6.4 1.6 1.1 2.4 2 2.6C11.8 8 11.4 5.6 12 3z"/><path d="M12 21c2.6 0 4.5-1.4 5-3.4"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

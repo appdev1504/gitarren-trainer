@@ -592,7 +592,74 @@ def stufen(p):
     results['stufen'] = out
 
 
-SCEN = {'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def schleife(p):
+    # In Schleife üben: Teil wählen, Durchgänge, Tempo steigern, beenden
+    b = browser(p, os.path.join(ROOT, 'test/e2e/valley.wav'))
+    out = {}
+    for (tag, w, h) in [('ip15_h', 390, 844), ('ip15_q', 844, 390), ('ipad_q', 1180, 820)]:
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: { 'l1-em': {stars:3,plays:1}, 'l1-g': {stars:3,plays:1}, 'l1-d': {stars:2,plays:1} } }))")
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        r = {}
+        pg.evaluate("GTApp.openPlayer(GTApp.findSong('boot-scootin-boogie'), {mode:'listen'})"); pg.wait_for_timeout(500)
+        pg.locator('.player [data-loop]').click(); pg.wait_for_timeout(300)
+        r['secs'] = pg.locator('.lpick button').count()
+        pg.locator('.lpick [data-fi="1"]').click(); pg.wait_for_timeout(100)
+        pg.locator('.lpick [data-fi="2"]').click(); pg.wait_for_timeout(100)
+        r['sum_range'] = pg.locator('.lsum').inner_text()
+        r['ramp_default'] = pg.locator('[data-lk="ramp"]').is_checked()
+        shot(pg, f'l_{tag}_sheet')
+        pg.locator('.lpick [data-fi="0"]').click(); pg.wait_for_timeout(100)
+        r['sum_one'] = pg.locator('.lsum').inner_text()
+        r['sel_on'] = pg.locator('.lpick button.on').count()
+        pg.locator('[data-lgo]').click(); pg.wait_for_timeout(600)
+        r['meta1'] = pg.locator('.pmeta').inner_text()
+        r['btn_on'] = pg.locator('.player [data-loop].on').count()
+        # Intro (4 Takte) einmal anhören lassen, dann muss der 2. Durchgang laufen
+        for k in range(40):
+            pg.wait_for_timeout(500)
+            if '2. Durchgang' in pg.locator('.pmeta').inner_text():
+                break
+        r['meta2'] = pg.locator('.pmeta').inner_text()
+        r['msg2'] = pg.locator('.player .msg').inner_text()
+        pg.wait_for_timeout(2200)
+        r['running_again'] = pg.locator('[data-go]').inner_text()
+        shot(pg, f'l_{tag}_running')
+        # Tempo steigern: Starttempo 90 %, drei gute Durchgänge simulieren
+        pg.locator('.player [data-loop]').click(); pg.wait_for_timeout(300)
+        r['sheet_stop'] = pg.locator('[data-lstop]').count()
+        pg.locator('[data-lk="ramp"]').check(); pg.wait_for_timeout(150)
+        pg.locator('[data-lk="start"]').evaluate("e => { e.value = '0.9'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
+        pg.locator('[data-lgo]').click(); pg.wait_for_timeout(500)
+        r['mode_after_ramp'] = pg.evaluate("[...document.querySelectorAll('.ov')].pop().querySelector('.pbox')._dbg.P.mode")
+        r['meta_ramp'] = pg.locator('.pmeta').inner_text()
+        dbg = "(r => { const b = [...document.querySelectorAll('.ov')].pop().querySelector('.pbox') || document.querySelector('.player').parentElement; return b._dbg.loopPass(r); })"
+        pg.evaluate(dbg + "({mode:'play', stars:2, score:0.8})"); pg.wait_for_timeout(200)
+        r['meta_95'] = pg.locator('.pmeta').inner_text()
+        r['msg_95'] = pg.locator('.player .msg').inner_text()
+        pg.evaluate(dbg + "({mode:'play', stars:1, score:0.5})"); pg.wait_for_timeout(200)
+        r['meta_stay'] = pg.locator('.pmeta').inner_text()
+        pg.evaluate(dbg + "({mode:'play', stars:3, score:0.9})"); pg.wait_for_timeout(200)
+        pg.evaluate(dbg + "({mode:'play', stars:2, score:0.8})"); pg.wait_for_timeout(300)
+        r['done'] = pg.locator('.psheet.result h3').inner_text() if pg.locator('.psheet.result:not([hidden]) h3').count() else ''
+        shot(pg, f'l_{tag}_done')
+        pg.locator('[data-lwhole]').click(); pg.wait_for_timeout(300)
+        r['meta_end'] = pg.locator('.pmeta').inner_text()
+        r['btn_off'] = pg.locator('.player [data-loop].on').count()
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        # Song-Weg-Etappen haben keine Schleife
+        pg.evaluate("GTApp.openSongWeg('down-in-the-valley', 3)"); pg.wait_for_timeout(900)
+        r['stage_loopbtn'] = pg.locator('.lesson [data-loop]').count()
+        out[tag] = {'r': r, 'errors': errs[:8]}
+        ctx.close()
+    b.close()
+    results['schleife'] = out
+
+
+SCEN = {'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
