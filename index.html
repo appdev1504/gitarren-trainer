@@ -475,8 +475,8 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 /* Stufen: Leicht, Mittel, Original */
 .swlv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:rgb(255 255 255/.14)}
 .swlv button{border:0;background:none;color:rgb(255 255 255/.86);font:inherit;border-radius:11px;min-height:52px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
-.swlv button b{font-size:15.5px;display:inline-flex;align-items:center;gap:4px}
-.swlv button small{font-size:12px;opacity:.85;white-space:nowrap}
+.swlv button b{font-size:clamp(13px,3.7vw,15.5px);display:inline-flex;align-items:center;gap:4px}
+.swlv button small{font-size:clamp(10.5px,2.8vw,12px);opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .swlv button.on{background:#fff;color:#16314f}
 .swlv .ic{width:14px;height:14px;fill:#ffd166;stroke:#ffd166}
 .swlv button.on .ic{fill:var(--straw);stroke:var(--straw)}
@@ -827,6 +827,60 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .ssearch{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .ssearch .ic{width:18px;height:18px;color:var(--muted);flex:none}
 .ssearch input{flex:1;min-width:0;min-height:46px;border:0;background:none;font:inherit;color:var(--ink);outline:none}
+/* Mini-Griffe: kleiner Zusatz am Akkordnamen */
+.mini{font-family:var(--fbody);font-size:.42em;font-weight:800;letter-spacing:.02em;vertical-align:.95em;margin-left:.12em;padding:.08em .35em;border-radius:.5em;background:color-mix(in srgb,var(--straw) 24%,transparent);color:inherit;line-height:1}
+.cchips i .mini,.strip .mini,.libc .mini,.shl .mini{font-size:.62em;vertical-align:.45em}
+/* Fingernummern */
+.fingervis{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
+.fingervis span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;font-weight:650;color:var(--muted)}
+.fingervis i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;font-style:normal;font-weight:800;font-size:19px;box-shadow:0 2px 0 rgb(0 0 0/.12)}
+/* Hilfe, wenn ein Griff nicht klappt */
+.help{margin:14px 0 0;padding:14px;border-radius:16px;text-align:left;background:color-mix(in srgb,var(--primary) 9%,var(--card));border:1px solid color-mix(in srgb,var(--primary) 30%,transparent)}
+.help>b{display:block;font-size:16px}
+.help p{color:var(--muted);font-size:14.5px}
+.help .btnrow{justify-content:flex-start;margin-top:8px}
+.chordex .btnrow{justify-content:center}
+/* Hilfen nach einer verpassten Etappe */
+.helplist{display:flex;flex-direction:column;gap:8px;margin:12px auto 4px;max-width:460px}
+.hl{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.hl>.ic{color:var(--primary);flex:none}
+.hl span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hl small{color:var(--muted);font-size:13px}
+.hl:active{background:var(--soft)}
+/* Griff-Check: Saite für Saite */
+.gcheck{max-width:520px;margin:0 auto;text-align:center;padding:6px;border-radius:18px;transition:background .2s}
+.gcheck.flash{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.gcheck .bigdiag{max-width:320px;margin:0 auto}
+.gstr{list-style:none;margin:10px auto 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:420px}
+.gs{display:grid;grid-template-columns:30px minmax(0,1fr) 26px;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;transition:background .2s,border-color .2s}
+.gs b{font-family:var(--fhead);font-size:19px;text-align:center}
+.gs span{font-size:14.5px;color:var(--muted)}
+.gs i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+.gs.mute{opacity:.45}
+.gs.cur{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--card))}
+.gs.cur i{border-color:var(--primary);animation:gpulse 1.1s ease-in-out infinite}
+.gs.ok i{border-color:var(--ok);background:var(--ok)}
+.gs.ok{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.gs.bad i{border-color:var(--bad);background:var(--bad)}
+.gs.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+@keyframes gpulse{50%{transform:scale(1.25)}}
+.gcheck.done h3{margin:12px 0 4px}
+.gbox{margin-top:6px}
+/* Quer: Griffbild und Meldung links, Saitenliste rechts */
+@media (orientation:landscape) and (max-height:540px){
+  .gcheck:not(.done){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"d l" "m l" "t l" "b l";column-gap:14px;row-gap:2px;align-items:start;max-width:none}
+  .gcheck:not(.done)>.bigdiag{grid-area:d;width:100%;max-width:none}
+  .gcheck:not(.done)>.gstr{grid-area:l;margin-top:0;gap:3px}
+  .gcheck:not(.done)>.msg{grid-area:m}
+  .gcheck:not(.done)>.meter{grid-area:t}
+  .gcheck:not(.done)>.btnrow{grid-area:b;margin-top:4px}
+  .gs{padding:3px 10px}.gs b{font-size:16px}.gs span{font-size:13.5px}
+  .gnote{display:none}
+  .chordex .btnrow{margin:6px 0;gap:6px;flex-wrap:nowrap}.chordex .btnrow .btn{min-height:40px;padding:6px 10px;font-size:14px;gap:6px}.chordex .btnrow .ic{width:18px;height:18px}
+  .step.ex:has(.gcheck)>h2{display:none}
+  .step.ex:has(.gcheck)>.lead{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+}
+@media (orientation:landscape){.chordex>.bigdiag:has(.fd){width:100%}}
 
 </style>
 </head>
@@ -863,10 +917,19 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return (n + 12) % 12;
   }
 
+  // Mini-Griffe tragen ein * am Ende ("G*" = Mini-G). Klingen wie der Akkord ohne *.
+  const isMini = sym => /\*$/.test(String(sym || ''));
+  const fullOf = sym => String(sym || '').replace(/\*$/, '');
+  // Übungs-Symbole ohne Akkordnamen: alle Saiten leer = E A D G B E (klingt als Em11)
+  const ALIAS = { Leersaiten: 'Em11' };
+
   // "F#m7/C#" → {root, bass, intervals, pcs, name}
   function parseChord(sym) {
     if (!sym) return null;
-    const s = sym.trim().replace(/[()]/g, '');
+    let s = String(sym).trim().replace(/[()]/g, '');
+    if (ALIAS[s]) { const a = parseChord(ALIAS[s]); return a && Object.assign(a, { sym: s }); }
+    const mini = isMini(s);
+    if (mini) s = s.slice(0, -1);
     const m = CHORD_RE.exec(s);
     if (!m) return null;
     const root = noteIndex(m[1], m[2]);
@@ -888,7 +951,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const bass = m[4] ? noteIndex(m[4], m[5]) : root;
     const pcs = [...new Set(iv.map(i => (root + i) % 12))];
     if (!pcs.includes(bass)) pcs.push(bass);
-    return { root, bass, iv, pcs, minor: iv.includes(3) && !iv.includes(4), sym: s };
+    return { root, bass, iv, pcs, minor: iv.includes(3) && !iv.includes(4), sym: s, mini };
   }
 
   function chordKey(pcs) { return [...new Set(pcs)].sort((a, b) => a - b).join(','); }
@@ -962,8 +1025,20 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     'F/C':   { f: [-1, 3, 3, 2, 1, 1], g: [0, 3, 4, 2, 1, 1], b: [1, 4, 5] },
     'A/C#':  { f: [-1, 4, 2, 2, 2, 0], g: [0, 4, 1, 2, 3, 0] },
     'A/E':   { f: [0, 0, 2, 2, 2, 0], g: [0, 0, 1, 2, 3, 0] },
-    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
+    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] },
+    // Mini-Griffe für den Einstieg: ein oder zwei Finger, meist nur die vier dünnen Saiten.
+    // Jeder ist ein Teil des vollen Griffs, die fehlenden Finger kommen später dazu.
+    'G*':    { f: [-1, -1, 0, 0, 0, 3], g: [0, 0, 0, 0, 0, 3] },
+    'C*':    { f: [-1, -1, 0, 0, 1, 0], g: [0, 0, 0, 0, 1, 0] },
+    'D*':    { f: [-1, -1, 0, 2, 3, 0], g: [0, 0, 0, 1, 3, 0] },
+    'Am*':   { f: [-1, 0, 2, 0, 1, 0], g: [0, 0, 2, 0, 1, 0] },
+    'E*':    { f: [-1, -1, 2, 1, 0, 0], g: [0, 0, 3, 1, 0, 0] },
+    'A*':    { f: [-1, 0, 2, 2, 0, 0], g: [0, 0, 1, 2, 0, 0] },
+    'G7*':   { f: [-1, -1, 0, 0, 0, 1], g: [0, 0, 0, 0, 0, 1] },
+    'Leersaiten': { f: [0, 0, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
   };
+  // Voller Griff → Mini-Griff (Em hat ohnehin nur zwei Finger)
+  const MINI = { G: 'G*', C: 'C*', D: 'D*', Am: 'Am*', E: 'E*', A: 'A*', G7: 'G7*' };
 
   // Barrégriffe für alles, was nicht in der Bibliothek steht (E- und A-Form)
   const E_FORMS = { maj: [0, 2, 2, 1, 0, 0], min: [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], m7: [0, 2, 0, 0, 0, 0], sus4: [0, 2, 2, 2, 0, 0] };
@@ -1143,7 +1218,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return chordKey(ch.pcs.map(p => (p + capo) % 12));
   }
 
-  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
+  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, MINI, isMini, fullOf, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTTheory = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1525,10 +1600,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   /* ---------- Vergleich mit Kandidaten ---------- */
   function match(chroma, target, comps) {
-    const sT = dot(chroma, target.c);
+    const sT = target.c2 ? Math.max(dot(chroma, target.c), dot(chroma, target.c2)) : dot(chroma, target.c);
     let sC = -1, best = null, sO = -1, bestO = null;
     for (const c of comps) {
-      if (c.key === target.key) continue;
+      if (c.key === target.key || (target.skip && target.skip.has(c.key))) continue;
       const s = dot(chroma, c.c);
       if (c.kind === 'chord') { if (s > sC) { sC = s; best = c; } }
       else if (s > sO) { sO = s; bestO = c; }
@@ -1566,7 +1641,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const add = (name, kind, midi, key) => list.push({
       name, kind, midi, key: key || T.chordKey(midi.map(m => ((m % 12) + 12) % 12)), c: D.template(midi)
     });
-    for (const [n, sh] of Object.entries(T.SHAPES)) add(n, 'chord', T.shapeMidi(sh));
+    // Mini-Griffe und Leersaiten sind nur Lagen bekannter Akkorde (Hinweise sollen echte Namen tragen)
+    for (const [n, sh] of Object.entries(T.SHAPES)) if (!T.isMini(n) && n !== 'Leersaiten') add(n, 'chord', T.shapeMidi(sh));
     for (let r = 0; r < 12; r++) {
       for (const q of ['', 'm', '7', 'm7', 'sus4', 'sus2', 'maj7', 'dim']) {
         const sym = T.SHARPS[r] + q;
@@ -1589,6 +1665,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const midi = T.chordMidi(sym, capo);
     if (!midi) return null;
     const t = { sym, capo, midi, key: T.chordPcsKey(sym, capo), c: D.template(midi), partials: D.partialFreqs(midi) };
+    // Mini-Griff: der volle Griff zählt auch. Akkorde mit denselben Tönen wie der Mini-Griff
+    // (z. B. Dsus2 beim Mini-D) sind keine Konkurrenz.
+    if (T.isMini(sym)) {
+      const fm = T.chordMidi(T.fullOf(sym), capo);
+      if (fm) t.c2 = D.template(fm);
+      t.skip = new Set([t.key, T.chordKey(midi.map(m => ((m % 12) + 12) % 12))]);
+    }
     tplCache.set(k, t);
     return t;
   }
@@ -1687,6 +1770,69 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
   }
 
+  /* Griff-Check: eine Saite des Griffs einzeln zupfen. update() → 'idle' | 'listen' | 'ok' | 'bad'.
+     Bei 'bad' sagt why, was los ist: 'open' klingt leer (Finger drückt nicht), 'fret' falscher Bund,
+     'pressed' leere Saite wird von einem Finger gedrückt, 'string' andere Saite gezupft,
+     'dead' kein klarer Ton (gedämpft oder schnarrt), 'other' sonst etwas (verstimmt?).
+     others: klingende Töne der übrigen Saiten (MIDI), um „andere Saite“ zu erkennen. */
+  class StringCheck {
+    constructor(det, string, fret, capo = 0, others = [], grace = 0) {
+      this.det = det;
+      this.s = string; this.f = fret; this.capo = capo;
+      this.open = T.STRING_MIDI[string] + capo;
+      this.midi = this.open + fret;
+      this.others = others;
+      this.armed = det.total + Math.round(grace * det.sr);
+      this.onset = null; this.okRun = 0; this.badRun = 0; this.heard = null; this.why = null; this.done = false; this.told = false; this.pre = null;
+    }
+    rearm(grace = 0.15) { this.armed = this.det.total + Math.round(grace * this.det.sr); this.onset = null; this.okRun = 0; this.badRun = 0; this.why = null; this.told = false; this.done = false; this.heard = null; }
+    verdict(mm) {
+      const d = mm - this.midi;
+      if (this.f > 0 && Math.abs(mm - this.open) < 0.6) return 'open';
+      if (this.f === 0 && d > 0.4 && d < 5.6) return 'pressed';
+      if (Math.abs(d) < 2.6) return 'fret';
+      if (this.others.some(o => Math.abs(o - mm) < 0.6)) return 'string';
+      return 'other';
+    }
+    update() {
+      const det = this.det, sr = det.sr;
+      if (this.done) return 'ok';
+      let on = null;
+      for (const o of det.onsets) if (o.frame > this.armed) on = o;
+      if (on && (!this.onset || on.frame !== this.onset.frame)) {
+        this.onset = on; this.okRun = 0; this.badRun = 0; this.why = null; this.told = false; this.heard = null;
+        // Was klang schon vor dem Zupfen? (Eine gedämpfte Saite bringt keinen neuen Ton, die vorige klingt weiter.)
+        const p0 = det.detectPitch(on.frame, 60, 1200);
+        this.pre = p0 && p0.clarity >= 0.8 ? D.freqToMidi(p0.freq) : null;
+      }
+      if (!this.onset) return 'idle';
+      if (this.told) return 'listen';
+      const age = (det.total - this.onset.frame) / sr;
+      if (age < det.pitchN / sr + 0.05) return 'listen';
+      const p = det.detectPitch(undefined, 60, 1200);
+      const clear = p && p.clarity >= 0.8 && 20 * Math.log10(p.rms + 1e-9) > -60;
+      if (clear) {
+        const mm = D.freqToMidi(p.freq);
+        if (Math.abs(mm - this.midi) < 0.6) {
+          this.heard = mm;
+          if (++this.okRun >= 2) { this.done = true; return 'ok'; }
+          return 'listen';
+        }
+        this.okRun = 0;
+        // derselbe Ton wie vor dem Zupfen: das ist die vorige Saite, die nachklingt
+        if (this.pre !== null && Math.abs(mm - this.pre) < 0.6) {
+          if (age > 0.75) { this.why = 'dead'; this.told = true; return 'bad'; }
+          return 'listen';
+        }
+        this.heard = mm;
+        if (++this.badRun >= 3) { this.why = this.verdict(mm); this.told = true; return 'bad'; }
+        return 'listen';
+      }
+      if (age > 0.75) { this.why = 'dead'; this.told = true; return 'bad'; }
+      return 'listen';
+    }
+  }
+
   // Prüft, ob ein Anschlag wirklich Saiten zum Klingen brachte (gegen Drums/Klicks aus dem Lautsprecher).
   // null = noch zu früh, sonst true/false. minPeaks: 8 für Akkorde, 3 für Einzeltöne.
   function strumIsReal(det, onset, minPeaks = 8) {
@@ -1710,7 +1856,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return { onset: best, pending };
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, strumIsReal, latestReal };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, latestReal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1723,78 +1869,147 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   // Saiten: 6 = tiefe E … 1 = hohe e
   const LEVELS = [
     {
-      id: 'l1', title: 'Level 1 · Wieder reinkommen', sub: 'Stimmen, Em, G, D, C und dein erster Song',
+      id: 'l0', title: 'Level 0 · Erste Schritte', sub: 'Halten, anschlagen, greifen. Mit Mini-Griffen aus ein oder zwei Fingern spielst du nach ein paar Tagen erste Songs',
       lessons: [
         {
-          id: 'l1-saiten', title: 'Stimmen und die sechs Saiten', min: 4,
+          id: 'l0-halten', title: 'Gitarre halten und stimmen', min: 4,
           steps: [
-            { t: 'info', title: 'Erst stimmen', text: 'Nylonsaiten dehnen sich stark. Stimm deshalb vor jedem Üben kurz nach. Halt das iPhone oder iPad etwa 30–50 cm vor das Schallloch.' },
+            { t: 'info', title: 'So sitzt du richtig', text: 'Setz dich aufrecht auf einen Stuhl ohne Armlehnen. Die Gitarre liegt mit ihrer Taille auf deinem **rechten Oberschenkel**, der Hals zeigt leicht nach oben. Der rechte Unterarm liegt locker auf der Zarge, die Hand hängt über dem Schallloch. Die linke Hand greift, die rechte schlägt an. Spielst du links, ist alles gespiegelt (Einstellung unter „Ich“).' },
+            { t: 'info', title: 'Anschlagen mit dem Daumen', text: 'Auf Nylonsaiten klingt der **Daumen** warm und weich, ein Plektrum brauchst du nicht. Streich mit der Daumenkuppe locker von der dicken zur dünnen Saite. Die Bewegung kommt aus dem Handgelenk, als würdest du Wasser von der Hand schütteln.' },
             { t: 'tune' },
-            { t: 'info', title: 'Die Saiten von dick nach dünn', text: '**E – A – D – G – B – e**. Merksatz: **E**in **A**nfänger **D**er **G**itarre **B**raucht **E**ifer. In deutschen Büchern heißt die B-Saite oft H-Saite, auf Akkordblättern steht aber B.', visual: 'strings' },
-            { t: 'notes', title: 'Zupf jede Saite', text: 'Zupf die Saite, die aufleuchtet. Die App hört zu und geht weiter, sobald sie den Ton erkennt.', seq: [[6, 0], [5, 0], [4, 0], [3, 0], [2, 0], [1, 0]] },
-            { t: 'notes', title: 'Und rückwärts', text: 'Jetzt von der dünnen zur dicken Saite.', seq: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] }
+            { t: 'info', title: 'Die Saiten von dick nach dünn', text: '**E – A – D – G – B – e**. Merksatz: **E**in **A**nfänger **D**er **G**itarre **B**raucht **E**ifer. In deutschen Büchern heißt die B-Saite oft H-Saite, auf Akkordblättern steht B. In der App liegt die dünne e-Saite oben, wie in Tabulaturen. Beim Spielen ist es umgekehrt: Die dicke E-Saite ist deinem Gesicht am nächsten.', visual: 'strings' },
+            { t: 'notes', title: 'Zupf jede Saite', text: 'Zupf die Saite, die aufleuchtet. Die App hört zu und geht weiter, sobald sie den Ton erkennt.', seq: [[6, 0], [5, 0], [4, 0], [3, 0], [2, 0], [1, 0]] }
           ]
         },
         {
-          id: 'l1-bass', title: 'Erste Töne greifen: die Basstöne', min: 4,
+          id: 'l0-takt', title: 'Im Takt anschlagen', min: 4,
           steps: [
-            { t: 'info', title: 'Hinter das Bundstäbchen', text: 'Drück mit der Fingerkuppe **direkt hinter** das Metallstäbchen, nicht darauf. So klingt der Ton sauber und du brauchst wenig Kraft. Der Daumen liegt locker hinten am Hals.' },
-            { t: 'notes', title: 'G, C und D im Bass', text: 'Diese Basstöne brauchst du später für den Boom-Chick-Rhythmus: **G** (tiefe E-Saite, 3. Bund), **C** (A-Saite, 3. Bund), **D** (leere D-Saite).', seq: [[6, 3], [5, 3], [4, 0], [6, 3], [5, 3], [4, 0]] },
-            { t: 'notes', title: 'Der Walk-up', text: 'Ein typischer Country-Lauf von G nach C: G – A – B – C. Erst langsam, dann flüssiger.', seq: [[6, 3], [5, 0], [5, 2], [5, 3], [6, 3], [5, 0], [5, 2], [5, 3]] }
+            { t: 'info', title: 'Noch ohne Greifen', text: 'Die linke Hand hat Pause. Du schlägst nur die leeren Saiten an, alle sechs, mit dem Daumen von oben nach unten. Zähl mit dem Klick **1 – 2 – 3 – 4**. Vorher kommt ein Takt zum Einzählen.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'w', title: 'Ein Schlag pro Takt', text: 'Nur auf die **1** anschlagen und dann klingen lassen.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'h', title: 'Zwei Schläge pro Takt', text: 'Auf **1** und **3**.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 66, pattern: 'q', title: 'Auf jede Zählzeit', text: 'Auf **1, 2, 3 und 4**. Bleib locker, der Arm pendelt einfach weiter.' }
           ]
         },
         {
-          id: 'l1-em', title: 'Em – dein erster Akkord', min: 4,
+          id: 'l0-finger', title: 'Finger auf die Saite', min: 4,
           steps: [
-            { t: 'info', title: 'E-Moll', chord: 'Em', text: 'Nur zwei Finger: Mittelfinger und Ringfinger je im 2. Bund auf A- und D-Saite. Dann alle sechs Saiten mit einem lockeren Abschlag von oben nach unten.' },
-            { t: 'chord', chord: 'Em', reps: 3, text: 'Schlag Em an. Wenn es grün wird: Finger kurz lösen, neu greifen, nochmal.' }
+            { t: 'info', title: 'Deine Finger haben Nummern', text: '**1** Zeigefinger, **2** Mittelfinger, **3** Ringfinger, **4** kleiner Finger. Diese Zahlen und Farben stehen in jedem Griffbild auf den Punkten. Der Daumen liegt locker hinten am Hals, ungefähr hinter dem Mittelfinger.', visual: 'fingers' },
+            { t: 'info', title: 'Direkt hinter das Bundstäbchen', text: 'Drück mit der **Fingerkuppe** direkt hinter das Metallstäbchen, nicht darauf und nicht mitten ins Feld. So klingt der Ton sauber und du brauchst wenig Kraft. Halte die Finger gewölbt wie kleine Bögen, dann berühren sie die Nachbarsaiten nicht.' },
+            { t: 'notes', title: 'Ringfinger: hohe e-Saite, 3. Bund', text: 'Erst die leere hohe e-Saite, dann mit dem **Ringfinger** im 3. Bund. Diesen Ton brauchst du gleich für das Mini-G.', seq: [[1, 0], [1, 3], [1, 0], [1, 3]] },
+            { t: 'notes', title: 'Zeigefinger: B-Saite, 1. Bund', text: 'Jetzt die B-Saite: erst leer, dann mit dem **Zeigefinger** im 1. Bund. Das ist der Ton für das Mini-C.', seq: [[2, 0], [2, 1], [2, 0], [2, 1]] },
+            { t: 'notes', title: 'Drei Finger nacheinander', text: 'Auf der hohen e-Saite: Zeigefinger im 1. Bund, Mittelfinger im 2., Ringfinger im 3. Jeder Finger hat seinen Bund. Langsam, es geht nur ums saubere Klingen.', seq: [[1, 1], [1, 2], [1, 3], [1, 2], [1, 1]] },
+            { t: 'info', title: 'Wenn die Fingerkuppen ziepen', text: 'In den ersten zwei Wochen tun die Fingerkuppen oft etwas weh. Das ist normal und vergeht, weil sich Hornhaut bildet. Nylonsaiten sind dabei viel sanfter als Stahlsaiten. Lieber jeden Tag 10 Minuten als einmal pro Woche eine Stunde.' }
           ]
         },
         {
-          id: 'l1-takt', title: 'Im Takt: ein Schlag pro Zählzeit', min: 4,
+          id: 'l0-em', title: 'Dein erster Griff: Em', min: 4,
           steps: [
-            { t: 'info', title: 'Zählen und schlagen', text: 'Zähl mit dem Klick **1 – 2 – 3 – 4** und schlag auf jede Zahl einmal nach unten. Der Arm pendelt aus dem Handgelenk, nicht aus der Schulter. Erst kommt ein Takt nur Klick zum Einzählen.' },
-            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 66, pattern: 'q' },
-            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 80, pattern: 'q' }
+            { t: 'info', title: 'E-Moll mit zwei Fingern', chord: 'Em', text: '**Mittelfinger** auf die A-Saite, **Ringfinger** auf die D-Saite, beide im 2. Bund. Dann alle sechs Saiten mit dem Daumen anschlagen. Em ist der leichteste volle Griff.' },
+            { t: 'chord', chord: 'Em', reps: 3, text: 'Schlag Em an. Wenn es grün wird: Finger kurz lösen, neu greifen, nochmal.' },
+            { t: 'check', chord: 'Em', text: 'Jetzt prüft die App jede Saite einzeln. So findest du sofort, welche noch nicht sauber klingt.' },
+            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 60, pattern: 'h', title: 'Em im Takt', text: 'Zwei Schläge pro Takt, auf **1** und **3**.' }
           ]
         },
         {
-          id: 'l1-g', title: 'G-Dur', min: 4,
+          id: 'l0-g', title: 'Mini-G: ein Finger', min: 4,
           steps: [
-            { t: 'info', title: 'Der wichtigste Country-Akkord', chord: 'G', text: 'Zeigefinger auf die A-Saite im 2. Bund, Mittelfinger auf die tiefe E-Saite im 3. Bund, Ringfinger auf die hohe e-Saite im 3. Bund. Alle sechs Saiten anschlagen.' },
+            { t: 'info', title: 'G mit einem Finger', chord: 'G*', text: 'Nur der **Ringfinger** greift: hohe e-Saite, 3. Bund. Schlag nur die **vier dünnen Saiten** an, also ab der D-Saite. Das ist der obere Teil vom vollen G, die anderen Finger kommen in Level 1 dazu.' },
+            { t: 'chord', chord: 'G*', reps: 3, text: 'Tipp: Setz den Daumen auf die D-Saite und streich von dort nach unten. So bleiben die zwei dicken Saiten still.' },
+            { t: 'change', chords: ['Em', 'G*'], reps: 6, text: 'Wechsel zwischen Em und Mini-G. Lass dir Zeit, die App wartet auf dich.' },
+            { t: 'rhythm', chords: ['Em', 'Em', 'G*', 'G*', 'Em', 'Em', 'G*', 'G*'], bpm: 60, pattern: 'w', title: 'Em und Mini-G im Takt', text: 'Ein Schlag pro Takt. Die anderen drei Zählzeiten hast du Zeit zum Umgreifen.' }
+          ]
+        },
+        {
+          id: 'l0-d', title: 'Mini-D: zwei Finger', min: 4,
+          steps: [
+            { t: 'info', title: 'D mit zwei Fingern', chord: 'D*', text: '**Zeigefinger** auf die G-Saite im 2. Bund, **Ringfinger** auf die B-Saite im 3. Bund. Die hohe e-Saite bleibt frei. Wieder nur die **vier dünnen Saiten** anschlagen.' },
+            { t: 'chord', chord: 'D*', reps: 3 },
+            { t: 'check', chord: 'D*', text: 'Saite für Saite. Klingt die leere hohe e-Saite dumpf, berührt sie dein Ringfinger. Stell ihn steiler.' },
+            { t: 'change', chords: ['G*', 'D*'], reps: 6, text: 'Der Ringfinger bleibt im 3. Bund und wechselt nur von der hohen e-Saite auf die B-Saite daneben. Der Zeigefinger kommt dazu.' }
+          ]
+        },
+        {
+          id: 'l0-song1', title: 'Dein erster Song', min: 5,
+          steps: [
+            { t: 'info', title: 'Down in the Valley', text: 'Ein Walzer im Dreiertakt mit nur zwei Griffen: Mini-G und Mini-D. Erst spielst du im **Warte-Modus**: Die App wartet bei jedem Wechsel auf dich. Danach mit Band, langsam und mit einem Schlag pro Takt.' },
+            { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'wait' },
+            { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'play', tempo: 0.8 }
+          ]
+        },
+        {
+          id: 'l0-c', title: 'Mini-C: ein Finger', min: 4,
+          steps: [
+            { t: 'info', title: 'C mit einem Finger', chord: 'C*', text: 'Nur der **Zeigefinger** greift: B-Saite, 1. Bund. Wieder die **vier dünnen Saiten** anschlagen. Klingt etwas offener als das volle C und passt überall, wo C steht.' },
+            { t: 'chord', chord: 'C*', reps: 3 },
+            { t: 'change', chords: ['G*', 'C*'], reps: 6, text: 'Vom Mini-G zum Mini-C: Ringfinger weg, Zeigefinger auf die B-Saite in den 1. Bund.' },
+            { t: 'change', chords: ['C*', 'D*'], reps: 6, text: 'Vom Mini-C zum Mini-D: Der Zeigefinger wandert von der B-Saite auf die G-Saite in den 2. Bund, der Ringfinger kommt auf die B-Saite in den 3. Bund.' }
+          ]
+        },
+        {
+          id: 'l0-gcd', title: 'Drei Griffe, hundert Songs', min: 5,
+          steps: [
+            { t: 'info', title: 'G, C und D', text: 'Mit G, C und D spielst du hunderte Country-Songs. Als Mini-Griffe gehen sie schon jetzt, die vollen Griffe lernst du in Level 1. Bei den Songs heißt die passende Stufe **Einstieg**.' },
+            { t: 'rhythm', chords: ['G*', 'G*', 'C*', 'C*', 'G*', 'G*', 'D*', 'D*'], bpm: 60, pattern: 'w', title: 'G, C und D im Takt', text: 'Ein Schlag pro Takt. Zum Umgreifen hast du drei Zählzeiten.' },
+            { t: 'song', song: 'will-the-circle~einstieg', mode: 'wait' },
+            { t: 'song', song: 'will-the-circle~einstieg', mode: 'play', tempo: 0.8 }
+          ]
+        }
+      ],
+      milestones: [{ after: 'l0-song1', song: 'tom-dooley' }, { after: 'l0-gcd', song: 'something-in-the-orange' }]
+    },
+    {
+      id: 'l1', title: 'Level 1 · Volle Griffe', sub: 'Aus Mini-G, Mini-C und Mini-D werden volle Griffe. Dazu zwei und vier Schläge pro Takt',
+      lessons: [
+        {
+          id: 'l1-g', title: 'Volles G: Finger für Finger', min: 5,
+          steps: [
+            { t: 'info', title: 'Vom Mini-G zum vollen G', chord: 'G', text: 'Der **Ringfinger** bleibt, wo er beim Mini-G ist: hohe e-Saite, 3. Bund. Dazu kommt der **Mittelfinger** auf die tiefe E-Saite im 3. Bund und der **Zeigefinger** auf die A-Saite im 2. Bund. Jetzt alle sechs Saiten anschlagen.' },
             { t: 'chord', chord: 'G', reps: 3 },
-            { t: 'change', chords: ['Em', 'G'], reps: 8, text: 'Wechsel zwischen Em und G. Tipp: Bei Em liegen Mittel- und Ringfinger schon fast da, wo G sie braucht. Erst langsam, Tempo kommt von allein.' }
+            { t: 'check', chord: 'G', text: 'Saite für Saite. Klingt die A-Saite dumpf, berührt sie der Mittelfinger. Stell ihn steiler.' },
+            { t: 'change', chords: ['Em', 'G'], reps: 6, text: 'Tipp: Erst den Ringfinger auf die hohe e-Saite setzen, dann die beiden anderen. Mit der Zeit setzt du alle drei gleichzeitig.' },
+            { t: 'rhythm', chords: ['G', 'G', 'Em', 'Em', 'G', 'G', 'Em', 'Em'], bpm: 60, pattern: 'w', title: 'G und Em im Takt' }
           ]
         },
         {
-          id: 'l1-d', title: 'D-Dur', min: 4,
+          id: 'l1-c', title: 'Volles C: Finger für Finger', min: 5,
           steps: [
-            { t: 'info', title: 'Das Dreieck', chord: 'D', text: 'Zeigefinger G-Saite 2. Bund, Mittelfinger hohe e-Saite 2. Bund, Ringfinger B-Saite 3. Bund. Nur die vier hohen Saiten anschlagen, also ab der leeren D-Saite.' },
-            { t: 'chord', chord: 'D', reps: 3 },
-            { t: 'change', chords: ['G', 'D'], reps: 8 }
-          ]
-        },
-        {
-          id: 'l1-c', title: 'C-Dur', min: 5,
-          steps: [
-            { t: 'info', title: 'Die Treppe', chord: 'C', text: 'Ringfinger A-Saite 3. Bund, Mittelfinger D-Saite 2. Bund, Zeigefinger B-Saite 1. Bund. Ab der A-Saite anschlagen. Wenn die hohe e-Saite dumpf klingt, Finger steiler stellen.' },
+            { t: 'info', title: 'Vom Mini-C zum vollen C', chord: 'C', text: 'Der **Zeigefinger** bleibt auf der B-Saite im 1. Bund. Dazu kommt der **Mittelfinger** auf die D-Saite im 2. Bund und der **Ringfinger** auf die A-Saite im 3. Bund, wie eine Treppe. Ab der A-Saite anschlagen.' },
             { t: 'chord', chord: 'C', reps: 3 },
-            { t: 'change', chords: ['G', 'C'], reps: 8 }
+            { t: 'check', chord: 'C', text: 'Saite für Saite. Klingt die hohe e-Saite dumpf, liegt der Zeigefinger zu flach.' },
+            { t: 'change', chords: ['G', 'C'], reps: 6 },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'C', 'C'], bpm: 60, pattern: 'w', title: 'G und C im Takt' }
           ]
         },
         {
-          id: 'l1-gcd', title: 'G – C – D: das Country-Fundament', min: 6,
+          id: 'l1-d', title: 'Volles D: Finger für Finger', min: 5,
           steps: [
-            { t: 'info', title: 'I – IV – V', text: 'G, C und D tragen hunderte Country-Songs, von Hank Williams bis Tyler Childers. Wer diese drei sauber wechselt, kann sofort mitspielen.' },
-            { t: 'change', chords: ['C', 'D'], reps: 6 },
-            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'G'], bpm: 66, pattern: 'h', text: 'Zwei Schläge pro Takt, auf 1 und 3. So bleibt Zeit zum Umgreifen.' },
+            { t: 'info', title: 'Vom Mini-D zum vollen D', chord: 'D', text: '**Zeigefinger** (G-Saite, 2. Bund) und **Ringfinger** (B-Saite, 3. Bund) bleiben wie beim Mini-D. Dazu kommt der **Mittelfinger** auf die hohe e-Saite im 2. Bund, es entsteht ein kleines Dreieck. Nur die vier dünnen Saiten anschlagen.' },
+            { t: 'chord', chord: 'D', reps: 3 },
+            { t: 'check', chord: 'D' },
+            { t: 'change', chords: ['G', 'D'], reps: 6 },
+            { t: 'change', chords: ['C', 'D'], reps: 6, text: 'Von C nach D wandern alle Finger. Tipp: Zeigefinger zuerst, dann die beiden anderen.' }
+          ]
+        },
+        {
+          id: 'l1-takt', title: 'Zwei Schläge pro Takt', min: 4,
+          steps: [
+            { t: 'info', title: 'Auf 1 und 3', text: 'Jetzt schlägst du auf **1** und **3**. Die **4** ist zum Umgreifen da: Die Hand darf schon los, bevor der neue Takt beginnt. Ein kurzer Leersaiten-Klang beim Wechsel ist völlig normal, das machen auch Profis.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'D'], bpm: 60, pattern: 'h' },
+            { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 66, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l1-gcd', title: 'G – C – D: das Country-Fundament', min: 5,
+          steps: [
+            { t: 'info', title: 'I – IV – V', text: 'G, C und D tragen hunderte Country-Songs, von Hank Williams bis Tyler Childers. Jetzt auf jede Zählzeit: **1 – 2 – 3 – 4**. Der Arm pendelt durch, auch wenn du mal danebenliegst.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'G'], bpm: 60, pattern: 'q' },
             { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 70, pattern: 'q' }
           ]
         },
         {
-          id: 'l1-song1', title: 'Erster Song: Down in the Valley', min: 4,
+          id: 'l1-song1', title: 'Down in the Valley mit vollen Griffen', min: 4,
           steps: [
-            { t: 'info', title: 'Walzer im Dreiertakt', text: 'Ein Klassiker im 3/4-Takt: **1**-2-3, **1**-2-3. Erst spielst du im Warte-Modus, die App wartet bei jedem Wechsel auf dich. Danach mit Band im Takt.' },
+            { t: 'info', title: 'Derselbe Walzer, jetzt mit vollem G und D', text: 'Kennst du schon aus Level 0. Erst im Warte-Modus, danach mit Band im Takt: **1**-2-3, **1**-2-3.' },
             { t: 'song', song: 'down-in-the-valley', mode: 'wait' },
             { t: 'song', song: 'down-in-the-valley', mode: 'play' }
           ]
@@ -1812,8 +2027,16 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }]
     },
     {
-      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Boom-Chick, A, E, Am, Septakkorde',
+      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Basstöne, Boom-Chick, A, E, Am, Septakkorde',
       lessons: [
+        {
+          id: 'l2-bass', title: 'Einzelne Basstöne', min: 4,
+          steps: [
+            { t: 'info', title: 'Hinter das Bundstäbchen', text: 'Für Boom-Chick brauchst du einzelne Basstöne. Drück mit der Fingerkuppe **direkt hinter** das Metallstäbchen, der Daumen liegt locker hinten am Hals.' },
+            { t: 'notes', title: 'G, C und D im Bass', text: 'Diese Basstöne brauchst du gleich für den Boom-Chick-Rhythmus: **G** (tiefe E-Saite, 3. Bund), **C** (A-Saite, 3. Bund), **D** (leere D-Saite).', seq: [[6, 3], [5, 3], [4, 0], [6, 3], [5, 3], [4, 0]] },
+            { t: 'notes', title: 'Der Walk-up', text: 'Ein typischer Country-Lauf von G nach C: G – A – B – C. Erst langsam, dann flüssiger.', seq: [[6, 3], [5, 0], [5, 2], [5, 3], [6, 3], [5, 0], [5, 2], [5, 3]] }
+          ]
+        },
         {
           id: 'l2-boom', title: 'Boom-Chick: Bass und Schlag', min: 5,
           steps: [
@@ -2574,7 +2797,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- arrange.js ---- */
-/* GuitarPal · Stufen pro Song: Leicht, Mittel, Original (wie die vereinfachten Fassungen bei Yousician)
+/* GuitarPal · Stufen pro Song: Einstieg, Leicht, Mittel, Original (wie die vereinfachten Fassungen bei Yousician)
+   Einstieg: wie Leicht, aber mit Mini-Griffen (ein oder zwei Finger, z. B. G nur mit dem Ringfinger) und 85 % Tempo.
    Leicht:  nur Grundgriffe (Dur, Moll, F → Fmaj7, Bm → Bm7, B → B7), höchstens ein Akkord pro Takt, ein Schlag pro Takt.
             Der Kapo wird so gesetzt, dass die Griffe möglichst leicht sind und der Song trotzdem in der Originaltonart klingt.
    Mittel:  Griffe ohne Barré (Cadd9, Am7, Dsus4, G/B … bleiben), höchstens zwei Akkorde pro Takt, Schläge auf 1 und 3.
@@ -2625,11 +2849,16 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     'G/B', 'D/F#', 'C/G', 'C/B', 'C/E', 'C/D', 'Am/G', 'G/D', 'D/A', 'A/E', 'Em/D']);
   function gripCost(sym) {
     if (!sym || sym === 'N.C.') return 0;
+    if (T.isMini(sym)) return 0.5;
     if (T1.has(sym)) return 1;
     if (T2.has(sym)) return 1.5;
     if (sym === 'F' || sym === 'Dm7' || sym === 'G/F#' || sym === 'A/C#' || sym === 'E7/G#') return sym === 'F' || sym === 'Dm7' ? 3.5 : 2;
     return 6;
   }
+  // Für den Einstieg: Mini-Griffe und Griffe mit höchstens zwei Fingern sind billig, alles andere teurer als in Leicht
+  const TWO = new Set(['Em', 'E7', 'A7', 'Am7']);
+  const miniCost = sym => (!sym || sym === 'N.C.') ? 0 : (T.isMini(sym) || TWO.has(sym)) ? 0.5 : gripCost(sym) + 1;
+  const EASY_TEMPO = 0.85;
 
   /* ---------- Akkorde umbenennen ---------- */
   const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -2664,6 +2893,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return { tonic: minor ? -1 : k, mtonic: minor ? k : -1, majors };
   }
   function simplify(r, q, b, minor, lv, ctx) {
+    // Einstieg: erst wie Leicht vereinfachen, dann den Mini-Griff nehmen, falls es einen gibt
+    if (lv === 'einstieg') { const s = simplify(r, q, b, minor, 'leicht', ctx); return T.MINI[s] || s; }
     if (lv === 'mittel' && q !== null) {
       const exact = nameOf(r, q, b);
       if (gripCost(exact) <= 1.5) return exact;
@@ -2703,7 +2934,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   const fmtBars = x => Math.abs(x - 0.5) < 1e-6 ? 'h' : Math.abs(x - 0.25) < 1e-6 ? 'q' : String(+x.toFixed(4));
   // Akkorde nach Stufe ersetzen, dann pro Fenster (Takt oder halber Takt) nur den längsten Akkord behalten
   function arrange(song, lv, capo) {
-    const beats = song.beats || 4, win = lv === 'leicht' || beats % 2 ? beats : beats / 2;
+    const beats = song.beats || 4, win = lv !== 'mittel' || beats % 2 ? beats : beats / 2;
     const f = mapper(song, lv, capo);
     let merged = false;
     const used = new Set();
@@ -2768,27 +2999,30 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }
 
   const capoPen = c => c === 0 ? 0 : 0.5 + 0.12 * c + (c > 5 ? 1.5 : 0);
-  const LABEL = { leicht: 'Leicht', mittel: 'Mittel', orig: 'Original' };
+  const LABEL = { einstieg: 'Einstieg', leicht: 'Leicht', mittel: 'Mittel', orig: 'Original' };
   const PAT_RANK = { w: 0, h: 1, q: 2, bc: 2 };
   function build(song, lv) {
     let best = null;
+    const cost0 = lv === 'einstieg' ? miniCost : gripCost;
     for (let c = 0; c <= 7; c++) {
       const r = arrange(song, lv, c);
-      let cost = r.chords.reduce((a, s) => a + gripCost(s), 0) + capoPen(c) + 3 * r.rel;
+      let cost = r.chords.reduce((a, s) => a + cost0(s), 0) + capoPen(c) + 3 * r.rel;
       if (c === (song.capo || 0)) cost -= lv === 'mittel' ? 1.2 : 0.4;
       if (!best || cost < best.cost - 1e-9) best = Object.assign(r, { capo: c, cost });
     }
     const p = song.pattern || 'q';
-    const pattern = lv === 'leicht' ? 'w' : (PAT_RANK[p] === undefined ? 2 : PAT_RANK[p]) > 1 ? 'h' : p;
+    const pattern = lv === 'leicht' || lv === 'einstieg' ? 'w' : (PAT_RANK[p] === undefined ? 2 : PAT_RANK[p]) > 1 ? 'h' : p;
     // Was wurde vereinfacht? Originalgriff → neuer Griff (nur Griffe, die im Ergebnis vorkommen)
     const pairs = [];
     for (const c of chordList(song)) {
       const m = best.f(c);
       if (m !== c && best.chords.includes(m) && !pairs.some(x => x[0] === c)) pairs.push([c, m]);
     }
+    const slow = lv === 'einstieg';
     const out = Object.assign({}, song, {
       id: song.id + '~' + lv, baseId: song.id, lv, lvLabel: LABEL[lv], capo: best.capo, pattern, sections: best.sections,
-      simpl: { capoFrom: song.capo || 0, capoTo: best.capo, pairs, merged: best.merged, pattern, patternFrom: p }
+      bpm: slow ? Math.round(song.bpm * EASY_TEMPO) : song.bpm,
+      simpl: { capoFrom: song.capo || 0, capoTo: best.capo, pairs, merged: best.merged, pattern, patternFrom: p, tempo: slow ? EASY_TEMPO : 1 }
     });
     delete out.sheet;
     delete out.tip;
@@ -2813,6 +3047,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return `${song.capo || 0}|${song.pattern || 'q'}|${seq.map(x => x[0] + ':' + x[1]).join(' ')}`;
   }
 
+  const songHasMini = s => chordList(s).some(T.isMini);
   const cache = new WeakMap();
   // Verfügbare Stufen eines Songs, von leicht nach schwer. Gleiche Fassungen werden zusammengelegt.
   function levels(song) {
@@ -2820,12 +3055,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     if (song.lv) return [{ lv: song.lv, song }];
     let L = cache.get(song);
     if (L) return L;
-    let le = { lv: 'leicht', song: build(song, 'leicht') }, mi = { lv: 'mittel', song: build(song, 'mittel') };
+    let ei = { lv: 'einstieg', song: build(song, 'einstieg') }, le = { lv: 'leicht', song: build(song, 'leicht') }, mi = { lv: 'mittel', song: build(song, 'mittel') };
     const or = { lv: 'orig', song }, so = sig(song);
     if (sig(mi.song) === so) mi = null;
     if (mi && sig(le.song) === sig(mi.song)) mi = null;
+    // Einstieg nur, wenn er wirklich Mini-Griffe bringt (sonst wäre er Leicht in langsam)
+    if (!songHasMini(ei.song)) ei = null;
     if (sig(le.song) === so) le = null;
-    L = [le, mi, or].filter(Boolean);
+    L = [ei, le, mi, or].filter(Boolean);
     cache.set(song, L);
     return L;
   }
@@ -2834,7 +3071,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return x ? x.song : null;
   }
 
-  const api = { parseLine, secLines, levels, levelSong, gripCost, LABEL, sig, chordList };
+  const api = { parseLine, secLines, levels, levelSong, gripCost, miniCost, LABEL, sig, chordList, EASY_TEMPO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTArrange = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -3482,6 +3719,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   U.$$ = (s, el = document) => [...el.querySelectorAll(s)];
   // **fett** in Texten
   U.rich = s => U.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  // Akkordname für die Anzeige: Mini-Griffe heißen intern "G*", sichtbar „Mini-G“ (Text) bzw. G mit kleinem „mini“ (HTML)
+  U.cn = s => { s = String(s === undefined || s === null ? '' : s); return /\*$/.test(s) ? 'Mini-' + s.slice(0, -1) : s; };
+  U.cnH = s => { s = String(s === undefined || s === null ? '' : s); return /\*$/.test(s) ? `${U.esc(s.slice(0, -1))}<small class="mini">mini</small>` : U.esc(s); };
+  U.cnList = (arr, sep = ', ') => arr.map(U.cn).join(sep);
 
   const P = {
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -3630,6 +3871,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   // Fingerbeschreibung aus dem Griff
   const FN = ['', 'Zeigefinger', 'Mittelfinger', 'Ringfinger', 'kleiner Finger', 'Daumen'];
   const SN = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'];
+  U.FN = FN;
+  U.SN = SN;
   U.fingerText = function (sym) {
     const sh = T.shapeFor(sym);
     if (!sh) return '';
@@ -3803,7 +4046,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.8.0';
+  const VERSION = '0.9.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -3835,6 +4078,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     if (now) w(); else saveT = setTimeout(w, 400);
   }
   if ((st.settings.ui || 0) < 3) { st.settings.view = 'band'; st.settings.diag = 'neck'; st.settings.ui = 3; }
+  // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
+  for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
+    if (st.lessons[a] && !st.lessons[b]) st.lessons[b] = st.lessons[a];
+    delete st.lessons[a];
+  }
   U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
@@ -3872,6 +4120,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (!(st.lessons[l.id] && st.lessons[l.id].stars > 0)) continue;
       for (const s of l.steps) { if (s.chord) set.add(s.chord); (s.chords || []).forEach(c => set.add(c)); }
     }
+    set.delete('Leersaiten');
     return set;
   }
   // Akkordfolge eines Songs (ohne Wiederholung direkt hintereinander), zwischengespeichert
@@ -3950,12 +4199,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     save();
   }
   // Griffe: aus Lektionen gelernt oder irgendwo sicher gespielt
-  function knownChords() {
+  function knownChords(withMini = true) {
     const set = learnedChords();
     for (const c of Object.keys(st.known)) set.add(c);
+    // Wer den vollen Griff kann, kann auch den Mini-Griff (der ist ein Teil davon)
+    if (withMini) for (const [full, mini] of Object.entries(T.MINI)) if (set.has(full)) set.add(mini);
+    set.delete('Leersaiten');
     return set;
   }
-  function markKnown(c) { if (c && !st.known[c]) { st.known[c] = Date.now(); save(); checkBadges(); } }
+  function markKnown(c) { if (c && c !== 'Leersaiten' && !st.known[c]) { st.known[c] = Date.now(); save(); checkBadges(); } }
   // Wechselzeiten pro Akkordpaar (gleitender Mittelwert)
   const chgKey = (a, b) => [a, b].sort().join('|');
   function recordChange(a, b, secs) {
@@ -4013,7 +4265,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   // Abzeichen
   const BADGES = [
-    { id: 'em', name: 'Erster Griff', text: 'Em gespielt', ic: 'grid', ok: () => lessonDone('l1-em') },
+    { id: 'em', name: 'Erster Griff', text: 'Em gespielt', ic: 'grid', ok: () => lessonDone('l0-em') },
+    { id: 'mini', name: 'Erste Runde', text: 'G, C und D als Mini-Griffe', ic: 'music', ok: () => lessonDone('l0-gcd') },
     { id: 'gcd', name: 'Fundament', text: 'G, C und D sitzen', ic: 'grid', ok: () => lessonDone('l1-gcd') },
     { id: 'song1', name: 'Erster Song', text: 'Einen Song zu Ende gespielt', ic: 'music', ok: () => Object.values(st.songStats).some(x => x.stars > 0) },
     { id: 'master1', name: 'Gemeistert', text: 'Einen Song-Weg geschafft', ic: 'star', ok: () => masteredCount() >= 1 },
@@ -4038,7 +4291,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   // Fähigkeiten (Stufe 1–10)
   function skills() {
-    const kc = knownChords().size;
+    const kc = knownChords(false).size;
     const ts = Object.values(st.chg).filter(c => c.n >= 2).map(c => c.avg).sort((x, y) => x - y);
     const h = ts.length >> 1, med = !ts.length ? null : ts.length % 2 ? ts[h] : (ts[h - 1] + ts[h]) / 2;
     const TH = [3, 2.5, 2.1, 1.8, 1.5, 1.25, 1.05, 0.9, 0.75];
@@ -4109,16 +4362,16 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     if (fresh.length) {
       for (let i = 0; i < fresh.length; i += 4) {
         const part = fresh.slice(i, i + 4);
-        stages.push({ id: i ? 'griffe' + (i / 4 + 1) : 'griffe', ic: 'grid', title: i ? 'Weitere neue Griffe' : 'Neue Griffe', sub: part.join(', '), pass: 1, min: Math.max(1, Math.round(part.length * 1.3)),
-          steps: part.flatMap(c => [{ t: 'info', title: `Neuer Griff: ${c}`, chord: c, text: U.fingerText(c) + '.' }, { t: 'chord', chord: c, reps: 3, capo }]) });
+        stages.push({ id: i ? 'griffe' + (i / 4 + 1) : 'griffe', ic: 'grid', title: i ? 'Weitere neue Griffe' : 'Neue Griffe', sub: U.cnList(part), pass: 1, min: Math.max(1, Math.round(part.length * 1.3)),
+          steps: part.flatMap(c => [{ t: 'info', title: `Neuer Griff: ${U.cn(c)}`, chord: c, text: (T.isMini(c) ? `Der Mini-Griff ist ein Teil des vollen ${T.fullOf(c)}. ` : '') + U.fingerText(c) + '.' }, { t: 'chord', chord: c, reps: 3, capo }]) });
       }
     } else {
       const pick = chords.slice().sort((x, y) => gripCost(y) - gripCost(x)).slice(0, 4);
-      stages.push({ id: 'griffe', ic: 'grid', title: 'Griffe auffrischen', sub: pick.join(', '), pass: 1, min: Math.max(1, Math.round(pick.length * 0.6)), steps: pick.map(c => ({ t: 'chord', chord: c, reps: 2, capo })) });
+      stages.push({ id: 'griffe', ic: 'grid', title: 'Griffe auffrischen', sub: U.cnList(pick), pass: 1, min: Math.max(1, Math.round(pick.length * 0.6)), steps: pick.map(c => ({ t: 'chord', chord: c, reps: 2, capo })) });
     }
     // 2 Wechsel
     const pairs = hardPairs(song, 3);
-    if (pairs.length) stages.push({ id: 'wechsel', ic: 'swap', title: 'Wechsel üben', sub: pairs.map(x => x.join(' ↔ ')).join(' · '), pass: 1, min: pairs.length,
+    if (pairs.length) stages.push({ id: 'wechsel', ic: 'swap', title: 'Wechsel üben', sub: pairs.map(x => U.cnList(x, ' ↔ ')).join(' · '), pass: 1, min: pairs.length,
       steps: pairs.map(x => ({ t: 'change', chords: x, reps: 8, capo, text: `Die Stelle, an der es in diesem Song am ehesten hakt.${capoTxt}` })) });
     // 3 Teil für Teil im Warte-Modus
     const us = uniqueSections(song).slice(0, 5);
@@ -4130,12 +4383,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
     // Langsam: Schläge auf 1 und 3, außer die Stufe hat ohnehin nur einen Schlag pro Takt (Leicht)
     const slow = pat === 'w' ? 'w' : 'h', slowTxt = slow === 'w' || beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3';
-    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: slow, capo, title: 'Langsam im Takt', text: `70 % Tempo, ${slowTxt}. Ab zwei Sternen geht die nächste Etappe auf.${capoTxt}` }] });
+    // Einstieg: Hier reicht ein Stern, damit der Weg für Anfänger nicht an der ersten Takt-Etappe hängt
+    const easy = song.lv === 'einstieg', slowPass = easy ? 1 : 2;
+    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: slowPass, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: slow, capo, title: 'Langsam im Takt', text: `70 % Tempo, ${slowTxt}. ${easy ? 'Schon ein Stern öffnet die nächste Etappe.' : 'Ab zwei Sternen geht die nächste Etappe auf.'}${capoTxt}` }] });
     stages.push({ id: 'schneller', ic: 'metro', title: 'Schneller', sub: `85 % Tempo · ${(DATA.PATTERNS[pat] || DATA.PATTERNS.q).name} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.85) + 0.3)),
       steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit ${song.lv ? 'dem Anschlag dieser Stufe' : 'dem Original-Anschlag'}. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
     stages.push({ id: 'auftritt', ic: 'star', title: 'Auftritt', sub: `ganzer Song · ${song.bpm} BPM`, pass: 2, min: Math.max(1, Math.round(fb / song.bpm + 0.3)),
-      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song im Originaltempo. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
+      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song ${easy ? 'im ruhigen Einstiegs-Tempo' : 'im Originaltempo'}. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
     return { song, capo, stages };
   }
   function pathState(song) {
@@ -4160,11 +4415,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Meilenstein auf deinem Lernpfad' };
     }
     const known = knownChords();
+    if (knownChords(false).size < 2) {
+      const first = (DATA.LEVELS[0].milestones || [])[0], b = first && findSong(first.song);
+      if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Dein erster Song, sobald Mini-G und Mini-D sitzen' };
+    }
     const c = DATA.SONGS.filter(x => x.group !== 'Übungen' && !bestMastered(x))
       .map(x => { const s = curSong(x); return { x: s, miss: songChords(s).filter(ch => !known.has(ch)), d: difficulty(s), fav: FAV.includes(x.group) || x.mix ? 1 : 0 }; })
       .sort((a, b) => a.miss.length - b.miss.length || b.fav - a.fav || a.d - b.d)[0];
     if (!c) return null;
-    return { song: c.x, goal: false, reason: c.miss.length ? `Dir ${c.miss.length === 1 ? 'fehlt nur' : 'fehlen'} ${c.miss.join(', ')}` : 'Alle Griffe kennst du schon' };
+    return { song: c.x, goal: false, reason: c.miss.length ? `Dir ${c.miss.length === 1 ? 'fehlt nur' : 'fehlen'} ${U.cnList(c.miss)}` : 'Alle Griffe kennst du schon' };
   }
 
   /* ================= Übungszeit ================= */
@@ -4233,14 +4492,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     for (const c of songChords(song)) {
       const sh = T.shapeFor(c);
       if (sh && sh.b && sh.b[2] - sh.b[1] >= 3) return 3;
-      if (!EASY.has(c)) lv = 2;
+      if (!EASY.has(c) && !T.isMini(c)) lv = 2;
     }
     return lv;
   }
   const DIFF = ['', 'Grundgriffe', 'Zusatzgriffe', 'Barré'];
 
   function chordStrip(song, capo) {
-    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${esc(c)}</b></button>`).join('')}</div>`;
+    return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${U.cnH(c)}</b></button>`).join('')}</div>`;
   }
   function sheetHTML(song) {
     if (song.sheet && song.sheet.lines) {
@@ -4255,7 +4514,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       }).join('') + '</div>';
     }
     return sheetModel(song).map((sec, fi) => `<section class="shs" data-fi="${fi}"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
-      `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${esc(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
+      `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${U.cnH(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
   }
   const eventAt = (tl, b) => tl.events.find(e => b >= e.start && b < e.start + e.dur) || null;
   function hitsFor(tl, pid) {
@@ -4285,8 +4544,21 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   // Empfehlung: die schwerste Stufe, deren Griffe du schon kannst; ist sie gemeistert, die nächste
   function recLevel(base) {
     const L = lvList(base), known = knownChords();
-    let i = 0;
-    L.forEach((x, k) => { if (songChords(x.song).every(c => known.has(c))) i = k; });
+    // Wer den vollen Griff kann, kann auch den Mini-Griff
+    const has = c => known.has(c) || (T.isMini(c) && known.has(T.fullOf(c)));
+    let i = -1;
+    L.forEach((x, k) => { if (songChords(x.song).every(has)) i = k; });
+    if (i < 0) {
+      // Keine Stufe ganz bekannt: die mit den wenigsten neuen Griffen. Einstieg nur, solange G, C und D noch nicht voll sitzen.
+      const beginner = !['G', 'C', 'D'].every(c => known.has(c));
+      let best = Infinity;
+      L.forEach((x, k) => {
+        if ((x.lv === 'orig' && L.length > 1) || (x.lv === 'einstieg' && !beginner)) return;
+        const miss = songChords(x.song).filter(c => !has(c)).length;
+        if (miss < best) { best = miss; i = k; }
+      });
+      if (i < 0) i = 0;
+    }
     while (i < L.length - 1 && isMastered(L[i].song.id)) i++;
     return L[i].lv;
   }
@@ -4301,17 +4573,22 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const p = song.pattern || 'q';
     if (p === 'bc') return 'Boom-Chick';
     const n = (DATA.PATTERNS[p] || DATA.PATTERNS.q).hits(song.beats || 4).length;
-    return n === 1 ? '1 Schlag/Takt' : `${n} Schläge/Takt`;
+    return n === 1 ? '1 Schlag' : `${n} Schläge`;
   }
   // Was an dieser Stufe anders ist als im Original
   function lvNote(song) {
     const s = song.simpl;
     if (!s) return 'Griffe, Wechsel und Anschlag wie im Original.';
     const out = [];
+    // Einstieg: die Mini-Griffe zuerst nennen
+    const minis = song.lv === 'einstieg' ? songChords(song).filter(T.isMini) : [];
+    if (minis.length) out.push(`Mini-Griffe mit ein oder zwei Fingern: ${U.cnList(minis)}`);
     if (s.capoTo !== s.capoFrom) out.push(s.capoTo ? `Kapo im ${s.capoTo}. Bund: klingt wie das Original, mit leichteren Griffen` : 'Ohne Kapo, mit anderen Griffen in derselben Tonart');
-    const pr = s.pairs.slice(0, 5).map(([a, b]) => `${a} → ${b}`);
-    if (pr.length) out.push((s.capoTo !== s.capoFrom ? 'Griffe: ' : 'Vereinfacht: ') + pr.join(', ') + (s.pairs.length > 5 ? ' …' : ''));
-    if (s.merged) out.push(song.lv === 'leicht' ? 'höchstens ein Akkord pro Takt' : 'höchstens zwei Akkorde pro Takt');
+    const pairs = s.pairs.filter(([a, b]) => !(T.isMini(b) && T.fullOf(b) === a));
+    const pr = pairs.slice(0, 5).map(([a, b]) => `${a} → ${U.cn(b)}`);
+    if (pr.length) out.push((s.capoTo !== s.capoFrom ? 'Griffe: ' : 'Vereinfacht: ') + pr.join(', ') + (pairs.length > 5 ? ' …' : ''));
+    if (s.merged) out.push(song.lv === 'mittel' ? 'höchstens zwei Akkorde pro Takt' : 'höchstens ein Akkord pro Takt');
+    if (s.tempo && s.tempo < 1) out.push(`ruhigeres Tempo (${Math.round(s.tempo * 100)} %)`);
     if (s.pattern !== s.patternFrom) out.push('Anschlag: ' + (s.pattern === 'w' || (s.pattern === 'h' && song.beats === 3) ? 'ein Schlag pro Takt' : s.pattern === 'h' ? 'Schläge auf 1 und 3' : ((DATA.PATTERNS[s.pattern] || {}).name || s.pattern)));
     const t = out.join(' · ');
     return t ? t[0].toUpperCase() + t.slice(1) + '.' : '';
@@ -4517,7 +4794,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const prog = bm ? `<span class="mst">${icon('star')}${bm.lv === 'orig' ? 'Gemeistert' : esc(AR.LABEL[bm.lv])}</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
     return `<button class="row" data-song="${esc(s.id)}">${cover(s)}
       <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
-      <span class="cchips">${lv !== 'orig' ? `<em class="lvt">${esc(AR.LABEL[lv])}</em>` : ''}${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
+      <span class="cchips">${lv !== 'orig' ? `<em class="lvt">${esc(AR.LABEL[lv])}</em>` : ''}${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${U.cnH(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
       <span class="row-end"><span class="diff d${d}" title="Was das Original verlangt">${DIFF[d]}</span>${prog}</span></button>`;
   }
 
@@ -4607,7 +4884,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     } else {
       const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup || (songGroup === 'Country Mix' && x.mix));
       const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
-      body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu drei Stufen: Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
+      body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu vier Stufen: Einstieg mit Mini-Griffen, Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
         by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
       if (songGroup === 'Alle' || songGroup === 'Country Mix') body = forYouHTML(songGroup) + body;
     }
@@ -4829,15 +5106,20 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   // Griff-Bibliothek
   const LIB = ['G', 'C', 'D', 'Em', 'Am', 'E', 'A', 'Dm', 'D7', 'A7', 'E7', 'B7', 'G7', 'C7', 'Cadd9', 'Em7', 'Am7', 'Dsus4', 'Dsus2', 'Asus2', 'Asus4', 'G/B', 'D/F#', 'F', 'Fmaj7', 'Cmaj7', 'Bm', 'F#m'];
+  const MINI_LIB = ['G*', 'C*', 'D*', 'Am*', 'E*', 'A*', 'G7*'];
   function openChordLib() {
+    const grid = list => `<div class="libgrid dg-${U.style}">${list.map(c => `<button class="libc" data-c="${esc(c)}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${U.cnH(c)}</b></button>`).join('')}</div>`;
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Griffe</h2><span></span></header>
-      <div class="ovb"><div class="libgrid dg-${U.style}">${LIB.map(c => `<button class="libc" data-c="${esc(c)}">${U.diagram(c, { lefty: st.settings.lefty, w: 210, sy: 19 })}<b>${esc(c)}</b></button>`).join('')}</div></div>`);
+      <div class="ovb"><h3 class="sec">Mini-Griffe</h3><p class="note">Ein oder zwei Finger, meist nur die vier dünnen Saiten. Damit spielst du Songs auf der Stufe Einstieg, bevor die vollen Griffe sitzen.</p>${grid(MINI_LIB)}
+      <h3 class="sec">Volle Griffe</h3>${grid(LIB)}</div>`);
     o.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) openChordTest(b.dataset.c); });
   }
   function openChordTest(sym, capo = 0) {
-    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${esc(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
-      <div class="ovb center"><div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>${U.legend()}<p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div></div>`, { practice: true });
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Zurück">${icon('back')}</button><h2>${U.cnH(sym)}</h2><button class="icon-btn" data-hear aria-label="Anhören">${icon('ear')}</button></header>
+      <div class="ovb center"><div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>${U.legend()}<p class="ftext">${esc(U.fingerText(sym))}</p><div class="test"></div>
+      <button class="btn" data-gc>${icon('tuner')}Saite für Saite prüfen</button></div>`, { practice: true });
     $('[data-hear]', o.el).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(sym, capo), 0, 'down', 0.6); });
+    $('[data-gc]', o.el).addEventListener('click', () => openStringCheck(sym, capo));
     if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
     micGate(box, () => {
@@ -4856,13 +5138,132 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     });
   }
 
+  /* ================= Griff-Check: Saite für Saite ================= */
+  const FNOM = { 1: 'Der Zeigefinger', 2: 'Der Mittelfinger', 3: 'Der Ringfinger', 4: 'Der kleine Finger', 5: 'Der Daumen' };
+  const FDAT = { 1: 'dem Zeigefinger', 2: 'dem Mittelfinger', 3: 'dem Ringfinger', 4: 'dem kleinen Finger', 5: 'dem Daumen' };
+  // Hinweis bei falschem Griff (Übungen ohne Kapo-Sonderfälle)
+  function wrongHint(chk, target) {
+    const h = chk.hint, sh = T.shapeFor(target), fromD = !!(sh && sh.f[0] < 0 && sh.f[1] < 0);
+    const four = 'Nur die vier dünnen Saiten anschlagen, ab der D-Saite.';
+    if (h && h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten des Griffs sauber anschlagen.';
+    if (h && h.kind === 'open') return `Klingt nach Leersaiten. Greif ${U.cn(target)}.`;
+    if (h && h.kind === 'chord') return `Klingt nach ${h.name}. ${extraOrGrip(h.name, target)}`;
+    return fromD ? `Noch nicht ganz. ${four}` : 'Noch nicht ganz. Drück direkt hinter dem Bundstäbchen.';
+  }
+  // Zu viele Saiten (der gehörte Akkord enthält den gesuchten) oder ein anderer Griff?
+  function extraOrGrip(heard, target) {
+    const sh = T.shapeFor(target), fromD = !!(sh && sh.f[0] < 0 && sh.f[1] < 0);
+    const tp = T.parseChord(target), hp = T.parseChord(heard);
+    if (fromD && tp && hp && tp.pcs.every(x => hp.pcs.includes(x))) return 'Nur die vier dünnen Saiten anschlagen, ab der D-Saite.';
+    const fingers = sh ? sh.f.filter(f => f > 0).length : 9;
+    if (!sh || fingers > 2 || sh.b) return 'Prüf jeden Finger einzeln.';
+    // Ein, zwei Finger: gleich sagen, wohin sie gehören
+    const parts = [];
+    sh.f.forEach((f, i) => { if (f > 0) parts.push(`${U.FN[(sh.g || [])[i]] || 'Finger'} auf die ${U.SN[i]}, ${f}. Bund`); });
+    return `Für ${U.cn(target)}: ${parts.join(', und ')}.`;
+  }
+  // Kurzer Tipp, wenn ein Griff nicht klappen will
+  function chordTip(sym) {
+    const sh = T.shapeFor(sym), tips = [];
+    if (sh) {
+      const first = sh.f.findIndex(f => f >= 0);
+      if (first > 0) tips.push(`Schlag erst ab der ${U.SN[first]} an.`);
+      // leere Saite unterhalb einer gegriffenen: die Finger müssen steil stehen
+      if (sh.f.some((f, i) => f === 0 && sh.f.slice(0, i).some(x => x > 0))) tips.push('Stell die Finger steil wie kleine Bögen, damit die leeren Saiten frei klingen.');
+    }
+    tips.push('Drück mit der Fingerkuppe direkt hinter dem Bundstäbchen.', 'Der Griff-Check zeigt dir, welche Saite noch nicht klingt.');
+    return tips.join(' ');
+  }
+  // Griff halten, jede Saite einzeln zupfen. onDone(Anteil der Saiten, die auf Anhieb sauber klangen)
+  function griffCheck(box, sub, sym, capo, onDone) {
+    const sh = T.shapeFor(sym);
+    if (!sh) { if (onDone) onDone(1); return; }
+    const order = [0, 1, 2, 3, 4, 5].filter(i => sh.f[i] >= 0), g = sh.g || [];
+    const midi = i => T.STRING_MIDI[i] + sh.f[i] + capo;
+    let res = [], k = 0, chk = null, tries = 0, first = 0, id = 0;
+    const what = i => sh.f[i] < 0 ? 'nicht anschlagen' : sh.f[i] === 0 ? 'leer' : `${sh.f[i]}. Bund · ${U.FN[g[i]] || 'Finger'}`;
+    const msg = (t, kind = '') => { const m = $('.msg', box); if (m) { m.textContent = t; m.className = 'msg ' + kind; } };
+    function why(c, i) {
+      const f = sh.f[i];
+      switch (c.why) {
+        case 'open': return `Die ${U.SN[i]} klingt leer. Drück mit ${FDAT[g[i]] || 'dem Finger'} fester, direkt hinter dem Bundstäbchen im ${f}. Bund.`;
+        case 'fret': { const hf = Math.round(c.heard - T.STRING_MIDI[i] - capo); return hf >= 1 ? `Das klang nach dem ${hf}. Bund. ${FNOM[g[i]] || 'Der Finger'} gehört in den ${f}. Bund.` : 'Der Ton ist zu tief. Ist die Gitarre gestimmt?'; }
+        case 'pressed': return `Die ${U.SN[i]} soll leer klingen, aber ein Finger drückt sie herunter. Stell die Finger steiler.`;
+        case 'dead': return f > 0 ? `Die ${U.SN[i]} klingt gedämpft. Drück fester mit der Fingerkuppe und halte den Finger steil.` : `Die leere ${U.SN[i]} klingt gedämpft. Ein Finger liegt darauf: Wölb die Finger stärker.`;
+        case 'string': return `Das war eine andere Saite. Zupf die ${U.SN[i]}.`;
+        default: return `Gehört: ${T.SHARPS[((Math.round(c.heard) % 12) + 12) % 12]}, gesucht: ${T.SHARPS[midi(i) % 12]}. Ist die Gitarre gestimmt?`;
+      }
+    }
+    function paint() {
+      $$('.gs', box).forEach(el => { const i = +el.dataset.s; el.classList.toggle('cur', i === order[k]); el.classList.toggle('ok', res[i] === 'ok'); el.classList.toggle('bad', res[i] === 'bad'); });
+      const i = order[k];
+      if (i !== undefined) msg(`Zupf die ${U.SN[i]}${sh.f[i] > 0 ? ` (${sh.f[i]}. Bund)` : ' (leer)'}`);
+    }
+    function arm(grace) { const i = order[k]; tries = 0; chk = new R.StringCheck(A.det, i, sh.f[i], capo, order.filter(j => j !== i).map(midi), grace); }
+    function next() { if (k >= order.length) return finish(); arm(0.15); paint(); }
+    function tick() {
+      updMeter(box);
+      if (k >= order.length || !chk) return;
+      const r = chk.update(), i = order[k];
+      if (r === 'ok') {
+        if (res[i] !== 'bad') first++;
+        res[i] = 'ok';
+        box.classList.add('flash'); setTimeout(() => box.classList.remove('flash'), 200);
+        k++;
+        next();
+      } else if (r === 'bad') {
+        res[i] = 'bad';
+        tries++;
+        paint();
+        msg(why(chk, i) + (tries >= 3 ? ' Du kannst die Saite auch fürs Erste überspringen.' : ''), 'bad');
+      }
+    }
+    function start() {
+      res = new Array(6).fill(null); k = 0; first = 0;
+      box.innerHTML = `<div class="gcheck">
+        <div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>
+        <ol class="gstr" aria-label="Saiten">${[5, 4, 3, 2, 1, 0].map(i => `<li class="gs${sh.f[i] < 0 ? ' mute' : ''}" data-s="${i}"><b>${'EADGBe'[i]}</b><span>${esc(what(i))}</span><i aria-hidden="true"></i></li>`).join('')}</ol>
+        <p class="msg" aria-live="polite"></p>${meterHTML()}
+        <div class="btnrow"><button class="btn ghost" data-gskip>Saite überspringen</button></div></div>`;
+      $('[data-gskip]', box).addEventListener('click', () => { const i = order[k]; if (i === undefined) return; if (!res[i]) res[i] = 'bad'; k++; next(); });
+      arm(0);
+      paint();
+      clearInterval(id);
+      id = setInterval(tick, 45);
+    }
+    function finish() {
+      clearInterval(id);
+      const n = order.length, bad = order.filter(i => res[i] !== 'ok');
+      box.innerHTML = `<div class="gcheck done">
+        <div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div>
+        <h3>${first === n ? 'Alle Saiten klingen sauber!' : `${first} von ${n} Saiten auf Anhieb sauber`}</h3>
+        <p class="lead">${first === n ? 'Genau so soll der Griff klingen.' : bad.length ? esc(`Noch nicht sauber: ${bad.map(i => U.SN[i]).join(', ')}. ${chordTip(sym)}`) : 'Am Ende hat jede Saite geklungen. Beim nächsten Mal klappt es auf Anhieb.'}</p>
+        <div class="btnrow"><button class="btn" data-gagain>${icon('restart')}Nochmal prüfen</button><button class="btn primary" data-gdone>Weiter</button></div></div>`;
+      if (first === n) jingle(3);
+      $('[data-gagain]', box).addEventListener('click', start);
+      $('[data-gdone]', box).addEventListener('click', () => { if (onDone) onDone(n ? first / n : 1); });
+    }
+    if (sub) sub.add(() => clearInterval(id));
+    start();
+  }
+  function openStringCheck(sym, capo = 0, onClose) {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>${U.cnH(sym)} · Saite für Saite</h2><span></span></header>
+      <div class="ovb"><p class="note gnote">Halte den Griff und zupf jede Saite einzeln, von der dicken zur dünnen. Die App sagt dir, welche noch nicht sauber klingt und woran es liegt.</p><div class="gbox"></div></div>`, { practice: true, onClose });
+    const box = $('.gbox', o.el);
+    micGate(box, () => griffCheck(box, o, sym, capo, () => o.close()));
+  }
+
   // Wechsel-Training (1 Minute)
   function openChangeTrainer() {
-    const pick = st.changes.last || ['G', 'C'];
-    const opts = LIB.slice(0, 16);
+    // Wer die vollen Griffe noch nicht kann, startet mit Em und Mini-G
+    const known = knownChords();
+    const pick = st.changes.last || (known.has('G') && known.has('C') ? ['G', 'C'] : ['Em', 'G*']);
+    const opts = [...LIB.slice(0, 16), ...MINI_LIB];
+    const optHTML = sel => `<optgroup label="Volle Griffe">${LIB.slice(0, 16).map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup><optgroup label="Mini-Griffe">${MINI_LIB.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(U.cn(c))}</option>`).join('')}</optgroup>`;
+    if (!opts.includes(pick[0]) || !opts.includes(pick[1])) pick.splice(0, 2, 'G', 'C');
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Wechsel-Training</h2><span></span></header>
       <div class="ovb"><p class="note">Eine Minute lang zwischen zwei Akkorden wechseln. Jeder erkannte Wechsel zählt. Das ist die schnellste Methode, Griffwechsel flüssig zu bekommen.</p>
-      <div class="pickrow"><select data-a>${opts.map(c => `<option ${c === pick[0] ? 'selected' : ''}>${c}</option>`).join('')}</select>${icon('swap')}<select data-b>${opts.map(c => `<option ${c === pick[1] ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div class="pickrow"><select data-a aria-label="Erster Griff">${optHTML(pick[0])}</select>${icon('swap')}<select data-b aria-label="Zweiter Griff">${optHTML(pick[1])}</select></div>
       <p class="best"></p><div class="ct"></div></div>`, { practice: true });
     const box = $('.ct', o.el);
     const best = () => { const a = $('[data-a]', o.el).value, b = $('[data-b]', o.el).value, k = [a, b].sort().join('-'); $('.best', o.el).textContent = st.changes[k] ? `Dein Rekord: ${st.changes[k]} Wechsel` : 'Noch kein Rekord'; };
@@ -4895,11 +5296,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       <div class="chg-next"><span class="lbl">Danach</span><div class="cname sm"></div></div>
       <div class="chg-stat"><b class="cnt">0</b><span>${reps ? 'von ' + reps + ' Wechseln' : 'Wechsel'}</span>${secs ? '<b class="tm">' + secs + '</b><span>Sekunden</span>' : ''}</div>
       <p class="msg">Schlag den Akkord an</p>${meterHTML()}</div>`;
+    let since = performance.now(), tipped = false;
     const show = () => {
-      $('.chg-now .cname', box).textContent = tgt(i);
+      $('.chg-now .cname', box).innerHTML = U.cnH(tgt(i));
       $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), { lefty: st.settings.lefty });
-      $('.chg-next .cname', box).textContent = tgt(i + 1);
+      $('.chg-next .cname', box).innerHTML = U.cnH(tgt(i + 1));
       chk = new R.ChordCheck(A.det, tgt(i), capo, st.settings.sens, i > 0 ? 0.25 : 0);
+      since = performance.now(); tipped = false;
     };
     show();
     let finished = false;
@@ -4929,7 +5332,12 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         if (reps && n >= reps) return finish();
         show();
         msg.textContent = i === 1 ? 'Gut! Jetzt wechseln.' : times.length ? `${times[times.length - 1].toFixed(1).replace('.', ',')} s` : '';
-      } else if (s === 'wrong' && chk.hint) msg.textContent = `Klingt nach ${chk.hint.name}`;
+      } else if (s === 'wrong') msg.textContent = wrongHint(chk, tgt(i));
+      else if (!tipped && !secs && performance.now() - since > 12000) {
+        // Hängt ein Wechsel lange: ruhig bleiben, kleiner Trick statt Druck
+        tipped = true;
+        msg.textContent = 'Lass dir Zeit. Forme den Griff kurz in der Luft und setz dann alle Finger zusammen auf.';
+      }
     }, 50);
     o.add(() => clearInterval(id));
   }
@@ -5009,7 +5417,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const ytS = opts.yt || null;   // { v, sync, baseId }: Original von YouTube statt Band, ohne Bewertung
     const P = {
       mode: ytS ? 'yt' : opts.mode || (st.songStats[song.id] && st.songStats[song.id].stars ? 'play' : 'wait'),
-      tempo: opts.tempo || (opts.rhythm ? 1 : (st.tempo[song.id] || (song.level === 2 ? 0.9 : 0.85))),
+      // Einstieg ist schon langsamer gesetzt, deshalb dort 100 % als Start
+      tempo: opts.tempo || (opts.rhythm ? 1 : (st.tempo[song.id] || (song.lv === 'einstieg' ? 1 : song.level === 2 ? 0.9 : 0.85))),
       pattern: opts.pattern || song.pattern || 'q',
       capo: opts.capo !== undefined && opts.capo !== null ? opts.capo : (song.capo || 0),
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
@@ -5136,10 +5545,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (ev === curEv) return;
       curEv = ev;
       const n = $('.pnow', box), x = $('.pnext', box), lefty = st.settings.lefty;
-      $('.cname', n).textContent = ev ? (ev.c === 'N.C.' ? 'Pause' : ev.c) : '–';
+      $('.cname', n).innerHTML = ev ? (ev.c === 'N.C.' ? 'Pause' : U.cnH(ev.c)) : '–';
       n.style.setProperty('--cc', ev && !ev.nc ? U.chordColor(ev.c) : 'var(--line)');
       $('.pneck', box).innerHTML = ev && !ev.nc ? U.diagram(ev.c, { lefty }) : '';
-      $('.cname', x).textContent = nx ? (nx.c === 'N.C.' ? 'Pause' : nx.c) : '–';
+      $('.cname', x).innerHTML = nx ? (nx.c === 'N.C.' ? 'Pause' : U.cnH(nx.c)) : '–';
       x.style.setProperty('--cc', nx && !nx.nc ? U.chordColor(nx.c) : 'var(--line)');
       $('.cdiag', x).innerHTML = nx && !nx.nc ? U.diagram(nx.c, { lefty, compact: true }) : '';
     }
@@ -5224,7 +5633,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           }
         }
         g2.globalAlpha = 1;
-        const label = e.c === 'N.C.' ? 'Pause' : e.c;
+        const label = e.c === 'N.C.' ? 'Pause' : U.cn(e.c);
         g2.font = `700 ${cur ? 25 : 21}px ${fhead}`;
         const tw = g2.measureText(label).width + 20, th = nameH - 8;
         let lx = cur ? Math.max(xa + 2, x0 + 8) : xa + 2;
@@ -5338,9 +5747,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         const a = det.analyze();
         const bEnd = tr.beatAt(A.playedAt(det.total));
         const e = eventAt(tl, bEnd);
-        if (e && e.tgt && (bEnd - e.start) * spb > 0.16) {
+        // Nur Frames zählen, in denen etwas klingt: Bei einem Schlag pro Takt verklingt der Akkord, das ist kein Fehlgriff
+        if (e && e.tgt && (bEnd - e.start) * spb > 0.16 && a.db > -60) {
           e.frames++;
-          if (a.db > -60) { const m = R.judge(a.chroma, e.tgt, st.settings.sens); if (m.ok) e.ok++; }
+          const m = R.judge(a.chroma, e.tgt, st.settings.sens);
+          if (m.ok) e.ok++;
         }
       }
       // Anschläge
@@ -5500,21 +5911,22 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     let stopWaitTimer = null;
     function hintText(h, target) {
       if (!h) return '';
-      if (h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten sauber anschlagen.';
-      if (h.kind === 'open') return 'Klingt nach Leersaiten. Greif ' + target + '.';
-      if (h.kind !== 'chord') return `Klingt nach ${h.name}. Prüf ${target}.`;
-      if (!P.capo) return `Klingt nach ${h.name}. Prüf ${target}.`;
+      const tn = U.cn(target);
+      if (h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten des Griffs sauber anschlagen.';
+      if (h.kind === 'open') return 'Klingt nach Leersaiten. Greif ' + tn + '.';
+      if (h.kind !== 'chord') return `Klingt nach ${h.name}. Prüf ${tn}.`;
+      if (!P.capo) return `Klingt nach ${h.name}. ${extraOrGrip(h.name, target)}`;
       const asShape = T.transposeSym(h.name, -P.capo);
-      if (T.chordPcsKey(asShape) === T.chordPcsKey(target, P.capo) || asShape === target) return `Klingt nach ${target}. Prüf ${target}.`;
-      if (h.name === target || T.chordPcsKey(h.name) === T.chordPcsKey(target)) return `Klingt nach ${target} ohne Kapo. Sitzt der Kapo im ${P.capo}. Bund?`;
-      return `Klingt nach ${asShape}. Prüf ${target}.`;
+      if (T.chordPcsKey(asShape) === T.chordPcsKey(target, P.capo) || asShape === T.fullOf(target)) return `Klingt fast nach ${tn}. Prüf jeden Finger.`;
+      if (h.name === T.fullOf(target) || T.chordPcsKey(h.name) === T.chordPcsKey(target)) return `Klingt nach ${tn} ohne Kapo. Sitzt der Kapo im ${P.capo}. Bund?`;
+      return `Klingt nach ${asShape}. ${extraOrGrip(asShape, target)}`;
     }
     function armWait() {
       const ev = wList[wIdx];
       setChord(ev, wList[wIdx + 1]);
       markRef(ev.refs[0].ref);
       wChk = A.det ? new R.ChordCheck(A.det, ev.c, P.capo, st.settings.sens, wIdx > 0 ? 0.25 : 0) : null;
-      if (!fb) msg(`Spiel ${ev.c}`);
+      if (!fb) msg(`Spiel ${U.cn(ev.c)}`);
     }
     function finishWait() {
       state = 'done';
@@ -5528,6 +5940,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
 
     /* ----- Ergebnis ----- */
+    let lastScore = null;
     function showResult(r) {
       let aw = { gain: 0, levelUp: false };
       const prev = opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
@@ -5535,23 +5948,32 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (!opts.rhythm && opts.standalone) aw = award('song', song.id, r.stars);
       if (r.mode === 'play' && !opts.rhythm && r.stars >= 2) track('takt');
       if (r.stars === 3) track('sterne');
+      // Fortschritt sichtbar machen: besser als der Durchgang eben?
+      const better = lastScore !== null && r.score > lastScore + 0.02 ? Math.round((r.score - lastScore) * 100) : 0;
+      lastScore = r.score;
+      // Bei weniger als zwei Sternen in einer Lektion: nochmal etwas langsamer anbieten
+      const slower = Math.max(0.5, Math.round((P.tempo - 0.1) * 20) / 20);
+      const ease = opts.ease && !opts.lock && r.mode === 'play' && r.stars < 2 && slower < P.tempo - 1e-6;
       const sheet = $('.psheet', box);
       sheet.hidden = false;
       sheet.className = 'psheet result';
       sheet.innerHTML = `<div class="sheet-card">
         ${U.stars(r.stars)}
-        <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Nochmal probieren'}</h3>
+        <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Dranbleiben'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
           : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}`}
-        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(r.spot.a)} → ${esc(r.spot.b)}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
-        ${best ? `<p class="newbest">${icon('star')}Neuer Bestwert</p>` : ''}
+        ${r.stars === 0 && opts.onDone ? '<p class="note">Jeder Durchgang zählt. Du kannst auch weitermachen und später zurückkommen.</p>' : ''}
+        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(U.cn(r.spot.a))} → ${esc(U.cn(r.spot.b))}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
+        ${better ? `<p class="newbest">${icon('star')}Besser als eben: +${better} %</p>` : best ? `<p class="newbest">${icon('star')}Neuer Bestwert</p>` : ''}
         ${aw.gain ? `<p class="xpgain">+${aw.gain} XP${aw.levelUp ? ' · Neue Stufe!' : ''}</p>` : ''}
         <div class="btnrow">
+          ${ease ? `<button class="btn" data-slower>${icon('metro')}Langsamer (${Math.round(slower * 100)} %)</button>` : ''}
           <button class="btn" data-again>${icon('restart')}Nochmal</button>
           ${opts.onDone ? '<button class="btn primary" data-next>Weiter</button>' : r.mode === 'wait' ? '<button class="btn primary" data-totakt>Im Takt spielen</button>' : `<button class="btn primary" data-close>Fertig</button>`}
         </div></div>`;
       celebrate(r.stars, r.stars === 3 || best);
       sheet.onclick = e => {
+        if (e.target.closest('[data-slower]')) { sheet.hidden = true; P.tempo = slower; reset(); msg(`Jetzt mit ${Math.round(slower * 100)} % Tempo. Tipp auf Start.`); return; }
         if (e.target.closest('[data-again]')) { sheet.hidden = true; reset(); }
         if (e.target.closest('[data-totakt]')) { sheet.hidden = true; P.mode = 'play'; reset(); }
         if (e.target.closest('[data-next]')) opts.onDone(r);
@@ -5608,9 +6030,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       sh.onchange = sh.oninput;
     }
     const autoGo = ms => { clearTimeout(loopT); loopT = setTimeout(() => { if (state === 'idle' && box.isConnected && !o.closed) $('[data-go]', box).click(); }, ms); };
-    function startLoop(a, b, ramp, start) {
+    // target: Zieltempo der Tempo-Leiter (Standard: Originaltempo, aus einer Etappe heraus deren Tempo)
+    function startLoop(a, b, ramp, start, target) {
       if (!P.loop) loopBase = P.tempo;
-      P.loop = { a, b, ramp: ramp && !ytS, start, n: 0 };
+      P.loop = { a, b, ramp: ramp && !ytS, start, n: 0, target: target || 1 };
       if (P.loop.ramp) { P.tempo = start; P.mode = 'play'; }
       reset();
       if (!ytS) autoGo(250);
@@ -5628,8 +6051,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       L.n++;
       let up = false;
       if (L.ramp && r.mode === 'play' && r.stars >= 2) {
-        if (P.tempo >= 1 - 1e-6) return loopDone(r);
-        P.tempo = Math.min(1, Math.round((P.tempo + 0.05) * 100) / 100);
+        if (P.tempo >= L.target - 1e-6) return loopDone(r);
+        P.tempo = Math.min(L.target, Math.round((P.tempo + 0.05) * 100) / 100);
         up = true;
       }
       if (r.stars === 3) track('sterne');
@@ -5645,10 +6068,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const sheet = $('.psheet', box);
       sheet.hidden = false;
       sheet.className = 'psheet result';
+      const part = L.target < 1 - 1e-6;
       sheet.innerHTML = `<div class="sheet-card">${U.stars(r.stars)}<h3>Tempo-Ziel geschafft</h3>
-        <p>${esc(loopName())} sitzt im Originaltempo, nach ${L.n} ${L.n === 1 ? 'Durchgang' : 'Durchgängen'}.</p>
+        <p>${esc(loopName())} sitzt ${part ? `mit ${Math.round(L.target * 100)} % Tempo` : 'im Originaltempo'}, nach ${L.n} ${L.n === 1 ? 'Durchgang' : 'Durchgängen'}.${part ? ' Jetzt klappt die Etappe.' : ''}</p>
         <p class="xpgain">+10 XP</p>
-        <div class="btnrow"><button class="btn" data-lmore>${icon('loop')}Weiter in Schleife</button><button class="btn primary" data-lwhole>Ganzer Song</button></div></div>`;
+        <div class="btnrow"><button class="btn" data-lmore>${icon('loop')}Weiter in Schleife</button>${part && opts.standalone ? '<button class="btn primary" data-close>Zurück zum Song-Weg</button>' : '<button class="btn primary" data-lwhole>Ganzer Song</button>'}</div></div>`;
       sheet.onclick = e => {
         if (e.target.closest('[data-lmore]')) { sheet.hidden = true; L.ramp = false; reset(); autoGo(250); }
         if (e.target.closest('[data-lwhole]')) { sheet.hidden = true; stopLoop(); }
@@ -5761,6 +6185,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
     rebuild();
+    // Aus einer Etappe heraus: gleich in Schleife mit Tempo-Leiter starten
+    if (opts.loopStart) { const L0 = opts.loopStart; setTimeout(() => { if (box.isConnected && !o.closed) startLoop(L0.a, L0.b, L0.ramp, L0.start, L0.target); }, 50); }
     return { reset };
   }
 
@@ -5798,8 +6224,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const skip = '<button class="link skip" data-skip>Überspringen</button>';
       if (s.t === 'info') {
         body.innerHTML = `<div class="step info"><h2>${esc(s.title)}</h2>
-          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(s.chord)} anhören</button></div>` : ''}
+          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(U.cn(s.chord))} anhören</button></div>` : ''}
           ${s.visual === 'strings' ? `<div class="strvis">${U.neckSVG(6, 0).replace('class="target open"', 'class="target open hide"')}<div class="snames">${['E', 'A', 'D', 'G', 'B', 'e'].map(n => `<b>${n}</b>`).join('')}</div></div>` : ''}
+          ${s.visual === 'fingers' ? `<div class="fingervis" aria-hidden="true">${[[1, 'Zeige'], [2, 'Mittel'], [3, 'Ring'], [4, 'Klein']].map(([k, n]) => `<span><i style="background:${U.FINGER[k]}">${k}</i>${n}</span>`).join('')}</div>` : ''}
           <p class="lead">${U.rich(s.text)}</p>
           <button class="btn primary big wide" data-next>Weiter</button></div>`;
         const h = $('[data-hear]', body);
@@ -5820,7 +6247,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       });
     }
     function stepTitle(s) {
-      return { tune: 'Stimmen', chord: `${s.chord} anschlagen`, change: `Wechsel ${s.chords ? s.chords.join(' ↔ ') : ''}`, rhythm: 'Im Takt', song: (s.songObj || findSong(s.song) || {}).title || 'Song', notes: 'Töne' }[s.t] || '';
+      return { tune: 'Stimmen', chord: `${U.cn(s.chord)} anschlagen`, check: `${U.cn(s.chord)}: Saite für Saite`, change: `Wechsel ${s.chords ? U.cnList(s.chords, ' ↔ ') : ''}`, rhythm: 'Im Takt', song: (s.songObj || findSong(s.song) || {}).title || 'Song', notes: 'Töne' }[s.t] || '';
     }
     function runStep(s, ex, nx) {
       if (s.t === 'tune') return tunerWidget(ex, sub, () => nx(1));
@@ -5852,16 +6279,41 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         sub.add(() => clearInterval(id));
         return;
       }
+      if (s.t === 'check') return griffCheck(ex, sub, s.chord, s.capo || 0, sc => nx(0.6 + 0.4 * sc));
       if (s.t === 'chord') {
-        let n = 0;
+        let n = 0, misses = 0, missAt = -1, helped = false, lastOk = performance.now();
         const capo = s.capo || 0;
         ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}
-          <div class="cname">${esc(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}${capo ? ` · mit Kapo im ${capo}. Bund` : ''}</p>
+          <div class="cname">${U.cnH(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}${capo ? ` · mit Kapo im ${capo}. Bund` : ''}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
-          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(s.chord)} an</p>${meterHTML()}
-          <button class="btn" data-hear>${icon('ear')}Anhören</button></div>`;
+          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p>${meterHTML()}
+          <div class="btnrow"><button class="btn" data-hear>${icon('ear')}Anhören</button><button class="btn" data-gc>${icon('tuner')}Saite für Saite</button></div>
+          <div class="help" hidden></div></div>`;
+        let chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens);
         $('[data-hear]', ex).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(s.chord, capo), 0, 'down', 0.6); });
-        const chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens);
+        $('[data-gc]', ex).addEventListener('click', () => openStringCheck(s.chord, capo, () => chk.rearm(0.3)));
+        // Nach drei Fehlversuchen oder einer halben Minute ohne Treffer: Hilfe anbieten statt weiter zu frusten
+        const showHelp = () => {
+          if (helped) return;
+          helped = true;
+          const h = $('.help', ex);
+          h.hidden = false;
+          h.innerHTML = `<b>Klappt noch nicht? Ganz normal am Anfang.</b><p>${esc(chordTip(s.chord))}</p>
+            <div class="btnrow"><button class="btn primary" data-hgc>${icon('tuner')}Saite für Saite prüfen</button>${st.settings.sens < 1.35 ? '<button class="btn" data-hloose>Erkennung lockerer</button>' : ''}<button class="btn ghost" data-hlater>Später üben</button></div>`;
+          h.addEventListener('click', e => {
+            if (e.target.closest('[data-hgc]')) openStringCheck(s.chord, capo, () => chk.rearm(0.3));
+            const lo = e.target.closest('[data-hloose]');
+            if (lo) {
+              st.settings.sens = Math.min(1.4, Math.round((st.settings.sens + 0.2) * 10) / 10);
+              A.setSens(st.settings.sens);
+              save();
+              chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens, 0.2);
+              lo.remove();
+              U.toast('Erkennung etwas lockerer. Zurückstellen kannst du unter „Ich“.');
+            }
+            if (e.target.closest('[data-hlater]')) { clearInterval(id); nx(0.5); }
+          });
+        };
         let hold = 0;
         const id = setInterval(() => {
           updMeter(ex);
@@ -5870,6 +6322,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           $('.sim i', ex).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
           if (r === 'ok') {
             n++;
+            lastOk = performance.now();
             $$('.ndots i', ex).forEach((d, j) => d.classList.toggle('done', j < n));
             ex.classList.add('flash'); setTimeout(() => ex.classList.remove('flash'), 250);
             if (n >= s.reps) { clearInterval(id); markKnown(s.chord); $('.msg', ex).textContent = 'Sauber!'; setTimeout(() => nx(1), 600); return; }
@@ -5877,8 +6330,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
             hold = performance.now() + 700;
             setTimeout(() => chk.rearm(0), 650);
           } else if (r === 'wrong') {
-            $('.msg', ex).textContent = chk.hint ? `Klingt nach ${chk.hint.name}. Prüf jeden Finger einzeln.` : 'Noch nicht ganz. Drück direkt hinter dem Bundstäbchen.';
+            if (chk.onset && chk.onset.frame !== missAt) { missAt = chk.onset.frame; misses++; }
+            $('.msg', ex).textContent = wrongHint(chk, s.chord);
           }
+          if (!helped && (misses >= 3 || performance.now() - lastOk > 30000)) showHelp();
         }, 50);
         sub.add(() => clearInterval(id));
         return;
@@ -5889,7 +6344,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         const pb = document.createElement('div');
         ex.innerHTML = '';
         ex.appendChild(pb);
-        player(pb, sub, song, { mode: 'play', fixedMode: true, rhythm: true, onDone: r => nx(r.score) });
+        player(pb, sub, song, { mode: 'play', fixedMode: true, rhythm: true, ease: true, onDone: r => nx(r.score) });
         showPlayer(pb);
         return;
       }
@@ -5899,8 +6354,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         ex.innerHTML = '';
         ex.appendChild(pb);
         player(pb, sub, song, {
-          mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
-          onDone: r => { if (!s.songObj || s.award) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
+          mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, ease: !s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
+          onDone: r => { cfg.last = r; if (!s.songObj || s.award) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
         });
         showPlayer(pb);
       }
@@ -5938,7 +6393,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
     function finishStage(avg) {
       const song = cfg.song, sg = cfg.stage;
-      const stars = Math.max(sg.pass === 1 ? 1 : 0, starsFor(avg));
+      // Übungs-Etappen (Griffe, Wechsel, Teile) zählen schon durch Mitmachen; im Takt zählt die Wertung
+      const scored = (sg.steps || []).some(x => x.t === 'song' && x.mode === 'play');
+      const stars = Math.max(sg.pass === 1 && !scored ? 1 : 0, starsFor(avg));
       const wasMastered = isMastered(song.id);
       const aw = award('stage', song.id + ':' + sg.id, stars);
       const passed = stars >= sg.pass;
@@ -5947,43 +6404,77 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const master = sg.id === 'auftritt' && passed && !wasMastered;
       if (master) { addXP(50); checkBadges(); }
       const p = pathState(song), nx = p.stages[cfg.index + 1];
-      const head = master ? 'Song gemeistert!' : passed ? 'Etappe geschafft' : 'Noch nicht ganz';
+      const close = stars > 0 && stars === sg.pass - 1;
+      const head = master ? 'Song gemeistert!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
         : passed ? `+${aw.gain} XP. ${nx ? `Als Nächstes: ${nx.title}.` : ''}`
-        : `+${aw.gain} XP. Ab zwei Sternen geht die nächste Etappe auf. Tipp: Übe vorher die Wechsel, die gehakt haben, und spiel dann nochmal.`;
+        : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Im Song-Weg findest du Hilfen dafür.' : ' Das hilft:'}`;
+      // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
+      const help = [], last = cfg.last, st0 = sg.steps[0] || {}, playStage = st0.t === 'song' && st0.mode === 'play';
+      const stTempo = st0.tempo || 1, loopFrom = Math.max(0.5, Math.round((stTempo - 0.15) * 20) / 20);
+      const base = baseOf(song), L = lvList(base), li = L.findIndex(x => x.lv === (song.lv || 'orig')), lower = li > 0 ? L[li - 1] : null;
+      const tries = (st.stages[song.id + ':' + sg.id] || {}).plays || 0;
+      if (!passed && !cfg.workout) {
+        if (last && last.spot && last.spot.a) help.push(`<button class="hl" data-hdrill>${icon('swap')}<span><b>Wechsel ${esc(U.cn(last.spot.a))} → ${esc(U.cn(last.spot.b))} üben</b><small>Hier hat es am meisten gehakt${last.spot.sec ? ` (${esc(last.spot.sec)})` : ''}</small></span></button>`);
+        if (playStage) help.push(`<button class="hl" data-hloop>${icon('loop')}<span><b>${last && last.spot && last.spot.sec ? esc(last.spot.sec) : 'Den Song'} in Schleife üben</b><small>Beginnt mit ${Math.round(loopFrom * 100)} % Tempo und wird nach jedem guten Durchgang schneller, bis ${Math.round(stTempo * 100)} %</small></span></button>`);
+        if (lower && tries >= 2) help.push(`<button class="hl" data-hlv="${lower.lv}">${icon('path')}<span><b>Stufe ${esc(AR.LABEL[lower.lv])} probieren</b><small>${lower.lv === 'einstieg' ? 'Mit Mini-Griffen aus ein oder zwei Fingern' : 'Weniger Griffe und ein Schlag pro Takt'}</small></span></button>`);
+      }
       body.innerHTML = `<div class="step done${master ? ' master' : ''}"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
         <p class="lead">${esc(txt)}</p>
+        ${help.length ? `<div class="helplist">${help.join('')}</div>` : ''}
         <div class="pathmini">${p.stages.map(x => `<i class="${x.passed ? 'done' : ''}${x === sg ? ' now' : ''}"></i>`).join('')}</div>
         <div class="btnrow">${cfg.workout ? `<button class="btn primary big" data-close>Weiter im Training</button>` : `${passed && nx ? `<button class="btn primary big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button>`}</div></div>`;
       celebrate(stars, master || (passed && stars === 3));
       const nb = $('[data-nextstage]', body);
-      if (nb) nb.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index + 1, cfg.onClose), 250); });
+      if (nb) nb.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index + 1, cfg.onClose, false, cfg.setLv), 250); });
       const ab = $('[data-again]', body);
-      if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose), 250); });
+      if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose, false, cfg.setLv), 250); });
+      body.addEventListener('click', e => {
+        if (e.target.closest('[data-hdrill]')) { o.close(); setTimeout(() => openDrill(last.spot.a, last.spot.b, st0.capo || 0), 250); }
+        if (e.target.closest('[data-hloop]')) {
+          const so = st0.songObj || song, n = (so.form || so.sections.map((_, k) => k)).length;
+          const a = last && last.spot && last.spot.fi !== undefined ? last.spot.fi : 0, b = last && last.spot && last.spot.fi !== undefined ? last.spot.fi : n - 1;
+          o.close();
+          setTimeout(() => openPlayer(so, { capo: st0.capo || 0, pattern: st0.pattern, mode: 'play', tempo: loopFrom, loopStart: { a, b, ramp: true, start: loopFrom, target: stTempo } }), 250);
+        }
+        const lv = e.target.closest('[data-hlv]');
+        if (lv) {
+          st.paths[base.id] = Object.assign({}, st.paths[base.id], { lv: lv.dataset.hlv });
+          st.goal = lvSong(base, lv.dataset.hlv).id;
+          save();
+          if (cfg.setLv) cfg.setLv(lv.dataset.hlv);
+          o.close();
+        }
+      });
     }
     step();
   }
-  function runStage(song, idx, onClose, workout) {
+  function runStage(song, idx, onClose, workout, setLv) {
     const p = pathState(song), sg = p.stages[idx];
     if (!sg) return;
     st.goal = song.id;
     save();
-    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose, workout });
+    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose, workout, setLv });
   }
   // Aufwärmen: die zuletzt langsamsten Wechsel, sonst die zuletzt gelernten Griffe
   function openWarmup(onClose, workout) {
     const weak = weakChanges(2), steps = [];
     if (weak.length) {
-      for (const w of weak) steps.push({ t: 'change', chords: w.pair, reps: 6, title: `Wechsel ${w.pair.join(' ↔ ')}`, text: `Zuletzt im Schnitt ${fmt1(w.avg)} s. Ziel: unter 1,5 s.` });
+      for (const w of weak) steps.push({ t: 'change', chords: w.pair, reps: 6, title: `Wechsel ${U.cnList(w.pair, ' ↔ ')}`, text: `Zuletzt im Schnitt ${fmt1(w.avg)} s. Ziel: unter 1,5 s.` });
     } else {
-      const k = [...knownChords()].filter(c => T.shapeFor(c)).slice(-2);
-      const pair = k.length === 2 ? k : ['G', 'C'];
-      steps.push({ t: 'chord', chord: pair[0], reps: 2 }, { t: 'chord', chord: pair[1], reps: 2 }, { t: 'change', chords: pair, reps: 6 });
+      const k = [...knownChords(false)].filter(c => T.shapeFor(c)).slice(-2);
+      if (k.length === 2) steps.push({ t: 'chord', chord: k[0], reps: 2 }, { t: 'chord', chord: k[1], reps: 2 }, { t: 'change', chords: k, reps: 6 });
+      else {
+        // Ganz am Anfang: Finger und Anschlag lockern statt Griffen, die noch keiner gelernt hat
+        steps.push({ t: 'notes', title: 'Finger aufwärmen', text: 'Hohe e-Saite: Zeigefinger im 1. Bund, Mittelfinger im 2., Ringfinger im 3. und zurück.', seq: [[1, 1], [1, 2], [1, 3], [1, 2], [1, 1]] },
+          { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'h', title: 'Locker anschlagen', text: 'Leere Saiten auf **1** und **3**.' });
+      }
     }
     runLesson({ id: 'warmup', title: 'Aufwärmen', steps }, { kind: 'warmup', onClose, workout });
   }
   function openDrill(a, b, capo) {
-    runLesson({ id: 'drill', title: `Wechsel ${a} ↔ ${b}`, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: `Wechsel ${a} ↔ ${b}`, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill' });
+    const t = `Wechsel ${U.cn(a)} ↔ ${U.cn(b)}`;
+    runLesson({ id: 'drill', title: t, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: t, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill' });
   }
 
   /* ================= Song-Seite mit Song-Weg ================= */
@@ -5994,6 +6485,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     let lv = first.lv || curLevel(base), song = lvSong(base, lv);
     const o = overlay('full sw', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Song-Weg</h2><span></span></header><div class="ovb swb"></div>`);
     const body = $('.swb', o.el);
+    const setLv = l => { lv = l; };
     function draw() {
       if (o.closed) return;
       song = lvSong(base, lv);
@@ -6003,14 +6495,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const counts = L.map(x => songChords(x.song).length), same = counts.every(n => n === counts[0]);
       const lvSel = L.length > 1 ? `<div class="swlv" role="tablist" aria-label="Stufe">${L.map((x, i) => {
         const n = counts[i], m = isMastered(x.song.id), pp = pathState(x.song);
-        const info = m ? 'gemeistert' : pp.done ? `${pp.done}/${pp.total} Etappen` : same ? strumsTxt(x.song) : `${n} ${n === 1 ? 'Griff' : 'Griffe'}`;
+        const info = m ? 'gemeistert' : pp.done ? `${pp.done}/${pp.total} Etappen` : x.lv === 'einstieg' ? 'Mini-Griffe' : same ? strumsTxt(x.song) : `${n} ${n === 1 ? 'Griff' : 'Griffe'}`;
         return `<button data-lv="${x.lv}" role="tab" aria-selected="${x.lv === lv}" class="${x.lv === lv ? 'on' : ''}"><b>${esc(AR.LABEL[x.lv])}${m ? icon('star') : ''}</b><small>${esc(info)}</small></button>`;
       }).join('')}</div><p class="swnote">${esc(lvNote(song))}</p>` : '';
       body.innerHTML = `
         <div class="swhero${p.mastered ? ' master' : ''}">
           <span class="kicker">${esc(song.artist || 'Eigener Song')}</span>
           <h1>${esc(song.title)}</h1>
-          <p class="swmeta">${[song.key ? 'Tonart ' + song.key : '', song.bpm + ' BPM', (song.beats || 4) + '/4', DIFF[d]].filter(Boolean).map(esc).join(' · ')}</p>
+          <p class="swmeta">${[song.key ? 'Tonart ' + song.key : '', song.bpm + ' BPM', (song.beats || 4) + '/4', song.lv === 'einstieg' ? 'Mini-Griffe' : DIFF[d]].filter(Boolean).map(esc).join(' · ')}</p>
           ${lvSel}
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></div><b>${p.mastered ? `${icon('star')}Gemeistert` : `${p.done} von ${p.total} Etappen`}</b></div>
           ${capoSel}
@@ -6040,13 +6532,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const cv = e.target.closest('[data-cv]');
       if (cv) { st.paths[song.id] = Object.assign({}, st.paths[song.id], { capo: +cv.dataset.cv }); save(); draw(); return; }
       const sg = e.target.closest('[data-stage]');
-      if (sg) return runStage(song, +sg.dataset.stage, draw);
+      if (sg) return runStage(song, +sg.dataset.stage, draw, false, setLv);
       if (e.target.closest('[data-free]')) return openPlayer(song, { capo: pathCapo(song), onClose: draw });
       const sc = e.target.closest('[data-chord]');
       if (sc) openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
     });
     draw();
-    if (startStage !== undefined && startStage >= 0) setTimeout(() => runStage(song, startStage, draw), 260);
+    if (startStage !== undefined && startStage >= 0) setTimeout(() => runStage(song, startStage, draw, false, setLv), 260);
     return { draw };
   }
 
@@ -6054,11 +6546,12 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   // Drei Blöcke: Aufwärmen, die nächste Lektion, die nächste Etappe im Song-Weg
   function workoutPlan() {
     const out = [], weak = weakChanges(1)[0];
-    out.push({ id: 'warm', ic: 'flame', title: 'Aufwärmen', sub: weak ? `Wechsel ${weak.pair.join(' ↔ ')}` : 'Griffe und Wechsel lockern', min: 2, run: cb => openWarmup(cb, true) });
+    out.push({ id: 'warm', ic: 'flame', title: 'Aufwärmen', sub: weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) });
     const nl = nextLesson();
     if (nl) out.push({ id: 'learn', ic: 'path', title: nl.title, sub: `Lektion · ${nl.level.title}`, min: nl.min, run: cb => openLesson(nl.id, cb, true) });
     const ns = nextSong(), np = ns ? pathState(ns.song) : null;
-    if (ns && np && np.cur >= 0) out.push({ id: 'song', ic: 'music', title: ns.song.title + (ns.song.lvLabel ? ' · ' + ns.song.lvLabel : ''), sub: `Song-Weg · ${np.stages[np.cur].title}`, min: np.stages[np.cur].min || 3, run: cb => runStage(ns.song, np.cur, cb, true) });
+    // Ganz am Anfang noch kein Song-Block: erst die ersten Griffe im Kurs
+    if (ns && np && np.cur >= 0 && knownChords(false).size >= 2) out.push({ id: 'song', ic: 'music', title: ns.song.title + (ns.song.lvLabel ? ' · ' + ns.song.lvLabel : ''), sub: `Song-Weg · ${np.stages[np.cur].title}`, min: np.stages[np.cur].min || 3, run: cb => runStage(ns.song, np.cur, cb, true) });
     return out;
   }
   function workoutState() {
@@ -6224,15 +6717,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const o = overlay('full onb', `<div class="ovb center onbx">
       <h1>GuitarPal</h1>
       <p class="lead">Dein Country-Kurs mit Mikrofon-Feedback. So geht's:</p>
-      <ol class="steps"><li><b>Mikro erlauben.</b> Die App hört zu und sagt dir, ob Griff und Timing sitzen.</li><li><b>Stimmen.</b> Nylonsaiten verstimmen sich schnell.</li><li><b>Lektion 1.</b> 4 Minuten, dann bist du drin.</li></ol>
+      <ol class="steps"><li><b>Mikro erlauben.</b> Die App hört zu und sagt dir, ob Griff und Timing sitzen.</li><li><b>Stimmen.</b> Nylonsaiten verstimmen sich schnell.</li><li><b>Erste Schritte.</b> Halten, stimmen, anschlagen. Kurze Lektionen, ganz ohne Vorwissen.</li></ol>
       <div class="onbmic"></div>
       <button class="link" data-close>Später</button></div>`, { practice: true, onClose: () => { st.onboarded = true; save(true); } });
     const box = $('.onbmic', o.el);
     micGate(box, () => {
-      box.innerHTML = `<p class="note">Zupf eine Saite. Der Balken sollte deutlich ausschlagen.</p>${meterHTML()}<button class="btn primary big wide" data-start>${icon('play')}Lektion 1 starten</button>`;
+      box.innerHTML = `<p class="note">Zupf eine Saite. Der Balken sollte deutlich ausschlagen.</p>${meterHTML()}<button class="btn primary big wide" data-start>${icon('play')}Erste Lektion starten</button>`;
       const id = setInterval(() => updMeter(box), 50);
       o.add(() => clearInterval(id));
-      $('[data-start]', box).addEventListener('click', () => { o.close(); setTimeout(() => openLesson('l1-saiten'), 250); });
+      $('[data-start]', box).addEventListener('click', () => { o.close(); setTimeout(() => openLesson('l0-halten'), 250); });
     });
   }
 

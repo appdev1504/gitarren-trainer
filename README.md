@@ -6,6 +6,21 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.9: Sanfter Einstieg für absolute Anfänger
+
+- **Level 0 „Erste Schritte“** steht jetzt vor Level 1: neun kurze Lektionen mit je 4 bis 5 Minuten. Gitarre halten und mit dem Daumen anschlagen, stimmen, die sechs Saiten, im Takt anschlagen mit leeren Saiten, Fingernummern und Bundstäbchen, dann Em, Mini-G, Mini-D und Mini-C. Dazwischen kommen zwei erste Songs (Down in the Valley, Will the Circle Be Unbroken). Danach gehen Tom Dooley und Something in the Orange als Song-Wege auf. Einen Einstufungstest gibt es nicht, der Kurs beginnt bei null.
+- **Mini-Griffe:** G, C, D, Am, E, A und G7 als Teil des vollen Griffs, mit einem oder zwei Fingern und meist nur auf den vier dünnen Saiten. In Griffbild und Laufband heißen sie Mini-G usw. In der Griff-Bibliothek haben sie einen eigenen Abschnitt, im Wechsel-Training sind sie wählbar. Spielst du beim Mini-Griff den vollen Griff, zählt das auch.
+- **Neue Stufe „Einstieg“** vor Leicht, für alle Songs: Mini-Griffe, ein Schlag pro Takt, 85 % Tempo. Der Kapo sitzt dort, wo möglichst viele Mini-Griffe passen. Nach Level 0 gehen damit 22 der 51 Songs, darunter Feathered Indians, Lady May, Wagon Wheel, Something in the Orange und A Bar Song. Die App schlägt Einstieg vor, solange G, C und D noch nicht als volle Griffe sitzen.
+- **Level 1 „Volle Griffe“** baut darauf auf: Aus Mini-G, Mini-C und Mini-D werden Finger für Finger die vollen Griffe, dann folgen zwei und vier Schläge pro Takt und die beiden Songs mit vollen Griffen. Die Basstöne stehen jetzt am Anfang von Level 2, direkt vor Boom-Chick. Bisheriger Fortschritt wird übernommen.
+- **Griff-Check Saite für Saite:** Du hältst den Griff und zupfst jede Saite einzeln. Die App sagt, welche Saite nicht sauber klingt und warum: Sie klingt leer (der Finger drückt nicht), gedämpft (ein Finger berührt sie), im falschen Bund, eine leere Saite wird gedrückt, oder du hast eine andere Saite erwischt. Den Check gibt es in den Lektionen, bei jedem Griff in der Bibliothek und als Knopf in jeder Griff-Übung.
+- **Hilfe statt Frust:**
+  - Klappt ein Griff nach drei Versuchen oder einer halben Minute nicht, erscheinen ein Tipp zum Griff, der Griff-Check, „Erkennung lockerer“ und „Später üben“.
+  - Hinweise sagen genauer, was los ist, zum Beispiel „Nur die vier dünnen Saiten anschlagen“ oder „Für Mini-C: Zeigefinger auf die B-Saite, 1. Bund“. Hängt ein Wechsel lange, kommt ein ruhiger Tipp.
+  - Nach einem schwachen Durchgang im Takt bietet die Lektion „Langsamer (90 %)“ an. Ist der nächste Durchgang besser, steht das im Ergebnis, etwa „Besser als eben: +22 %“.
+  - Reicht es für eine Etappe im Song-Weg nicht, schlägt die App vor, den hakenden Wechsel zu üben oder den Song in Schleife zu spielen, bis das Tempo der Etappe sitzt. Ab dem zweiten Fehlversuch bietet sie zusätzlich eine leichtere Stufe an. Auf der Stufe Einstieg reicht für „Langsam im Takt“ ein Stern.
+  - Bei einem Schlag pro Takt zählt der ausklingende Akkord nicht mehr als Fehlgriff.
+  - Am ersten Tag wärmt das Tagestraining Finger und Anschlag auf statt Griffe, die du noch nicht kennst. Einen Song-Block gibt es erst, wenn zwei Griffe sitzen.
+
 ## Neu in v0.8: Erlebnis wie bei Yousician und Simply Guitar
 
 - **Tagestraining:** Oben auf „Heute“ steht dein Training für den Tag, wie das Daily Workout bei Yousician: Aufwärmen, die nächste Lektion und die nächste Etappe im Song-Weg, zusammen etwa 10 Minuten. Ein Knopf startet es, danach führt die App von Block zu Block („Aufwärmen geschafft · Als Nächstes …“). Brichst du einen Block ab, geht es später mit „Weiter trainieren“ dort weiter. Am Ende gibt es eine Zusammenfassung, 20 XP Trainingsbonus und Konfetti.
@@ -100,12 +115,12 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 | Datei | Inhalt |
 |---|---|
 | `src/dsp.js` | FFT, Tonhöhe (McLeod), Chroma mit Obertonmodell, Anschlagserkennung per spektralem Fluss |
-| `src/recog.js` | Akkord- und Tonprüfung, Prüfung echter Anschläge (gegen Drums aus dem Lautsprecher) |
+| `src/recog.js` | Akkord- und Tonprüfung, Griff-Check Saite für Saite, Prüfung echter Anschläge (gegen Drums aus dem Lautsprecher) |
 | `src/theory.js` | Akkordsymbole, Griffbibliothek, Barrégriffe, Griff-Finder |
 | `src/synth.js` | Nylon-Gitarre, Drums, Bass, Klick, Transport |
 | `src/audio.js` | AudioContext, Mikrofon (AudioWorklet), Latenz, Wake Lock |
 | `src/data.js` | Kurs und Song-Library (Akkordblatt-Format, siehe Kommentar in der Datei) |
-| `src/arrange.js` | Stufen pro Song: Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Akkorde pro Takt) |
+| `src/arrange.js` | Stufen pro Song: Einstieg, Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Mini-Griffe, Akkorde pro Takt) |
 | `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Takt-Uhr aus den Mittipp-Zeiten |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
@@ -119,11 +134,13 @@ python3 test/gen_audio.py test/audio   # synthetische Nylon-Aufnahmen erzeugen
 node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
+python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
+node test/run_mini.js                  # Mini-Griffe und Griff-Check offline prüfen
+python3 test/gen_e2e_mini.py           # Mikro-Ersatz für die Level-0-Tests
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/)
 ```
 
 ## Fahrplan
 
-- **v0.4.x**: AirPods-Kalibrierung
-- **v0.5**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Level 4 Fingerpicking, Licks als Einzeltöne im Saiten-Highway (Level 5)
-- **v0.7**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix (2025/26)
+- **v1.0**: Test mit echter Nylon-Gitarre und eine Diagnose-Aufnahme in der App, Level 4 bis 6 (Fingerpicking und Travis mit Basston-Erkennung, Licks, volle Barrés), eigener Song-Editor, bessere Kontraste und Bedienungshilfen, Schriften lokal statt von Google, Backup als Datei
+- **Später**: AirPods-Kalibrierung, Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix

@@ -27,10 +27,19 @@
     return (n + 12) % 12;
   }
 
+  // Mini-Griffe tragen ein * am Ende ("G*" = Mini-G). Klingen wie der Akkord ohne *.
+  const isMini = sym => /\*$/.test(String(sym || ''));
+  const fullOf = sym => String(sym || '').replace(/\*$/, '');
+  // Übungs-Symbole ohne Akkordnamen: alle Saiten leer = E A D G B E (klingt als Em11)
+  const ALIAS = { Leersaiten: 'Em11' };
+
   // "F#m7/C#" → {root, bass, intervals, pcs, name}
   function parseChord(sym) {
     if (!sym) return null;
-    const s = sym.trim().replace(/[()]/g, '');
+    let s = String(sym).trim().replace(/[()]/g, '');
+    if (ALIAS[s]) { const a = parseChord(ALIAS[s]); return a && Object.assign(a, { sym: s }); }
+    const mini = isMini(s);
+    if (mini) s = s.slice(0, -1);
     const m = CHORD_RE.exec(s);
     if (!m) return null;
     const root = noteIndex(m[1], m[2]);
@@ -52,7 +61,7 @@
     const bass = m[4] ? noteIndex(m[4], m[5]) : root;
     const pcs = [...new Set(iv.map(i => (root + i) % 12))];
     if (!pcs.includes(bass)) pcs.push(bass);
-    return { root, bass, iv, pcs, minor: iv.includes(3) && !iv.includes(4), sym: s };
+    return { root, bass, iv, pcs, minor: iv.includes(3) && !iv.includes(4), sym: s, mini };
   }
 
   function chordKey(pcs) { return [...new Set(pcs)].sort((a, b) => a - b).join(','); }
@@ -126,8 +135,20 @@
     'F/C':   { f: [-1, 3, 3, 2, 1, 1], g: [0, 3, 4, 2, 1, 1], b: [1, 4, 5] },
     'A/C#':  { f: [-1, 4, 2, 2, 2, 0], g: [0, 4, 1, 2, 3, 0] },
     'A/E':   { f: [0, 0, 2, 2, 2, 0], g: [0, 0, 1, 2, 3, 0] },
-    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
+    'Em/D':  { f: [-1, -1, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] },
+    // Mini-Griffe für den Einstieg: ein oder zwei Finger, meist nur die vier dünnen Saiten.
+    // Jeder ist ein Teil des vollen Griffs, die fehlenden Finger kommen später dazu.
+    'G*':    { f: [-1, -1, 0, 0, 0, 3], g: [0, 0, 0, 0, 0, 3] },
+    'C*':    { f: [-1, -1, 0, 0, 1, 0], g: [0, 0, 0, 0, 1, 0] },
+    'D*':    { f: [-1, -1, 0, 2, 3, 0], g: [0, 0, 0, 1, 3, 0] },
+    'Am*':   { f: [-1, 0, 2, 0, 1, 0], g: [0, 0, 2, 0, 1, 0] },
+    'E*':    { f: [-1, -1, 2, 1, 0, 0], g: [0, 0, 3, 1, 0, 0] },
+    'A*':    { f: [-1, 0, 2, 2, 0, 0], g: [0, 0, 1, 2, 0, 0] },
+    'G7*':   { f: [-1, -1, 0, 0, 0, 1], g: [0, 0, 0, 0, 0, 1] },
+    'Leersaiten': { f: [0, 0, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0] }
   };
+  // Voller Griff → Mini-Griff (Em hat ohnehin nur zwei Finger)
+  const MINI = { G: 'G*', C: 'C*', D: 'D*', Am: 'Am*', E: 'E*', A: 'A*', G7: 'G7*' };
 
   // Barrégriffe für alles, was nicht in der Bibliothek steht (E- und A-Form)
   const E_FORMS = { maj: [0, 2, 2, 1, 0, 0], min: [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], m7: [0, 2, 0, 0, 0, 0], sus4: [0, 2, 2, 2, 0, 0] };
@@ -307,7 +328,7 @@
     return chordKey(ch.pcs.map(p => (p + capo) % 12));
   }
 
-  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
+  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, MINI, isMini, fullOf, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTTheory = api;
 })(typeof self !== 'undefined' ? self : this);

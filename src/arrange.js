@@ -1,4 +1,5 @@
-/* GuitarPal · Stufen pro Song: Leicht, Mittel, Original (wie die vereinfachten Fassungen bei Yousician)
+/* GuitarPal · Stufen pro Song: Einstieg, Leicht, Mittel, Original (wie die vereinfachten Fassungen bei Yousician)
+   Einstieg: wie Leicht, aber mit Mini-Griffen (ein oder zwei Finger, z. B. G nur mit dem Ringfinger) und 85 % Tempo.
    Leicht:  nur Grundgriffe (Dur, Moll, F → Fmaj7, Bm → Bm7, B → B7), höchstens ein Akkord pro Takt, ein Schlag pro Takt.
             Der Kapo wird so gesetzt, dass die Griffe möglichst leicht sind und der Song trotzdem in der Originaltonart klingt.
    Mittel:  Griffe ohne Barré (Cadd9, Am7, Dsus4, G/B … bleiben), höchstens zwei Akkorde pro Takt, Schläge auf 1 und 3.
@@ -49,11 +50,16 @@
     'G/B', 'D/F#', 'C/G', 'C/B', 'C/E', 'C/D', 'Am/G', 'G/D', 'D/A', 'A/E', 'Em/D']);
   function gripCost(sym) {
     if (!sym || sym === 'N.C.') return 0;
+    if (T.isMini(sym)) return 0.5;
     if (T1.has(sym)) return 1;
     if (T2.has(sym)) return 1.5;
     if (sym === 'F' || sym === 'Dm7' || sym === 'G/F#' || sym === 'A/C#' || sym === 'E7/G#') return sym === 'F' || sym === 'Dm7' ? 3.5 : 2;
     return 6;
   }
+  // Für den Einstieg: Mini-Griffe und Griffe mit höchstens zwei Fingern sind billig, alles andere teurer als in Leicht
+  const TWO = new Set(['Em', 'E7', 'A7', 'Am7']);
+  const miniCost = sym => (!sym || sym === 'N.C.') ? 0 : (T.isMini(sym) || TWO.has(sym)) ? 0.5 : gripCost(sym) + 1;
+  const EASY_TEMPO = 0.85;
 
   /* ---------- Akkorde umbenennen ---------- */
   const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -88,6 +94,8 @@
     return { tonic: minor ? -1 : k, mtonic: minor ? k : -1, majors };
   }
   function simplify(r, q, b, minor, lv, ctx) {
+    // Einstieg: erst wie Leicht vereinfachen, dann den Mini-Griff nehmen, falls es einen gibt
+    if (lv === 'einstieg') { const s = simplify(r, q, b, minor, 'leicht', ctx); return T.MINI[s] || s; }
     if (lv === 'mittel' && q !== null) {
       const exact = nameOf(r, q, b);
       if (gripCost(exact) <= 1.5) return exact;
@@ -127,7 +135,7 @@
   const fmtBars = x => Math.abs(x - 0.5) < 1e-6 ? 'h' : Math.abs(x - 0.25) < 1e-6 ? 'q' : String(+x.toFixed(4));
   // Akkorde nach Stufe ersetzen, dann pro Fenster (Takt oder halber Takt) nur den längsten Akkord behalten
   function arrange(song, lv, capo) {
-    const beats = song.beats || 4, win = lv === 'leicht' || beats % 2 ? beats : beats / 2;
+    const beats = song.beats || 4, win = lv !== 'mittel' || beats % 2 ? beats : beats / 2;
     const f = mapper(song, lv, capo);
     let merged = false;
     const used = new Set();
@@ -192,27 +200,30 @@
   }
 
   const capoPen = c => c === 0 ? 0 : 0.5 + 0.12 * c + (c > 5 ? 1.5 : 0);
-  const LABEL = { leicht: 'Leicht', mittel: 'Mittel', orig: 'Original' };
+  const LABEL = { einstieg: 'Einstieg', leicht: 'Leicht', mittel: 'Mittel', orig: 'Original' };
   const PAT_RANK = { w: 0, h: 1, q: 2, bc: 2 };
   function build(song, lv) {
     let best = null;
+    const cost0 = lv === 'einstieg' ? miniCost : gripCost;
     for (let c = 0; c <= 7; c++) {
       const r = arrange(song, lv, c);
-      let cost = r.chords.reduce((a, s) => a + gripCost(s), 0) + capoPen(c) + 3 * r.rel;
+      let cost = r.chords.reduce((a, s) => a + cost0(s), 0) + capoPen(c) + 3 * r.rel;
       if (c === (song.capo || 0)) cost -= lv === 'mittel' ? 1.2 : 0.4;
       if (!best || cost < best.cost - 1e-9) best = Object.assign(r, { capo: c, cost });
     }
     const p = song.pattern || 'q';
-    const pattern = lv === 'leicht' ? 'w' : (PAT_RANK[p] === undefined ? 2 : PAT_RANK[p]) > 1 ? 'h' : p;
+    const pattern = lv === 'leicht' || lv === 'einstieg' ? 'w' : (PAT_RANK[p] === undefined ? 2 : PAT_RANK[p]) > 1 ? 'h' : p;
     // Was wurde vereinfacht? Originalgriff → neuer Griff (nur Griffe, die im Ergebnis vorkommen)
     const pairs = [];
     for (const c of chordList(song)) {
       const m = best.f(c);
       if (m !== c && best.chords.includes(m) && !pairs.some(x => x[0] === c)) pairs.push([c, m]);
     }
+    const slow = lv === 'einstieg';
     const out = Object.assign({}, song, {
       id: song.id + '~' + lv, baseId: song.id, lv, lvLabel: LABEL[lv], capo: best.capo, pattern, sections: best.sections,
-      simpl: { capoFrom: song.capo || 0, capoTo: best.capo, pairs, merged: best.merged, pattern, patternFrom: p }
+      bpm: slow ? Math.round(song.bpm * EASY_TEMPO) : song.bpm,
+      simpl: { capoFrom: song.capo || 0, capoTo: best.capo, pairs, merged: best.merged, pattern, patternFrom: p, tempo: slow ? EASY_TEMPO : 1 }
     });
     delete out.sheet;
     delete out.tip;
@@ -237,6 +248,7 @@
     return `${song.capo || 0}|${song.pattern || 'q'}|${seq.map(x => x[0] + ':' + x[1]).join(' ')}`;
   }
 
+  const songHasMini = s => chordList(s).some(T.isMini);
   const cache = new WeakMap();
   // Verfügbare Stufen eines Songs, von leicht nach schwer. Gleiche Fassungen werden zusammengelegt.
   function levels(song) {
@@ -244,12 +256,14 @@
     if (song.lv) return [{ lv: song.lv, song }];
     let L = cache.get(song);
     if (L) return L;
-    let le = { lv: 'leicht', song: build(song, 'leicht') }, mi = { lv: 'mittel', song: build(song, 'mittel') };
+    let ei = { lv: 'einstieg', song: build(song, 'einstieg') }, le = { lv: 'leicht', song: build(song, 'leicht') }, mi = { lv: 'mittel', song: build(song, 'mittel') };
     const or = { lv: 'orig', song }, so = sig(song);
     if (sig(mi.song) === so) mi = null;
     if (mi && sig(le.song) === sig(mi.song)) mi = null;
+    // Einstieg nur, wenn er wirklich Mini-Griffe bringt (sonst wäre er Leicht in langsam)
+    if (!songHasMini(ei.song)) ei = null;
     if (sig(le.song) === so) le = null;
-    L = [le, mi, or].filter(Boolean);
+    L = [ei, le, mi, or].filter(Boolean);
     cache.set(song, L);
     return L;
   }
@@ -258,7 +272,7 @@
     return x ? x.song : null;
   }
 
-  const api = { parseLine, secLines, levels, levelSong, gripCost, LABEL, sig, chordList };
+  const api = { parseLine, secLines, levels, levelSong, gripCost, miniCost, LABEL, sig, chordList, EASY_TEMPO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTArrange = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -5,78 +5,147 @@
   // Saiten: 6 = tiefe E … 1 = hohe e
   const LEVELS = [
     {
-      id: 'l1', title: 'Level 1 · Wieder reinkommen', sub: 'Stimmen, Em, G, D, C und dein erster Song',
+      id: 'l0', title: 'Level 0 · Erste Schritte', sub: 'Halten, anschlagen, greifen. Mit Mini-Griffen aus ein oder zwei Fingern spielst du nach ein paar Tagen erste Songs',
       lessons: [
         {
-          id: 'l1-saiten', title: 'Stimmen und die sechs Saiten', min: 4,
+          id: 'l0-halten', title: 'Gitarre halten und stimmen', min: 4,
           steps: [
-            { t: 'info', title: 'Erst stimmen', text: 'Nylonsaiten dehnen sich stark. Stimm deshalb vor jedem Üben kurz nach. Halt das iPhone oder iPad etwa 30–50 cm vor das Schallloch.' },
+            { t: 'info', title: 'So sitzt du richtig', text: 'Setz dich aufrecht auf einen Stuhl ohne Armlehnen. Die Gitarre liegt mit ihrer Taille auf deinem **rechten Oberschenkel**, der Hals zeigt leicht nach oben. Der rechte Unterarm liegt locker auf der Zarge, die Hand hängt über dem Schallloch. Die linke Hand greift, die rechte schlägt an. Spielst du links, ist alles gespiegelt (Einstellung unter „Ich“).' },
+            { t: 'info', title: 'Anschlagen mit dem Daumen', text: 'Auf Nylonsaiten klingt der **Daumen** warm und weich, ein Plektrum brauchst du nicht. Streich mit der Daumenkuppe locker von der dicken zur dünnen Saite. Die Bewegung kommt aus dem Handgelenk, als würdest du Wasser von der Hand schütteln.' },
             { t: 'tune' },
-            { t: 'info', title: 'Die Saiten von dick nach dünn', text: '**E – A – D – G – B – e**. Merksatz: **E**in **A**nfänger **D**er **G**itarre **B**raucht **E**ifer. In deutschen Büchern heißt die B-Saite oft H-Saite, auf Akkordblättern steht aber B.', visual: 'strings' },
-            { t: 'notes', title: 'Zupf jede Saite', text: 'Zupf die Saite, die aufleuchtet. Die App hört zu und geht weiter, sobald sie den Ton erkennt.', seq: [[6, 0], [5, 0], [4, 0], [3, 0], [2, 0], [1, 0]] },
-            { t: 'notes', title: 'Und rückwärts', text: 'Jetzt von der dünnen zur dicken Saite.', seq: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]] }
+            { t: 'info', title: 'Die Saiten von dick nach dünn', text: '**E – A – D – G – B – e**. Merksatz: **E**in **A**nfänger **D**er **G**itarre **B**raucht **E**ifer. In deutschen Büchern heißt die B-Saite oft H-Saite, auf Akkordblättern steht B. In der App liegt die dünne e-Saite oben, wie in Tabulaturen. Beim Spielen ist es umgekehrt: Die dicke E-Saite ist deinem Gesicht am nächsten.', visual: 'strings' },
+            { t: 'notes', title: 'Zupf jede Saite', text: 'Zupf die Saite, die aufleuchtet. Die App hört zu und geht weiter, sobald sie den Ton erkennt.', seq: [[6, 0], [5, 0], [4, 0], [3, 0], [2, 0], [1, 0]] }
           ]
         },
         {
-          id: 'l1-bass', title: 'Erste Töne greifen: die Basstöne', min: 4,
+          id: 'l0-takt', title: 'Im Takt anschlagen', min: 4,
           steps: [
-            { t: 'info', title: 'Hinter das Bundstäbchen', text: 'Drück mit der Fingerkuppe **direkt hinter** das Metallstäbchen, nicht darauf. So klingt der Ton sauber und du brauchst wenig Kraft. Der Daumen liegt locker hinten am Hals.' },
-            { t: 'notes', title: 'G, C und D im Bass', text: 'Diese Basstöne brauchst du später für den Boom-Chick-Rhythmus: **G** (tiefe E-Saite, 3. Bund), **C** (A-Saite, 3. Bund), **D** (leere D-Saite).', seq: [[6, 3], [5, 3], [4, 0], [6, 3], [5, 3], [4, 0]] },
-            { t: 'notes', title: 'Der Walk-up', text: 'Ein typischer Country-Lauf von G nach C: G – A – B – C. Erst langsam, dann flüssiger.', seq: [[6, 3], [5, 0], [5, 2], [5, 3], [6, 3], [5, 0], [5, 2], [5, 3]] }
+            { t: 'info', title: 'Noch ohne Greifen', text: 'Die linke Hand hat Pause. Du schlägst nur die leeren Saiten an, alle sechs, mit dem Daumen von oben nach unten. Zähl mit dem Klick **1 – 2 – 3 – 4**. Vorher kommt ein Takt zum Einzählen.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'w', title: 'Ein Schlag pro Takt', text: 'Nur auf die **1** anschlagen und dann klingen lassen.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'h', title: 'Zwei Schläge pro Takt', text: 'Auf **1** und **3**.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 66, pattern: 'q', title: 'Auf jede Zählzeit', text: 'Auf **1, 2, 3 und 4**. Bleib locker, der Arm pendelt einfach weiter.' }
           ]
         },
         {
-          id: 'l1-em', title: 'Em – dein erster Akkord', min: 4,
+          id: 'l0-finger', title: 'Finger auf die Saite', min: 4,
           steps: [
-            { t: 'info', title: 'E-Moll', chord: 'Em', text: 'Nur zwei Finger: Mittelfinger und Ringfinger je im 2. Bund auf A- und D-Saite. Dann alle sechs Saiten mit einem lockeren Abschlag von oben nach unten.' },
-            { t: 'chord', chord: 'Em', reps: 3, text: 'Schlag Em an. Wenn es grün wird: Finger kurz lösen, neu greifen, nochmal.' }
+            { t: 'info', title: 'Deine Finger haben Nummern', text: '**1** Zeigefinger, **2** Mittelfinger, **3** Ringfinger, **4** kleiner Finger. Diese Zahlen und Farben stehen in jedem Griffbild auf den Punkten. Der Daumen liegt locker hinten am Hals, ungefähr hinter dem Mittelfinger.', visual: 'fingers' },
+            { t: 'info', title: 'Direkt hinter das Bundstäbchen', text: 'Drück mit der **Fingerkuppe** direkt hinter das Metallstäbchen, nicht darauf und nicht mitten ins Feld. So klingt der Ton sauber und du brauchst wenig Kraft. Halte die Finger gewölbt wie kleine Bögen, dann berühren sie die Nachbarsaiten nicht.' },
+            { t: 'notes', title: 'Ringfinger: hohe e-Saite, 3. Bund', text: 'Erst die leere hohe e-Saite, dann mit dem **Ringfinger** im 3. Bund. Diesen Ton brauchst du gleich für das Mini-G.', seq: [[1, 0], [1, 3], [1, 0], [1, 3]] },
+            { t: 'notes', title: 'Zeigefinger: B-Saite, 1. Bund', text: 'Jetzt die B-Saite: erst leer, dann mit dem **Zeigefinger** im 1. Bund. Das ist der Ton für das Mini-C.', seq: [[2, 0], [2, 1], [2, 0], [2, 1]] },
+            { t: 'notes', title: 'Drei Finger nacheinander', text: 'Auf der hohen e-Saite: Zeigefinger im 1. Bund, Mittelfinger im 2., Ringfinger im 3. Jeder Finger hat seinen Bund. Langsam, es geht nur ums saubere Klingen.', seq: [[1, 1], [1, 2], [1, 3], [1, 2], [1, 1]] },
+            { t: 'info', title: 'Wenn die Fingerkuppen ziepen', text: 'In den ersten zwei Wochen tun die Fingerkuppen oft etwas weh. Das ist normal und vergeht, weil sich Hornhaut bildet. Nylonsaiten sind dabei viel sanfter als Stahlsaiten. Lieber jeden Tag 10 Minuten als einmal pro Woche eine Stunde.' }
           ]
         },
         {
-          id: 'l1-takt', title: 'Im Takt: ein Schlag pro Zählzeit', min: 4,
+          id: 'l0-em', title: 'Dein erster Griff: Em', min: 4,
           steps: [
-            { t: 'info', title: 'Zählen und schlagen', text: 'Zähl mit dem Klick **1 – 2 – 3 – 4** und schlag auf jede Zahl einmal nach unten. Der Arm pendelt aus dem Handgelenk, nicht aus der Schulter. Erst kommt ein Takt nur Klick zum Einzählen.' },
-            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 66, pattern: 'q' },
-            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 80, pattern: 'q' }
+            { t: 'info', title: 'E-Moll mit zwei Fingern', chord: 'Em', text: '**Mittelfinger** auf die A-Saite, **Ringfinger** auf die D-Saite, beide im 2. Bund. Dann alle sechs Saiten mit dem Daumen anschlagen. Em ist der leichteste volle Griff.' },
+            { t: 'chord', chord: 'Em', reps: 3, text: 'Schlag Em an. Wenn es grün wird: Finger kurz lösen, neu greifen, nochmal.' },
+            { t: 'check', chord: 'Em', text: 'Jetzt prüft die App jede Saite einzeln. So findest du sofort, welche noch nicht sauber klingt.' },
+            { t: 'rhythm', chords: ['Em', 'Em', 'Em', 'Em'], bpm: 60, pattern: 'h', title: 'Em im Takt', text: 'Zwei Schläge pro Takt, auf **1** und **3**.' }
           ]
         },
         {
-          id: 'l1-g', title: 'G-Dur', min: 4,
+          id: 'l0-g', title: 'Mini-G: ein Finger', min: 4,
           steps: [
-            { t: 'info', title: 'Der wichtigste Country-Akkord', chord: 'G', text: 'Zeigefinger auf die A-Saite im 2. Bund, Mittelfinger auf die tiefe E-Saite im 3. Bund, Ringfinger auf die hohe e-Saite im 3. Bund. Alle sechs Saiten anschlagen.' },
+            { t: 'info', title: 'G mit einem Finger', chord: 'G*', text: 'Nur der **Ringfinger** greift: hohe e-Saite, 3. Bund. Schlag nur die **vier dünnen Saiten** an, also ab der D-Saite. Das ist der obere Teil vom vollen G, die anderen Finger kommen in Level 1 dazu.' },
+            { t: 'chord', chord: 'G*', reps: 3, text: 'Tipp: Setz den Daumen auf die D-Saite und streich von dort nach unten. So bleiben die zwei dicken Saiten still.' },
+            { t: 'change', chords: ['Em', 'G*'], reps: 6, text: 'Wechsel zwischen Em und Mini-G. Lass dir Zeit, die App wartet auf dich.' },
+            { t: 'rhythm', chords: ['Em', 'Em', 'G*', 'G*', 'Em', 'Em', 'G*', 'G*'], bpm: 60, pattern: 'w', title: 'Em und Mini-G im Takt', text: 'Ein Schlag pro Takt. Die anderen drei Zählzeiten hast du Zeit zum Umgreifen.' }
+          ]
+        },
+        {
+          id: 'l0-d', title: 'Mini-D: zwei Finger', min: 4,
+          steps: [
+            { t: 'info', title: 'D mit zwei Fingern', chord: 'D*', text: '**Zeigefinger** auf die G-Saite im 2. Bund, **Ringfinger** auf die B-Saite im 3. Bund. Die hohe e-Saite bleibt frei. Wieder nur die **vier dünnen Saiten** anschlagen.' },
+            { t: 'chord', chord: 'D*', reps: 3 },
+            { t: 'check', chord: 'D*', text: 'Saite für Saite. Klingt die leere hohe e-Saite dumpf, berührt sie dein Ringfinger. Stell ihn steiler.' },
+            { t: 'change', chords: ['G*', 'D*'], reps: 6, text: 'Der Ringfinger bleibt im 3. Bund und wechselt nur von der hohen e-Saite auf die B-Saite daneben. Der Zeigefinger kommt dazu.' }
+          ]
+        },
+        {
+          id: 'l0-song1', title: 'Dein erster Song', min: 5,
+          steps: [
+            { t: 'info', title: 'Down in the Valley', text: 'Ein Walzer im Dreiertakt mit nur zwei Griffen: Mini-G und Mini-D. Erst spielst du im **Warte-Modus**: Die App wartet bei jedem Wechsel auf dich. Danach mit Band, langsam und mit einem Schlag pro Takt.' },
+            { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'wait' },
+            { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'play', tempo: 0.8 }
+          ]
+        },
+        {
+          id: 'l0-c', title: 'Mini-C: ein Finger', min: 4,
+          steps: [
+            { t: 'info', title: 'C mit einem Finger', chord: 'C*', text: 'Nur der **Zeigefinger** greift: B-Saite, 1. Bund. Wieder die **vier dünnen Saiten** anschlagen. Klingt etwas offener als das volle C und passt überall, wo C steht.' },
+            { t: 'chord', chord: 'C*', reps: 3 },
+            { t: 'change', chords: ['G*', 'C*'], reps: 6, text: 'Vom Mini-G zum Mini-C: Ringfinger weg, Zeigefinger auf die B-Saite in den 1. Bund.' },
+            { t: 'change', chords: ['C*', 'D*'], reps: 6, text: 'Vom Mini-C zum Mini-D: Der Zeigefinger wandert von der B-Saite auf die G-Saite in den 2. Bund, der Ringfinger kommt auf die B-Saite in den 3. Bund.' }
+          ]
+        },
+        {
+          id: 'l0-gcd', title: 'Drei Griffe, hundert Songs', min: 5,
+          steps: [
+            { t: 'info', title: 'G, C und D', text: 'Mit G, C und D spielst du hunderte Country-Songs. Als Mini-Griffe gehen sie schon jetzt, die vollen Griffe lernst du in Level 1. Bei den Songs heißt die passende Stufe **Einstieg**.' },
+            { t: 'rhythm', chords: ['G*', 'G*', 'C*', 'C*', 'G*', 'G*', 'D*', 'D*'], bpm: 60, pattern: 'w', title: 'G, C und D im Takt', text: 'Ein Schlag pro Takt. Zum Umgreifen hast du drei Zählzeiten.' },
+            { t: 'song', song: 'will-the-circle~einstieg', mode: 'wait' },
+            { t: 'song', song: 'will-the-circle~einstieg', mode: 'play', tempo: 0.8 }
+          ]
+        }
+      ],
+      milestones: [{ after: 'l0-song1', song: 'tom-dooley' }, { after: 'l0-gcd', song: 'something-in-the-orange' }]
+    },
+    {
+      id: 'l1', title: 'Level 1 · Volle Griffe', sub: 'Aus Mini-G, Mini-C und Mini-D werden volle Griffe. Dazu zwei und vier Schläge pro Takt',
+      lessons: [
+        {
+          id: 'l1-g', title: 'Volles G: Finger für Finger', min: 5,
+          steps: [
+            { t: 'info', title: 'Vom Mini-G zum vollen G', chord: 'G', text: 'Der **Ringfinger** bleibt, wo er beim Mini-G ist: hohe e-Saite, 3. Bund. Dazu kommt der **Mittelfinger** auf die tiefe E-Saite im 3. Bund und der **Zeigefinger** auf die A-Saite im 2. Bund. Jetzt alle sechs Saiten anschlagen.' },
             { t: 'chord', chord: 'G', reps: 3 },
-            { t: 'change', chords: ['Em', 'G'], reps: 8, text: 'Wechsel zwischen Em und G. Tipp: Bei Em liegen Mittel- und Ringfinger schon fast da, wo G sie braucht. Erst langsam, Tempo kommt von allein.' }
+            { t: 'check', chord: 'G', text: 'Saite für Saite. Klingt die A-Saite dumpf, berührt sie der Mittelfinger. Stell ihn steiler.' },
+            { t: 'change', chords: ['Em', 'G'], reps: 6, text: 'Tipp: Erst den Ringfinger auf die hohe e-Saite setzen, dann die beiden anderen. Mit der Zeit setzt du alle drei gleichzeitig.' },
+            { t: 'rhythm', chords: ['G', 'G', 'Em', 'Em', 'G', 'G', 'Em', 'Em'], bpm: 60, pattern: 'w', title: 'G und Em im Takt' }
           ]
         },
         {
-          id: 'l1-d', title: 'D-Dur', min: 4,
+          id: 'l1-c', title: 'Volles C: Finger für Finger', min: 5,
           steps: [
-            { t: 'info', title: 'Das Dreieck', chord: 'D', text: 'Zeigefinger G-Saite 2. Bund, Mittelfinger hohe e-Saite 2. Bund, Ringfinger B-Saite 3. Bund. Nur die vier hohen Saiten anschlagen, also ab der leeren D-Saite.' },
-            { t: 'chord', chord: 'D', reps: 3 },
-            { t: 'change', chords: ['G', 'D'], reps: 8 }
-          ]
-        },
-        {
-          id: 'l1-c', title: 'C-Dur', min: 5,
-          steps: [
-            { t: 'info', title: 'Die Treppe', chord: 'C', text: 'Ringfinger A-Saite 3. Bund, Mittelfinger D-Saite 2. Bund, Zeigefinger B-Saite 1. Bund. Ab der A-Saite anschlagen. Wenn die hohe e-Saite dumpf klingt, Finger steiler stellen.' },
+            { t: 'info', title: 'Vom Mini-C zum vollen C', chord: 'C', text: 'Der **Zeigefinger** bleibt auf der B-Saite im 1. Bund. Dazu kommt der **Mittelfinger** auf die D-Saite im 2. Bund und der **Ringfinger** auf die A-Saite im 3. Bund, wie eine Treppe. Ab der A-Saite anschlagen.' },
             { t: 'chord', chord: 'C', reps: 3 },
-            { t: 'change', chords: ['G', 'C'], reps: 8 }
+            { t: 'check', chord: 'C', text: 'Saite für Saite. Klingt die hohe e-Saite dumpf, liegt der Zeigefinger zu flach.' },
+            { t: 'change', chords: ['G', 'C'], reps: 6 },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'C', 'C'], bpm: 60, pattern: 'w', title: 'G und C im Takt' }
           ]
         },
         {
-          id: 'l1-gcd', title: 'G – C – D: das Country-Fundament', min: 6,
+          id: 'l1-d', title: 'Volles D: Finger für Finger', min: 5,
           steps: [
-            { t: 'info', title: 'I – IV – V', text: 'G, C und D tragen hunderte Country-Songs, von Hank Williams bis Tyler Childers. Wer diese drei sauber wechselt, kann sofort mitspielen.' },
-            { t: 'change', chords: ['C', 'D'], reps: 6 },
-            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'G'], bpm: 66, pattern: 'h', text: 'Zwei Schläge pro Takt, auf 1 und 3. So bleibt Zeit zum Umgreifen.' },
+            { t: 'info', title: 'Vom Mini-D zum vollen D', chord: 'D', text: '**Zeigefinger** (G-Saite, 2. Bund) und **Ringfinger** (B-Saite, 3. Bund) bleiben wie beim Mini-D. Dazu kommt der **Mittelfinger** auf die hohe e-Saite im 2. Bund, es entsteht ein kleines Dreieck. Nur die vier dünnen Saiten anschlagen.' },
+            { t: 'chord', chord: 'D', reps: 3 },
+            { t: 'check', chord: 'D' },
+            { t: 'change', chords: ['G', 'D'], reps: 6 },
+            { t: 'change', chords: ['C', 'D'], reps: 6, text: 'Von C nach D wandern alle Finger. Tipp: Zeigefinger zuerst, dann die beiden anderen.' }
+          ]
+        },
+        {
+          id: 'l1-takt', title: 'Zwei Schläge pro Takt', min: 4,
+          steps: [
+            { t: 'info', title: 'Auf 1 und 3', text: 'Jetzt schlägst du auf **1** und **3**. Die **4** ist zum Umgreifen da: Die Hand darf schon los, bevor der neue Takt beginnt. Ein kurzer Leersaiten-Klang beim Wechsel ist völlig normal, das machen auch Profis.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'D'], bpm: 60, pattern: 'h' },
+            { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 66, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l1-gcd', title: 'G – C – D: das Country-Fundament', min: 5,
+          steps: [
+            { t: 'info', title: 'I – IV – V', text: 'G, C und D tragen hunderte Country-Songs, von Hank Williams bis Tyler Childers. Jetzt auf jede Zählzeit: **1 – 2 – 3 – 4**. Der Arm pendelt durch, auch wenn du mal danebenliegst.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'G'], bpm: 60, pattern: 'q' },
             { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 70, pattern: 'q' }
           ]
         },
         {
-          id: 'l1-song1', title: 'Erster Song: Down in the Valley', min: 4,
+          id: 'l1-song1', title: 'Down in the Valley mit vollen Griffen', min: 4,
           steps: [
-            { t: 'info', title: 'Walzer im Dreiertakt', text: 'Ein Klassiker im 3/4-Takt: **1**-2-3, **1**-2-3. Erst spielst du im Warte-Modus, die App wartet bei jedem Wechsel auf dich. Danach mit Band im Takt.' },
+            { t: 'info', title: 'Derselbe Walzer, jetzt mit vollem G und D', text: 'Kennst du schon aus Level 0. Erst im Warte-Modus, danach mit Band im Takt: **1**-2-3, **1**-2-3.' },
             { t: 'song', song: 'down-in-the-valley', mode: 'wait' },
             { t: 'song', song: 'down-in-the-valley', mode: 'play' }
           ]
@@ -94,8 +163,16 @@
       milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }]
     },
     {
-      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Boom-Chick, A, E, Am, Septakkorde',
+      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Basstöne, Boom-Chick, A, E, Am, Septakkorde',
       lessons: [
+        {
+          id: 'l2-bass', title: 'Einzelne Basstöne', min: 4,
+          steps: [
+            { t: 'info', title: 'Hinter das Bundstäbchen', text: 'Für Boom-Chick brauchst du einzelne Basstöne. Drück mit der Fingerkuppe **direkt hinter** das Metallstäbchen, der Daumen liegt locker hinten am Hals.' },
+            { t: 'notes', title: 'G, C und D im Bass', text: 'Diese Basstöne brauchst du gleich für den Boom-Chick-Rhythmus: **G** (tiefe E-Saite, 3. Bund), **C** (A-Saite, 3. Bund), **D** (leere D-Saite).', seq: [[6, 3], [5, 3], [4, 0], [6, 3], [5, 3], [4, 0]] },
+            { t: 'notes', title: 'Der Walk-up', text: 'Ein typischer Country-Lauf von G nach C: G – A – B – C. Erst langsam, dann flüssiger.', seq: [[6, 3], [5, 0], [5, 2], [5, 3], [6, 3], [5, 0], [5, 2], [5, 3]] }
+          ]
+        },
         {
           id: 'l2-boom', title: 'Boom-Chick: Bass und Schlag', min: 5,
           steps: [

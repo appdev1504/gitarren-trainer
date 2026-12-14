@@ -9,6 +9,10 @@
   U.$$ = (s, el = document) => [...el.querySelectorAll(s)];
   // **fett** in Texten
   U.rich = s => U.esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  // Akkordname für die Anzeige: Mini-Griffe heißen intern "G*", sichtbar „Mini-G“ (Text) bzw. G mit kleinem „mini“ (HTML)
+  U.cn = s => { s = String(s === undefined || s === null ? '' : s); return /\*$/.test(s) ? 'Mini-' + s.slice(0, -1) : s; };
+  U.cnH = s => { s = String(s === undefined || s === null ? '' : s); return /\*$/.test(s) ? `${U.esc(s.slice(0, -1))}<small class="mini">mini</small>` : U.esc(s); };
+  U.cnList = (arr, sep = ', ') => arr.map(U.cn).join(sep);
 
   const P = {
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -157,6 +161,8 @@
   // Fingerbeschreibung aus dem Griff
   const FN = ['', 'Zeigefinger', 'Mittelfinger', 'Ringfinger', 'kleiner Finger', 'Daumen'];
   const SN = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'];
+  U.FN = FN;
+  U.SN = SN;
   U.fingerText = function (sym) {
     const sh = T.shapeFor(sym);
     if (!sh) return '';

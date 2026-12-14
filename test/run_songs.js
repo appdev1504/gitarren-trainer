@@ -56,7 +56,14 @@ for (const s of D.SONGS) {
       if (x.lv === 'leicht' && hard.length) warn(a.id, `Leicht mit schweren Griffen: ${hard.join(' ')}`);
       // Stufe muss sich wieder einlesen lassen (gleiche Zeilen-Syntax wie data.js)
       a.sections.forEach(sec => sec.lines.forEach(l => { const p = AR.parseLine(l, beats); if (p.toks.some(t => !(t.b > 0))) fail(a.id, `Zeile „${l}“ kaputt`); }));
-      if (x.lv === 'leicht') {
+      if (x.lv === 'einstieg') {
+        if (!ch.some(T.isMini)) fail(a.id, 'Einstieg ohne Mini-Griff');
+        if (a.pattern !== 'w') fail(a.id, `Einstieg mit Anschlag ${a.pattern}`);
+        if (a.bpm !== Math.round(s.bpm * AR.EASY_TEMPO)) fail(a.id, `Einstieg-Tempo ${a.bpm}`);
+        const le = L.find(y => y.lv === 'leicht');
+        if (le && ch.reduce((q, c) => q + AR.miniCost(c), 0) > AR.chordList(le.song).reduce((q, c) => q + AR.miniCost(c), 0) + 1e-6) fail(a.id, 'Einstieg schwerer als Leicht');
+      }
+      if (x.lv === 'leicht' || x.lv === 'einstieg') {
         // höchstens ein Akkord pro Takt
         for (const sec of a.sections) for (const l of sec.lines) {
           const p = AR.parseLine(l, beats);

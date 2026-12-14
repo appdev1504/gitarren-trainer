@@ -374,10 +374,10 @@
 
   /* ---------- Vergleich mit Kandidaten ---------- */
   function match(chroma, target, comps) {
-    const sT = dot(chroma, target.c);
+    const sT = target.c2 ? Math.max(dot(chroma, target.c), dot(chroma, target.c2)) : dot(chroma, target.c);
     let sC = -1, best = null, sO = -1, bestO = null;
     for (const c of comps) {
-      if (c.key === target.key) continue;
+      if (c.key === target.key || (target.skip && target.skip.has(c.key))) continue;
       const s = dot(chroma, c.c);
       if (c.kind === 'chord') { if (s > sC) { sC = s; best = c; } }
       else if (s > sO) { sO = s; bestO = c; }

@@ -11,7 +11,8 @@
     const add = (name, kind, midi, key) => list.push({
       name, kind, midi, key: key || T.chordKey(midi.map(m => ((m % 12) + 12) % 12)), c: D.template(midi)
     });
-    for (const [n, sh] of Object.entries(T.SHAPES)) add(n, 'chord', T.shapeMidi(sh));
+    // Mini-Griffe und Leersaiten sind nur Lagen bekannter Akkorde (Hinweise sollen echte Namen tragen)
+    for (const [n, sh] of Object.entries(T.SHAPES)) if (!T.isMini(n) && n !== 'Leersaiten') add(n, 'chord', T.shapeMidi(sh));
     for (let r = 0; r < 12; r++) {
       for (const q of ['', 'm', '7', 'm7', 'sus4', 'sus2', 'maj7', 'dim']) {
         const sym = T.SHARPS[r] + q;
@@ -34,6 +35,13 @@
     const midi = T.chordMidi(sym, capo);
     if (!midi) return null;
     const t = { sym, capo, midi, key: T.chordPcsKey(sym, capo), c: D.template(midi), partials: D.partialFreqs(midi) };
+    // Mini-Griff: der volle Griff zählt auch. Akkorde mit denselben Tönen wie der Mini-Griff
+    // (z. B. Dsus2 beim Mini-D) sind keine Konkurrenz.
+    if (T.isMini(sym)) {
+      const fm = T.chordMidi(T.fullOf(sym), capo);
+      if (fm) t.c2 = D.template(fm);
+      t.skip = new Set([t.key, T.chordKey(midi.map(m => ((m % 12) + 12) % 12))]);
+    }
     tplCache.set(k, t);
     return t;
   }
@@ -132,6 +140,69 @@
     }
   }
 
+  /* Griff-Check: eine Saite des Griffs einzeln zupfen. update() → 'idle' | 'listen' | 'ok' | 'bad'.
+     Bei 'bad' sagt why, was los ist: 'open' klingt leer (Finger drückt nicht), 'fret' falscher Bund,
+     'pressed' leere Saite wird von einem Finger gedrückt, 'string' andere Saite gezupft,
+     'dead' kein klarer Ton (gedämpft oder schnarrt), 'other' sonst etwas (verstimmt?).
+     others: klingende Töne der übrigen Saiten (MIDI), um „andere Saite“ zu erkennen. */
+  class StringCheck {
+    constructor(det, string, fret, capo = 0, others = [], grace = 0) {
+      this.det = det;
+      this.s = string; this.f = fret; this.capo = capo;
+      this.open = T.STRING_MIDI[string] + capo;
+      this.midi = this.open + fret;
+      this.others = others;
+      this.armed = det.total + Math.round(grace * det.sr);
+      this.onset = null; this.okRun = 0; this.badRun = 0; this.heard = null; this.why = null; this.done = false; this.told = false; this.pre = null;
+    }
+    rearm(grace = 0.15) { this.armed = this.det.total + Math.round(grace * this.det.sr); this.onset = null; this.okRun = 0; this.badRun = 0; this.why = null; this.told = false; this.done = false; this.heard = null; }
+    verdict(mm) {
+      const d = mm - this.midi;
+      if (this.f > 0 && Math.abs(mm - this.open) < 0.6) return 'open';
+      if (this.f === 0 && d > 0.4 && d < 5.6) return 'pressed';
+      if (Math.abs(d) < 2.6) return 'fret';
+      if (this.others.some(o => Math.abs(o - mm) < 0.6)) return 'string';
+      return 'other';
+    }
+    update() {
+      const det = this.det, sr = det.sr;
+      if (this.done) return 'ok';
+      let on = null;
+      for (const o of det.onsets) if (o.frame > this.armed) on = o;
+      if (on && (!this.onset || on.frame !== this.onset.frame)) {
+        this.onset = on; this.okRun = 0; this.badRun = 0; this.why = null; this.told = false; this.heard = null;
+        // Was klang schon vor dem Zupfen? (Eine gedämpfte Saite bringt keinen neuen Ton, die vorige klingt weiter.)
+        const p0 = det.detectPitch(on.frame, 60, 1200);
+        this.pre = p0 && p0.clarity >= 0.8 ? D.freqToMidi(p0.freq) : null;
+      }
+      if (!this.onset) return 'idle';
+      if (this.told) return 'listen';
+      const age = (det.total - this.onset.frame) / sr;
+      if (age < det.pitchN / sr + 0.05) return 'listen';
+      const p = det.detectPitch(undefined, 60, 1200);
+      const clear = p && p.clarity >= 0.8 && 20 * Math.log10(p.rms + 1e-9) > -60;
+      if (clear) {
+        const mm = D.freqToMidi(p.freq);
+        if (Math.abs(mm - this.midi) < 0.6) {
+          this.heard = mm;
+          if (++this.okRun >= 2) { this.done = true; return 'ok'; }
+          return 'listen';
+        }
+        this.okRun = 0;
+        // derselbe Ton wie vor dem Zupfen: das ist die vorige Saite, die nachklingt
+        if (this.pre !== null && Math.abs(mm - this.pre) < 0.6) {
+          if (age > 0.75) { this.why = 'dead'; this.told = true; return 'bad'; }
+          return 'listen';
+        }
+        this.heard = mm;
+        if (++this.badRun >= 3) { this.why = this.verdict(mm); this.told = true; return 'bad'; }
+        return 'listen';
+      }
+      if (age > 0.75) { this.why = 'dead'; this.told = true; return 'bad'; }
+      return 'listen';
+    }
+  }
+
   // Prüft, ob ein Anschlag wirklich Saiten zum Klingen brachte (gegen Drums/Klicks aus dem Lautsprecher).
   // null = noch zu früh, sonst true/false. minPeaks: 8 für Akkorde, 3 für Einzeltöne.
   function strumIsReal(det, onset, minPeaks = 8) {
@@ -155,7 +226,7 @@
     return { onset: best, pending };
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, strumIsReal, latestReal };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, latestReal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
