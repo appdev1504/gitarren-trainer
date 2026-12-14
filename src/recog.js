@@ -214,6 +214,17 @@
     return onset.info.peaks >= minPeaks && onset.info.ratio > 1.4;
   }
 
+  // Aufschlag an der erwarteten Stelle (Mikro-Sample `frame`) gehört? Aufschläge treffen nur die dünnen Saiten,
+  // während der Akkord noch klingt; der Onset-Detektor überhört sie oft. null = noch nicht genug Audio,
+  // sonst { frame, ratio } oder false. before/after: Suchfenster in Sekunden um die erwartete Stelle.
+  function upHeard(det, frame, before = 0.08, after = 0.1) {
+    const sr = det.sr, from = Math.round(frame - before * sr), to = Math.round(frame + after * sr);
+    if (!det.strumReady(to)) return null;
+    if (det.total - from > det.size - 8192) return false; // schon aus dem Ringpuffer gefallen
+    const b = det.upScan(from, to);
+    return b && b.ratioLo >= 1.3 && b.db > Math.max(-60, det.floor + 12) ? { frame: b.frame, ratio: b.ratioLo } : false;
+  }
+
   // Neuester gültiger Anschlag nach `armed` (oder null). pending = es gibt einen noch ungeprüften.
   function latestReal(det, armed, minPeaks) {
     let best = null, pending = false;
@@ -226,7 +237,7 @@
     return { onset: best, pending };
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, latestReal };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);

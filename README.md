@@ -6,6 +6,24 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.10: Effektiver üben
+
+- **Wiederholen mit System:** Jeder Griff und jeder Wechsel, den du übst, steht auf einer von fünf Stufen: Wackelt, Klappt oft, Wird sicher, Sitzt, Sicher. Was sitzt, kommt seltener dran (nach 1, 2, 4, 7 und 14 Tagen), was hakt, schon morgen wieder. Fällige Wiederholungen sind der erste Block im Tagestraining. Die App bewertet selbst: bei Wechseln das Tempo gegen ein Ziel pro Stufe (von 4 s bis 1,6 s), bei Griffen, wie schnell sie sauber klangen. Was du schon geübt hast, wird übernommen.
+- **Griffe aus dem Kopf:** Beim Wiederholen ist das Griffbild verschwommen. Du greifst aus dem Gedächtnis, das festigt den Griff mehr als Abschauen. „Griffbild zeigen“ hilft, wenn es nicht klappt.
+- **Meine Griffe** (unter Ich und Werkzeuge): alle Griffe und Wechsel mit Stufe, Durchschnitt, Bestwert und nächster Wiederholung. Ein Tipp auf einen Griff startet den Griff-Test, ein Tipp auf einen Wechsel das Training dazu.
+- **Wechsel-Tipps:** Bei jedem Wechsel steht, welche Finger liegen bleiben, welche nur rutschen und wohin der Rest wandert. Bei C → Am zum Beispiel: „Zeige- und Mittelfinger bleiben liegen. Nur der Ringfinger wandert auf die G-Saite, 2. Bund.“ Im Griffbild sind die Ankerfinger eingekreist (durchgezogen: liegen lassen, gestrichelt: rutschen). Gibt es keinen Anker, sagt der Tipp, mit welchem Finger du anfängst. Die Tipps stehen im Wechsel-Training, in den Lektionen, im Warte-Modus und im Ergebnis bei „Hier hakt es noch“.
+- **Ab- und Aufschläge:** Neu sind die Anschläge „Ab-Auf in Achteln“, „Ab, Ab-Auf“ und der Folk-Schlag (Ab, Ab-Auf, Auf-Ab-Auf), dazu die Lektionen „Ab und Auf“ (Level 1) und „Der Folk-Schlag“ (Level 2). Pfeile im Laufband zeigen ▼ runter und ▲ hoch, die Begleitgitarre spielt Aufschläge nur auf den dünnen Saiten.
+  - Die App hört an der Stelle, an der ein Aufschlag kommen soll, gezielt nach. Metronom-Klicks zählen dabei nicht.
+  - Ein überhörter Aufschlag ist kein Fehler und reißt keine Serie. Wer die Aufschläge ganz auslässt, bekommt in den Rhythmus-Übungen höchstens zwei Sterne und den Hinweis, die Hand auch nach oben durchschwingen zu lassen.
+  - Im Ergebnis steht, wie viele Aufschläge die App gehört hat.
+- **Erst anhören:** Jeder Song-Weg beginnt mit der Etappe „Anhören“. Die Gitarre spielt vor, du schaust mit, wann welcher Griff kommt. Bereits begonnene Song-Wege springen nicht zurück. Auch die ersten Songs in Level 0 und die neuen Anschläge fangen mit Anhören an.
+- **Auswertung pro Griff:** Nach dem Spielen zeigt das Ergebnis die Trefferquote jedes Griffs in Rot, Gelb oder Grün. Ein Tipp darauf öffnet den Griff zum Üben. Die Quoten fließen ins Wiederholen ein.
+- **Tagesbilanz:** Am Ende des Tagestrainings steht, was heute besser geworden ist: schnellere Wechsel, neue Griffe und Griffe, die jetzt sicherer sitzen.
+- **Querformat und Kleinigkeiten:**
+  - Auf dem Handy quer stehen die Blöcke des Tagestrainings nebeneinander. In Ergebnis-Fenstern bleiben die Knöpfe immer sichtbar.
+  - In der Griff-Übung passen Rückmeldung und Hilfe gleichzeitig auf den Schirm, die Song-Seite ist auch auf dem iPhone SE quer zweispaltig.
+  - Nach einer stummen Phase des Mikrofons (Start oder Unterbrechung) stellt sich die Erkennung schneller wieder auf das Raumrauschen ein.
+
 ## Neu in v0.9: Sanfter Einstieg für absolute Anfänger
 
 - **Level 0 „Erste Schritte“** steht jetzt vor Level 1: neun kurze Lektionen mit je 4 bis 5 Minuten. Gitarre halten und mit dem Daumen anschlagen, stimmen, die sechs Saiten, im Takt anschlagen mit leeren Saiten, Fingernummern und Bundstäbchen, dann Em, Mini-G, Mini-D und Mini-C. Dazwischen kommen zwei erste Songs (Down in the Valley, Will the Circle Be Unbroken). Danach gehen Tom Dooley und Something in the Orange als Song-Wege auf. Einen Einstufungstest gibt es nicht, der Kurs beginnt bei null.
@@ -136,9 +154,9 @@ node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
 python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
-node test/run_mini.js                  # Mini-Griffe und Griff-Check offline prüfen
-python3 test/gen_e2e_mini.py           # Mikro-Ersatz für die Level-0-Tests
-python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/)
+node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
+python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
+python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
 ```
 
 ## Fahrplan

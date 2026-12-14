@@ -50,6 +50,32 @@ if __name__ == '__main__':
         t += 0.6
     write(f'{out}/strings.wav', seq(ev, t + 1))
     truth['strings'] = lab
+    # Ab und Auf: Abschlag alle sechs Saiten, Aufschlag nur die vier dünnen und leiser (60 BPM Achtel)
+    ev, lab, t = [], [], 0.5
+    g = SHAPES['G']
+    for k in range(16):
+        up = k % 2 == 1
+        fr = [-1, -1] + g[2:] if up else g
+        ev.append((t, strum(fr, 0.9, 'up' if up else 'down', amp=rng.uniform(0.22, 0.32) if up else rng.uniform(0.4, 0.55))))
+        lab.append([round(t, 3), 'up' if up else 'down'])
+        t += 0.5
+    # Klicks (Metronom 2 und 2,9 kHz) über einem klingenden Akkord: dürfen nicht als Anschlag zählen
+    t += 0.5
+    ev.append((t, strum(g, 3.5, 'down', amp=0.5)))
+    lab.append([round(t, 3), 'down'])
+    for k in range(1, 7):
+        tt = t + k * 0.5
+        f = 2900 if k % 4 == 0 else 2000
+        nn = int(0.03 * SR)
+        blip = 0.35 * np.sin(2 * np.pi * f * np.arange(nn) / SR) * np.exp(-np.arange(nn) / (0.006 * SR))
+        ev.append((tt, blip))
+        lab.append([round(tt, 3), 'click'])
+    t += 3.5
+    write(f'{out}/updown.wav', seq(ev, t + 1))
+    truth['updown'] = lab
+    # Gegenprobe: dieselben Abschläge, die Aufschläge ausgelassen (an diesen Stellen klingt nur der Akkord weiter)
+    ev2 = [(tt, strum(g, 0.9, 'down', amp=rng.uniform(0.4, 0.55))) for tt, kind in lab if kind == 'down' and tt < 8.6]
+    write(f'{out}/downonly.wav', seq(ev2, 9.5))
     p = f'{out}/truth_mini.json'
     with open(p, 'w') as f:
         json.dump(truth, f, indent=1)

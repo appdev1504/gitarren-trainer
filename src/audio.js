@@ -40,6 +40,8 @@
   A.frameTime = f => lastTime + (f - lastFrame) / A.det.sr;
   // Wann wurde ein Anschlag gespielt (korrigiert um Ein-/Ausgangslatenz)?
   A.playedAt = f => A.frameTime(f) - A.latency;
+  // Umkehrung: Welches Mikrofon-Sample gehört zu einem Anschlag, der zur AudioContext-Zeit t gespielt wurde?
+  A.frameAt = t => Math.round(lastFrame + (t + A.latency - lastTime) * A.det.sr);
 
   A.startMic = async function () {
     if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }

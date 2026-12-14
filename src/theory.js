@@ -328,7 +328,29 @@
     return chordKey(ch.pcs.map(p => (p + capo) % 12));
   }
 
-  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, MINI, isMini, fullOf, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
+  /* Was passiert beim Wechsel von Griff a zu Griff b? (nur Griffe ohne Barré, mit Fingersatz)
+     keep: Finger bleibt liegen · slide: gleitet auf derselben Saite · hop: gleicher Bund, Nachbarsaite
+     move: wandert woanders hin · add: kommt neu dazu · shift: ganze Form eine Saite weiter (+1 zu den dünnen Saiten) */
+  function moveInfo(a, b) {
+    const A = shapeFor(a), B = shapeFor(b);
+    if (!A || !B || !A.g || !B.g || A.b || B.b || a === b) return null;
+    const pos = sh => { const m = {}; sh.f.forEach((f, i) => { const g = sh.g[i]; if (f > 0 && g >= 1 && g <= 4 && !m[g]) m[g] = { s: i, f }; }); return m; };
+    const pa = pos(A), pb = pos(B), out = { keep: [], slide: [], hop: [], move: [], add: [], shift: 0 };
+    for (const g of [1, 2, 3, 4]) {
+      const x = pa[g], y = pb[g];
+      if (!y) continue;
+      if (!x) out.add.push({ g, s: y.s, f: y.f });
+      else if (x.s === y.s && x.f === y.f) out.keep.push({ g, s: y.s, f: y.f });
+      else if (x.s === y.s) out.slide.push({ g, s: y.s, from: x.f, to: y.f });
+      else if (x.f === y.f && Math.abs(x.s - y.s) === 1) out.hop.push({ g, from: x.s, to: y.s, f: y.f });
+      else out.move.push({ g, s: y.s, f: y.f, fromS: x.s, fromF: x.f });
+    }
+    const ds = new Set(out.hop.map(h => h.to - h.from));
+    if (out.hop.length >= 2 && ds.size === 1 && !out.keep.length && !out.slide.length && !out.move.length) out.shift = [...ds][0];
+    return out;
+  }
+
+  const api = { SHARPS, FLATS, STRING_MIDI, STRING_NAMES, SHAPES, MINI, isMini, fullOf, moveInfo, parseChord, chordKey, transposeSym, shapeFor, findShape, shapeMidi, chordMidi, chordPcsKey, genericVoicing, noteIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTTheory = api;
 })(typeof self !== 'undefined' ? self : this);

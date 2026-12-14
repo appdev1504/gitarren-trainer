@@ -29,6 +29,7 @@ function stream(x, sr, cb, block = 1024) {
 }
 
 let fails = 0;
+const VERB = process.argv.includes('-v');
 // ---------- 1) Mini-Griffe: Ziel erkennt Mini und vollen Griff, andere Minis lehnen ab ----------
 {
   const TG = ['G*', 'C*', 'D*', 'Am*', 'E*', 'A*', 'G7*', 'G', 'C', 'D', 'Am', 'E', 'A', 'G7', 'Em', 'Leersaiten'];
@@ -91,6 +92,37 @@ if (R.StringCheck) {
     console.log(`${ok ? '  ok ' : ' FAIL'} ${r.kase.padEnd(11)} Saite ${'EADGBe'[r.s]}  erwartet ${exp.padEnd(5)} erkannt ${got}${r.heard ? ' (' + r.heard.toFixed(2) + ')' : ''}`);
   }
   console.log(`Griff-Check: ${res.length - bad}/${res.length} korrekt\n`);
+  fails += bad;
+}
+// ---------- 3) Ab- und Aufschläge ----------
+// Abschlag: voller Anschlag (Onset-Detektor). Aufschlag: gezielt an der erwarteten Stelle nachgehört (wie die App).
+// Klicks über dem klingenden Akkord dürfen weder als Anschlag noch als Aufschlag zählen.
+// Gegenprobe: Wer die Aufschläge auslässt, darf dort nicht „gehört“ werden (nur der verklingende Akkord).
+if (truth.updown) {
+  const { sr, x } = readWav(path.join(dir, 'updown.wav'));
+  const all = [], q = truth.updown.map(([t, kind]) => ({ t, kind, f: Math.round(t * sr), up: undefined }));
+  // wie in der App: prüfen, sobald genug Signal danach da ist (der Ringpuffer ist kurz)
+  const det = stream(x, sr, d => {
+    for (const o of d.onsets) { if (!all.includes(o)) all.push(o); if (!o.info && d.strumReady(o.frame)) R.strumIsReal(d, o, 9); }
+    for (const e of q) if (e.up === undefined && e.kind !== 'down') { const u = R.upHeard(d, e.f); if (u !== null) e.up = u; }
+  });
+  let bad = 0;
+  for (const e of q) {
+    const on = all.find(o => Math.abs(o.frame - e.f) < 0.06 * sr && o.info), real = !!(on && R.strumIsReal(det, on, 9));
+    const ok = e.kind === 'down' ? real : e.kind === 'up' ? !!e.up : !real && !e.up;
+    if (!ok) bad++;
+    if (!ok || VERB) console.log(`${ok ? '  ok ' : ' FAIL'} ${e.kind.padEnd(5)} ${e.t.toFixed(2)} s  ${e.kind === 'down' ? (on ? `Spitzen ${on.info.peaks}, Verhältnis ${on.info.ratio.toFixed(2)}` : 'kein Anschlag') : e.up ? `gehört (${e.up.ratio.toFixed(2)}, ${Math.round((e.up.frame - e.f) / sr * 1000)} ms)` : 'nicht gehört'}${real && e.kind !== 'down' ? ', aber als Anschlag gezählt' : ''}`);
+  }
+  // Gegenprobe: nur Abschläge (dieselben Stellen, Aufschläge weggelassen)
+  const downs = q.filter(e => e.kind === 'down').map(e => e.t), gaps = q.filter(e => e.kind === 'up').map(e => e.t);
+  let falseUp = 0, checked = 0;
+  if (fs.existsSync(path.join(dir, 'downonly.wav'))) {
+    const w = readWav(path.join(dir, 'downonly.wav')), g2 = gaps.map(t => ({ f: Math.round(t * w.sr), up: undefined }));
+    stream(w.x, w.sr, d => { for (const e of g2) if (e.up === undefined) { const u = R.upHeard(d, e.f); if (u !== null) e.up = u; } });
+    for (const e of g2) { checked++; if (e.up) { falseUp++; console.log(` FAIL Lücke ${(e.f / w.sr).toFixed(2)} s  als Aufschlag gehört (${e.up.ratio.toFixed(2)})`); } }
+  }
+  bad += falseUp;
+  console.log(`Ab und Auf: ${q.length + checked - bad}/${q.length + checked} korrekt (Abschläge, Aufschläge, Klicks, ${checked} ausgelassene Aufschläge)\n`);
   fails += bad;
 }
 process.exit(fails ? 1 : 0);

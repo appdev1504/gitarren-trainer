@@ -68,6 +68,7 @@
           id: 'l0-song1', title: 'Dein erster Song', min: 5,
           steps: [
             { t: 'info', title: 'Down in the Valley', text: 'Ein Walzer im Dreiertakt mit nur zwei Griffen: Mini-G und Mini-D. Erst spielst du im **Warte-Modus**: Die App wartet bei jedem Wechsel auf dich. Danach mit Band, langsam und mit einem Schlag pro Takt.' },
+            { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'listen', title: 'Erst anhören', text: 'So klingt der Song. Schau mit, wann Mini-G und Mini-D kommen.' },
             { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'wait' },
             { t: 'song', song: 'down-in-the-valley~einstieg', mode: 'play', tempo: 0.8 }
           ]
@@ -86,6 +87,7 @@
           steps: [
             { t: 'info', title: 'G, C und D', text: 'Mit G, C und D spielst du hunderte Country-Songs. Als Mini-Griffe gehen sie schon jetzt, die vollen Griffe lernst du in Level 1. Bei den Songs heißt die passende Stufe **Einstieg**.' },
             { t: 'rhythm', chords: ['G*', 'G*', 'C*', 'C*', 'G*', 'G*', 'D*', 'D*'], bpm: 60, pattern: 'w', title: 'G, C und D im Takt', text: 'Ein Schlag pro Takt. Zum Umgreifen hast du drei Zählzeiten.' },
+            { t: 'song', song: 'will-the-circle~einstieg', mode: 'listen', title: 'Erst anhören', text: 'Hör dir den Song einmal an und schau mit, wann G, C und D kommen.' },
             { t: 'song', song: 'will-the-circle~einstieg', mode: 'wait' },
             { t: 'song', song: 'will-the-circle~einstieg', mode: 'play', tempo: 0.8 }
           ]
@@ -140,6 +142,16 @@
             { t: 'info', title: 'I – IV – V', text: 'G, C und D tragen hunderte Country-Songs, von Hank Williams bis Tyler Childers. Jetzt auf jede Zählzeit: **1 – 2 – 3 – 4**. Der Arm pendelt durch, auch wenn du mal danebenliegst.' },
             { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'D', 'G'], bpm: 60, pattern: 'q' },
             { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 70, pattern: 'q' }
+          ]
+        },
+        {
+          id: 'l1-auf', title: 'Ab und Auf', min: 5,
+          steps: [
+            { t: 'info', title: 'Die Hand pendelt immer', text: 'Runter auf jeder Zahl, hoch auf dem **und** dazwischen: **1 und 2 und 3 und 4 und**. Die Hand pendelt gleichmäßig weiter wie ein Uhrpendel. Beim Aufschlag reichen die drei, vier dünnen Saiten. Auf Nylon geht es runter mit der Daumenkuppe und hoch mit dem Nagel des Zeigefingers. Die App hört auf beides. Der Aufschlag darf ruhig leiser sein als der Abschlag.' },
+            { t: 'rhythm', listen: true, chords: ['G', 'G'], bpm: 60, pattern: 'du', title: 'Erst anhören', text: 'So klingt Ab-Auf. ▼ heißt runter, ▲ heißt hoch.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'du', title: 'Ab-Auf mit leeren Saiten', text: 'Erst ohne Griff, damit sich die Hand ans Pendeln gewöhnt.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C'], bpm: 60, pattern: 'du', title: 'Ab-Auf mit G und C' },
+            { t: 'rhythm', chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'], bpm: 66, pattern: 'ddu', title: 'Ab, Ab-Auf', text: 'Jetzt nur noch auf **2 und** und **4 und** hoch: **Ab, Ab-Auf, Ab, Ab-Auf**. Die Hand pendelt trotzdem durch, auf den anderen „und“ schwingt sie in der Luft.' }
           ]
         },
         {
@@ -223,6 +235,17 @@
             { t: 'chord', chord: 'B7', reps: 3 },
             { t: 'change', chords: ['E', 'B7'], reps: 6 },
             { t: 'rhythm', chords: ['E', 'E', 'A', 'A', 'B7', 'B7', 'E', 'E'], bpm: 76, pattern: 'bc' }
+          ]
+        },
+        {
+          id: 'l2-folk', title: 'Der Folk-Schlag', min: 5,
+          steps: [
+            { t: 'info', title: 'Ab, Ab-Auf, Auf-Ab-Auf', text: 'Der meistgespielte Schlag in Country und Folk, zum Beispiel bei Wagon Wheel. Gezählt: **1, 2 und, und 4 und**. Auf der **3** trifft die Hand nichts: Sie schwingt runter in der Luft und kommt mit einem Aufschlag zurück. Genau dieser Luftschlag macht den Groove.' },
+            { t: 'rhythm', listen: true, chords: ['G', 'G'], bpm: 66, pattern: 'folk', title: 'Erst anhören', text: 'Hör auf die Lücke auf der 3.' },
+            { t: 'rhythm', chords: ['Leersaiten', 'Leersaiten', 'Leersaiten', 'Leersaiten'], bpm: 60, pattern: 'folk', title: 'Folk-Schlag mit leeren Saiten' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C'], bpm: 66, pattern: 'folk', title: 'Mit G und C' },
+            { t: 'rhythm', chords: ['G', 'C', 'D', 'G', 'G', 'C', 'D', 'G'], bpm: 72, pattern: 'folk', title: 'G, C und D' },
+            { t: 'song', song: 'will-the-circle', mode: 'play', pattern: 'folk', tempo: 0.66 }
           ]
         },
         {
@@ -924,7 +947,15 @@
     w: { name: 'Ein Schlag pro Takt', hits: beats => [{ at: 0, k: 's' }] },
     h: { name: 'Halbe (1 und 3)', hits: beats => beats === 3 ? [{ at: 0, k: 's' }] : [{ at: 0, k: 's' }, { at: 2, k: 's' }] },
     q: { name: 'Viertel', hits: beats => Array.from({ length: beats }, (_, i) => ({ at: i, k: 's' })) },
-    bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] }
+    bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] },
+    // Mit Aufschlägen: dir 'up' = von unten nach oben (Pfeil hoch im Laufband)
+    du: { name: 'Ab-Auf in Achteln', hits: beats => Array.from({ length: beats * 2 }, (_, i) => ({ at: i / 2, k: 's', dir: i % 2 ? 'up' : 'down' })) },
+    ddu: { name: 'Ab, Ab-Auf', hits: beats => beats === 3
+      ? [{ at: 0, k: 's', dir: 'down' }, { at: 1, k: 's', dir: 'down' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2, k: 's', dir: 'down' }]
+      : [{ at: 0, k: 's', dir: 'down' }, { at: 1, k: 's', dir: 'down' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2, k: 's', dir: 'down' }, { at: 3, k: 's', dir: 'down' }, { at: 3.5, k: 's', dir: 'up' }] },
+    folk: { name: 'Folk-Schlag', hits: beats => beats === 3
+      ? [{ at: 0, k: 's', dir: 'down' }, { at: 1, k: 's', dir: 'down' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2, k: 's', dir: 'down' }, { at: 2.5, k: 's', dir: 'up' }]
+      : [{ at: 0, k: 's', dir: 'down' }, { at: 1, k: 's', dir: 'down' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2.5, k: 's', dir: 'up' }, { at: 3, k: 's', dir: 'down' }, { at: 3.5, k: 's', dir: 'up' }] }
   };
 
   const api = { LEVELS, SONGS, PATTERNS, GROUPS };

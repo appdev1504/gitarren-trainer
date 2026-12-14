@@ -1,8 +1,17 @@
-"""Mikro-Ersatz für die Ende-zu-Ende-Tests von Level 0: python3 test/gen_e2e_mini.py
-g_mini.wav: Mini-G angeschlagen · em_strings.wav: Em Saite für Saite · open_w60.wav: Leersaiten alle 2 s"""
+"""Mikro-Ersatz für die Ende-zu-Ende-Tests von Level 0 und v0.10: python3 test/gen_e2e_mini.py
+g_mini.wav: Mini-G angeschlagen · em_strings.wav: Em Saite für Saite · open_w60.wav: Leersaiten alle 2 s
+c_am.wav: C und Am im Wechsel · open_du60.wav: Leersaiten ab und auf in Achteln (60 BPM)
+open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_audio import strum, pluck, seq, write, SHAPES, STRINGS
+from gen_audio import strum, pluck, seq, write, SHAPES, STRINGS, SR
+import numpy as np
+
+
+def click(f):
+    # Metronom-Klick wie in der App (kurzer Sinus-Piepser), z. B. aus dem Lautsprecher ins Mikro
+    n = int(0.03 * SR)
+    return 0.35 * np.sin(2 * np.pi * f * np.arange(n) / SR) * np.exp(-np.arange(n) / (0.006 * SR))
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'e2e')
 G_MINI = [-1, -1, 0, 0, 0, 3]
@@ -28,4 +37,30 @@ if __name__ == '__main__':
         ev.append((t, strum(SHAPES['OPEN'], 2.0, 'down', amp=0.5)))
         t += 2.0
     write(f'{OUT}/open_w60.wav', seq(ev, t + 0.5))
+
+    ev, t = [], 0.4
+    for k in range(10):
+        ev.append((t, strum(SHAPES['C'] if k % 2 == 0 else SHAPES['Am'], 1.4, 'down', amp=0.5)))
+        t += 1.5
+    write(f'{OUT}/c_am.wav', seq(ev, t + 0.5))
+
+    ev, t = [], 0.4
+    for k in range(40):
+        up = k % 2 == 1
+        ev.append((t, strum([-1, -1, 0, 0, 0, 0] if up else SHAPES['OPEN'], 0.9, 'up' if up else 'down', amp=0.28 if up else 0.5)))
+        t += 0.5
+    write(f'{OUT}/open_du60.wav', seq(ev, t + 0.5))
+
+    # Nur Abschläge (die Aufschläge ausgelassen) und nur Metronom-Klicks, beide im Achtelraster bei 60 BPM
+    ev, t = [], 0.4
+    for k in range(20):
+        ev.append((t, strum(SHAPES['OPEN'], 0.9, 'down', amp=0.5)))
+        t += 1.0
+    write(f'{OUT}/open_d60.wav', seq(ev, t + 0.5))
+    # Metronom aus dem Lautsprecher, wie die App es spielt: ein Klick pro Schlag (60 BPM), der erste im Takt höher
+    ev, t = [], 0.4
+    for k in range(20):
+        ev.append((t, click(2900 if k % 4 == 0 else 2000)))
+        t += 1.0
+    write(f'{OUT}/clicks60.wav', seq(ev, t + 0.5))
     print('ok')

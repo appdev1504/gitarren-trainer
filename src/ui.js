@@ -41,7 +41,8 @@
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
     headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
-    wave: '<path d="M3 12h2l2-6 3 12 3-15 3 15 2-6h3"/>'
+    wave: '<path d="M3 12h2l2-6 3 12 3-15 3 15 2-6h3"/>',
+    up: '<path d="M8 20V5M3 10l5-5 5 5M16 4v15M11 14l5 5 5-5"/>'
   };
   U.icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 
@@ -76,6 +77,9 @@
       if (f < 0) s += `<text x="${x(i)}" y="${top - 7}" class="xo" text-anchor="middle">×</text>`;
       else if (f === 0) s += `<circle cx="${x(i)}" cy="${top - 10.5}" r="3.6" class="open"/>`;
       else if (!(bx && f === bx.f && fg[i] === 1 && i >= bx.lo && i <= bx.hi)) {
+        const si = lefty ? 5 - i : i;
+        if (o.keep && o.keep.has(si)) s += `<circle cx="${x(i)}" cy="${y(f)}" r="9.2" class="mk-keep"/>`;
+        else if (o.glide && o.glide.has(si)) s += `<circle cx="${x(i)}" cy="${y(f)}" r="9.2" class="mk-glide"/>`;
         s += `<circle cx="${x(i)}" cy="${y(f)}" r="6.4" class="dot"/>`;
         if (fg[i]) s += `<text x="${x(i)}" y="${y(f) + 3.6}" class="fing" text-anchor="middle">${fg[i] === 5 ? 'D' : fg[i]}</text>`;
       }
@@ -142,6 +146,9 @@
       if (!(f > 0)) return;
       if (bx && f === bx.f && fg[i] === 1 && i >= bx.lo && i <= bx.hi) return;
       const cx = X(nutX + (f - base + 0.5) * fw), cy = yI(i), fing = fg[i] || 0;
+      // Wechsel: Ring um Finger, die liegen bleiben (durchgezogen) oder nur gleiten (gestrichelt)
+      if (o.keep && o.keep.has(i)) s += `<circle cx="${cx}" cy="${cy}" r="${(r + 3.6).toFixed(1)}" class="mk-keep"/>`;
+      else if (o.glide && o.glide.has(i)) s += `<circle cx="${cx}" cy="${cy}" r="${(r + 3.6).toFixed(1)}" class="mk-glide"/>`;
       s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${U.FINGER[fing] || '#6b7280'}" class="fd-dot"/>`;
       s += `<text x="${cx}" y="${cy + (C ? 5 : 4.4)}" class="fd-num" text-anchor="middle">${fing === 5 ? 'D' : (fing || '')}</text>`;
     });

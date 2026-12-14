@@ -228,7 +228,8 @@
             if (Math.floor(h.at) !== inBar) continue;
             const dt = (h.at - inBar) * spb;
             if (h.k === 'b') S.note(ev.midi[0], t + dt, 0.55, out);
-            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (o.pattern === 'bc' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', 0.42, 0.016, out);
+            // Aufschlag: nur die dünnen Saiten und etwas leiser, wie bei echten Spielern
+            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (o.pattern === 'bc' || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
           }
         }
       }

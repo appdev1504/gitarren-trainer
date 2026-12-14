@@ -262,7 +262,9 @@
       const raw = 10 * Math.log10(r / hop + 1e-12);
       this.level = raw;
       this.peakLevel = Math.max(raw, this.peakLevel - 0.35);
-      if (raw < this.floor) this.floor = raw; else this.floor += 0.004;
+      // Grundrauschen nachführen. Digitale Stille (Mikro startet, iOS stummgeschaltet) zählt nicht, sonst fiele die
+      // Schwelle auf −120 dB und bräuchte über eine Minute, um wieder zum echten Raumrauschen zu steigen.
+      if (raw > -100) { if (raw < this.floor) this.floor = raw; else this.floor += 0.004; }
       // Spektraler Fluss: neue Energie an neuen Frequenzen. Erkennt jeden frisch gezupften Ton,
       // auch wenn der vorige Akkord noch klingt (Lautstärke allein steigt bei langsamen Anschlägen zu sanft).
       const n = this.fluxN, mag = this.fluxSpec.run(this.copy(this.fluxBuf, s + hop));
@@ -342,7 +344,8 @@
       for (let k = k0; k <= k1; k++) { tot += post[k] * post[k]; if (post[k] > mx) mx = post[k]; }
       // Tonale Peaks: deutlich über dem lokalen Median (Rauschen/Drums haben das kaum)
       const nb = new Float64Array(16);
-      let pk = 0, ePost = 0, ePre = 0, strong = 0;
+      let pk = 0, ePost = 0, ePre = 0, strong = 0, loPost = 0, loPre = 0;
+      const kLo = Math.ceil(1500 * n / sr);   // unter dem Metronom-Klick (2 und 2,9 kHz)
       for (let k = k0 + 1; k < k1; k++) {
         const v = post[k];
         if (!(v > post[k - 1] && v >= post[k + 1] && v > mx * 0.04)) continue;
@@ -351,15 +354,29 @@
         nb.sort();
         const med = (nb[7] + nb[8]) / 2;
         if (v < 2.5 * med) continue;
-        const ep = post[k - 1] ** 2 + v * v + post[k + 1] ** 2;
+        const ep = post[k - 1] ** 2 + v * v + post[k + 1] ** 2, eq = pre[k - 1] ** 2 + pre[k] ** 2 + pre[k + 1] ** 2;
         pk += ep; ePost += ep;
-        ePre += pre[k - 1] ** 2 + pre[k] ** 2 + pre[k + 1] ** 2;
+        ePre += eq;
+        if (k < kLo) { loPost += ep; loPre += eq; }
         strong++;
         k++;
       }
-      return { tonal: tot > 0 ? Math.min(1, pk / tot) : 0, ratio: (ePost + 1e-12) / (ePre + 1e-12), peaks: strong };
+      // ratioLo: neue Energie in den Saiten-Teiltönen unter 1,5 kHz (Klicks und Becken bringen dort nichts)
+      return { tonal: tot > 0 ? Math.min(1, pk / tot) : 0, ratio: (ePost + 1e-12) / (ePre + 1e-12), ratioLo: (loPost + 1e-12) / (loPre + 1e-12), peaks: strong };
     }
     strumReady(onsetFrame) { return this.total >= onsetFrame + 960 + 4096; }
+    // Gezielt nachhören, ob zwischen `from` und `to` leise angeschlagen wurde (Aufschlag): die Stelle, an der die
+    // Saiten-Teiltöne unter 1,5 kHz am stärksten neu angeregt wurden. Ein verklingender Akkord bringt dort nichts dazu,
+    // Klicks, Hi-Hat und Becken liegen darüber. Viel empfindlicher als der Onset-Detektor, weil die Stelle bekannt ist.
+    upScan(from, to, step = 480) {
+      let best = null;
+      for (let f = from; f <= to; f += step) {
+        const i = this.strumInfo(f);
+        if (i.peaks >= 8 && (!best || i.ratioLo > best.ratioLo)) { i.frame = f; best = i; }
+      }
+      if (best) best.db = this.rmsDb(4096, best.frame + 960 + 4096);
+      return best;
+    }
   }
 
   // Teiltöne (unter 1,6 kHz) für die Anschlagsprüfung

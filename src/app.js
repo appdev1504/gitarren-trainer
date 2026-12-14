@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.9.1';
+  const VERSION = '0.10.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -19,7 +19,10 @@
     rhythm: null,    // gleitendes Timing aus Songs im Takt (0..1)
     bestCombo: 0, missions: null, badges: {}, badgesInit: false,
     yt: {},          // songId -> { v: Video-ID, map: [[Videozeit, Zählzeit], …], off: Versatz in s, rate }
-    workout: null    // Tagestraining: { day, done: [Block-IDs], xp0, fin }
+    workout: null,   // Tagestraining: { day, done: [Block-IDs], xp0, fin, snap }
+    rev: {},         // Wiederholung mit Abstand: 'c:G' / 'w:C|G' -> { box 1–5, due, last (Tagesnummer), n }
+    revInit: false,
+    news: null       // zuletzt gesehener Neuigkeiten-Hinweis (Versions-ID)
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -164,7 +167,11 @@
     set.delete('Leersaiten');
     return set;
   }
-  function markKnown(c) { if (c && c !== 'Leersaiten' && !st.known[c]) { st.known[c] = Date.now(); save(); checkBadges(); } }
+  function markKnown(c) {
+    if (!c || c === 'Leersaiten') return;
+    if (!st.rev['c:' + c] && T.shapeFor(c)) revItem('c:' + c);
+    if (!st.known[c]) { st.known[c] = Date.now(); save(); checkBadges(); }
+  }
   // Wechselzeiten pro Akkordpaar (gleitender Mittelwert)
   const chgKey = (a, b) => [a, b].sort().join('|');
   function recordChange(a, b, secs) {
@@ -175,11 +182,62 @@
     c.n++;
     c.best = Math.min(c.best, secs);
     st.chg[k] = c;
+    if (!st.rev['w:' + k]) revItem('w:' + k);
     save();
     track('wechsel', 1);
   }
   function weakChanges(n = 2) {
     return Object.entries(st.chg).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].avg - a[1].avg).slice(0, n).map(([k, v]) => ({ pair: k.split('|'), avg: v.avg }));
+  }
+
+  /* ================= Wiederholung mit Abstand (Leitner-Boxen) =================
+     Jeder Griff und jeder Wechsel wandert bei Erfolg eine Box weiter und kommt dann seltener dran:
+     Box 1 täglich … Box 5 alle 14 Tage. Hakt es, geht er eine Box zurück und kommt morgen wieder. */
+  const REV_DAYS = [0, 1, 2, 4, 7, 14];
+  const REV_NAME = ['', 'Wackelt', 'Klappt oft', 'Wird sicher', 'Sitzt', 'Sicher'];
+  const CHG_GOAL = [4, 4, 3, 2.5, 2, 1.6];   // Ziel-Sekunden pro Wechsel je Box
+  const dayNo = (k = dayKey()) => Math.round(new Date(k + 'T12:00:00').getTime() / 864e5);
+  const revKey = { chord: c => 'c:' + c, change: (a, b) => 'w:' + chgKey(a, b) };
+  function revItem(key) {
+    const t = dayNo();
+    if (!st.rev[key]) st.rev[key] = { box: 1, due: t + 1, last: t, n: 0 };
+    return st.rev[key];
+  }
+  // v: 'good' | 'ok' | 'bad'. Nur fällige Einträge steigen auf, damit Dauerüben an einem Tag nichts aufbläht.
+  function revResult(key, v) {
+    if (!key || /Leersaiten/.test(key)) return;
+    const t = dayNo(), it = revItem(key), due = it.due <= t;
+    if (due) {
+      if (v === 'good') it.box = Math.min(5, it.box + 1);
+      if (v === 'bad') it.box = Math.max(1, it.box - 1);
+      it.due = t + (v === 'good' ? REV_DAYS[it.box] : 1);
+    } else if (v === 'bad') { it.box = Math.max(1, it.box - 1); it.due = t + 1; }
+    it.last = t; it.n++;
+    save();
+  }
+  const revChord = (c, v) => revResult(revKey.chord(c), v);
+  function revChange(a, b, avg) {
+    if (!a || !b || a === b || !(avg > 0)) return;
+    const it = revItem(revKey.change(a, b)), goal = CHG_GOAL[it.box];
+    revResult(revKey.change(a, b), avg <= goal ? 'good' : avg <= goal * 1.5 ? 'ok' : 'bad');
+  }
+  // Fällige Wiederholungen: am längsten überfällig zuerst, dann die schwächsten; Wechsel und Griffe gemischt
+  function revDue(max = 3) {
+    const t = dayNo(), known = knownChords(false);
+    const items = Object.entries(st.rev).filter(([k, v]) => v.due <= t && (k.startsWith('w:') ? k.slice(2).split('|').every(c => known.has(c)) : known.has(k.slice(2))))
+      .sort((x, y) => (x[1].due - y[1].due) || (x[1].box - y[1].box));
+    const w = items.filter(([k]) => k.startsWith('w:')), c = items.filter(([k]) => k.startsWith('c:')), out = [];
+    while (out.length < max && (w.length || c.length)) { if (w.length) out.push(w.shift()); if (out.length < max && c.length) out.push(c.shift()); }
+    return out.map(([k, v]) => ({ key: k, kind: k[0] === 'w' ? 'change' : 'chord', chords: k.slice(2).split('|'), box: v.box, over: t - v.due }));
+  }
+  const revDueCount = () => { const t = dayNo(), known = knownChords(false); return Object.entries(st.rev).filter(([k, v]) => v.due <= t && k.slice(2).split('|').every(c => known.has(c))).length; };
+  // Beim ersten Start mit v0.10: bekannte Griffe und gemessene Wechsel übernehmen
+  function revSeed() {
+    if (st.revInit) return;
+    const t = dayNo();
+    for (const c of knownChords(false)) if (T.shapeFor(c) && !st.rev['c:' + c]) st.rev['c:' + c] = { box: 2, due: t, last: t - 1, n: 1 };
+    for (const [k, v] of Object.entries(st.chg)) if (v.n >= 2 && !st.rev['w:' + k]) st.rev['w:' + k] = { box: v.avg <= 2 ? 3 : v.avg <= 3 ? 2 : 1, due: t, last: t - 1, n: 1 };
+    st.revInit = true;
   }
 
   // Tagesaufgaben: drei pro Tag, jeden Tag andere
@@ -348,14 +406,19 @@
       steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit ${song.lv ? 'dem Anschlag dieser Stufe' : 'dem Original-Anschlag'}. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
     stages.push({ id: 'auftritt', ic: 'star', title: 'Auftritt', sub: `ganzer Song · ${song.bpm} BPM`, pass: 2, min: Math.max(1, Math.round(fb / song.bpm + 0.3)),
       steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song ${easy ? 'im ruhigen Einstiegs-Tempo' : 'im Originaltempo'}. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
+    // 0 Erst anhören: Wer den Song im Ohr hat, lernt ihn schneller (Gitarre spielt vor, du schaust mit)
+    stages.unshift({ id: 'anhoeren', ic: 'ear', title: 'Anhören', sub: `${shortTxt} · Gitarre spielt vor`, pass: 1, min: Math.max(1, Math.round(sb / song.bpm + 0.3)),
+      steps: [{ t: 'song', songObj: short, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
     return { song, capo, stages };
   }
   function pathState(song) {
     const p = songPath(song);
     let cur = -1, done = 0;
+    // Wege, die schon vor v0.10 begonnen wurden, beginnen nicht wieder beim Anhören
+    const begun = p.stages.some(sg => sg.id !== 'anhoeren' && st.stages[song.id + ':' + sg.id]);
     p.stages.forEach((sg, i) => {
       sg.rec = st.stages[song.id + ':' + sg.id] || null;
-      sg.passed = !!(sg.rec && sg.rec.stars >= sg.pass);
+      sg.passed = !!(sg.rec && sg.rec.stars >= sg.pass) || (sg.id === 'anhoeren' && begun);
       if (sg.passed) done++; else if (cur < 0) cur = i;
     });
     p.stages.forEach((sg, i) => { sg.cur = i === cur; sg.locked = cur >= 0 && i > cur; });
@@ -482,7 +545,7 @@
       if (at >= tl.total) continue;
       const ev = eventAt(tl, at);
       if (!ev || ev.nc) continue;
-      hits.push({ at, k: h.k, ev, res: null });
+      hits.push({ at, k: h.k, dir: h.dir, ev, res: null });
     }
     return hits;
   }
@@ -670,6 +733,17 @@
   /* ================= Ansichten ================= */
   const VIEWS = {}, BIND = {};
 
+  // Einmaliger Hinweis auf „Heute“, was die neue Version bringt
+  const NEWS = { id: '0.10', title: 'Neu: Effektiver üben', items: [
+    'Wiederholen mit System: Was hakt, kommt morgen wieder, was sitzt, seltener.',
+    'Tipps für jeden Griffwechsel: welche Finger liegen bleiben.',
+    'Ab- und Aufschläge mit Pfeilen und die Lektion „Ab und Auf“.',
+    'Jeder Song-Weg beginnt mit Anhören.'] };
+  function newsCard() {
+    if (st.news === NEWS.id) return '';
+    return `<article class="card news"><div class="newsh"><span class="kicker">${esc(NEWS.title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
+      <ul>${NEWS.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn" data-newsgo>${icon('star')}Meine Griffe ansehen</button></article>`;
+  }
   VIEWS.heute = () => {
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
     const nl = nextLesson(), stk = streak(), lv = levelOf(st.xp);
@@ -694,7 +768,7 @@
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad">${workoutCard()}<div class="home"><div class="hc">
+      <section class="pad">${workoutCard()}${newsCard()}<div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -729,6 +803,8 @@
   BIND.heute = v => {
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
+      const nw = e.target.closest('[data-newsx],[data-newsgo]');
+      if (nw) { st.news = NEWS.id; save(); render(); if (nw.matches('[data-newsgo]')) openMyChords(); return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -886,6 +962,7 @@
   VIEWS.werkzeuge = () => `<header class="top"><h1>Werkzeuge</h1></header>
     <section class="pad tools">
       ${[['tuner', 'tuner', 'Stimmgerät', 'Automatische Saitenerkennung, Standardstimmung'],
+         ['griffe', 'star', 'Meine Griffe', 'Was sitzt und was du heute wiederholen solltest'],
          ['chords', 'grid', 'Griff-Bibliothek', 'Alle Griffe zum Anhören und Testen'],
          ['change', 'swap', 'Wechsel-Training', 'Eine Minute, zwei Akkorde, so viele Wechsel wie möglich'],
          ['metro', 'metro', 'Metronom', 'Tempo, Takt und Tap-Tempo'],
@@ -925,6 +1002,7 @@
       <div class="week">${weekBars()}</div>
       <h3 class="sec">Fähigkeiten</h3>
       <div class="skills">${skills().map(k => `<div class="sk"><div class="skh"><b>${esc(k.name)}</b><span>Stufe ${k.lv}</span></div><div class="skbar"><i style="width:${k.lv * 10}%"></i></div><small>${esc(k.info)}</small></div>`).join('')}</div>
+      <button class="tool mychords" data-mychords>${icon('star')}<span><b>Meine Griffe</b><small>${(() => { const n = revDueCount(); return n ? `${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'} heute fällig` : 'Wie sicher jeder Griff und Wechsel sitzt'; })()}</small></span></button>
       <h3 class="sec">Abzeichen <small class="cnt">${BADGES.filter(b => st.badges[b.id]).length} von ${BADGES.length}</small></h3>
       <div class="badges">${BADGES.map(b => `<div class="bd${st.badges[b.id] ? ' on' : ''}"><span class="bi">${icon(st.badges[b.id] ? b.ic : 'lock')}</span><b>${esc(b.name)}</b><small>${esc(b.text)}</small></div>`).join('')}</div>
       <h3 class="sec">Einstellungen</h3>
@@ -960,6 +1038,7 @@
     v.addEventListener('click', e => {
       const dg = e.target.closest('[data-dg]');
       if (dg) { st.settings.diag = dg.dataset.dg; U.style = dg.dataset.dg; save(); render(); return; }
+      if (e.target.closest('[data-mychords]')) return openMyChords();
       if (e.target.closest('[data-tool]')) return openTool('latency');
       if (e.target.closest('[data-export]')) {
         const txt = JSON.stringify(st);
@@ -994,6 +1073,7 @@
   function openTool(id) {
     if (id === 'tuner') return openTuner();
     if (id === 'chords') return openChordLib();
+    if (id === 'griffe') return openMyChords();
     if (id === 'change') return openChangeTrainer();
     if (id === 'metro') return openMetronome();
     if (id === 'latency') return openLatency();
@@ -1093,6 +1173,37 @@
       }, 50);
       o.add(() => clearInterval(id));
     });
+  }
+
+  /* ================= Meine Griffe: Stand der Wiederholung ================= */
+  function revWhen(due) {
+    const d = due - dayNo();
+    return d <= 0 ? 'heute fällig' : d === 1 ? 'morgen wieder' : `in ${d} Tagen wieder`;
+  }
+  const revBar = box => `<span class="rbar" aria-label="Stufe ${box} von 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= box ? 'on' : ''}"></i>`).join('')}</span>`;
+  function openMyChords() {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Meine Griffe</h2><span></span></header><div class="ovb mych"></div>`);
+    const body = $('.mych', o.el);
+    function draw() {
+      if (o.closed) return;
+      const known = knownChords(false), t = dayNo(), n = revDueCount();
+      const items = Object.entries(st.rev).filter(([k]) => k.slice(2).split('|').every(c => known.has(c)));
+      const chords = items.filter(([k]) => k[0] === 'c').sort((a, b) => (a[1].box - b[1].box) || (a[1].due - b[1].due));
+      const pairs = items.filter(([k]) => k[0] === 'w').sort((a, b) => (a[1].box - b[1].box) || (a[1].due - b[1].due));
+      body.innerHTML = `<p class="note">Was sitzt, kommt seltener dran, was hakt, morgen wieder. So bleibt alles im Kopf, ohne dass du stundenlang wiederholen musst.</p>
+        ${n ? `<div class="revdue"><div><b>${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'} heute fällig</b><small>Dauert etwa zwei Minuten</small></div><button class="btn primary" data-revgo>${icon('play')}Jetzt wiederholen</button></div>`
+          : `<div class="revdue ok"><div><b>Heute ist alles wiederholt</b><small>${items.length ? 'Morgen kommt das Nächste dran.' : 'Sobald du Griffe gelernt hast, tauchen sie hier auf.'}</small></div></div>`}
+        ${chords.length ? `<h3 class="sec">Griffe</h3><div class="revgrid">${chords.map(([k, v]) => `<button class="revc${v.due <= t ? ' due' : ''}" data-rc="${esc(k.slice(2))}"><b>${U.cnH(k.slice(2))}</b>${revBar(v.box)}<small>${REV_NAME[v.box]} · ${revWhen(v.due)}</small></button>`).join('')}</div>` : ''}
+        ${pairs.length ? `<h3 class="sec">Wechsel</h3><div class="revlist">${pairs.map(([k, v]) => { const [a, b] = k.slice(2).split('|'), c = st.chg[k.slice(2)]; return `<button class="revw${v.due <= t ? ' due' : ''}" data-rw="${esc(k.slice(2))}"><span><b>${U.cnH(a)} ↔ ${U.cnH(b)}</b><small>${c ? `Ø ${fmt1(c.avg)} s · Bestwert ${fmt1(c.best)} s` : 'noch nicht gemessen'} · Ziel ${fmt1(CHG_GOAL[v.box])} s</small></span>${revBar(v.box)}<small class="rw">${REV_NAME[v.box]} · ${revWhen(v.due)}</small></button>`; }).join('')}</div>` : ''}`;
+    }
+    o.el.addEventListener('click', e => {
+      if (e.target.closest('[data-revgo]')) return openWarmup(draw);
+      const c = e.target.closest('[data-rc]');
+      if (c) return openChordTest(c.dataset.rc);
+      const w = e.target.closest('[data-rw]');
+      if (w) { const [a, b] = w.dataset.rw.split('|'); openDrill(a, b, 0, draw); }
+    });
+    draw();
   }
 
   /* ================= Griff-Check: Saite für Saite ================= */
@@ -1196,7 +1307,7 @@
         <h3>${first === n ? 'Alle Saiten klingen sauber!' : `${first} von ${n} Saiten auf Anhieb sauber`}</h3>
         <p class="lead">${first === n ? 'Genau so soll der Griff klingen.' : bad.length ? esc(`Noch nicht sauber: ${bad.map(i => U.SN[i]).join(', ')}. ${chordTip(sym)}`) : 'Am Ende hat jede Saite geklungen. Beim nächsten Mal klappt es auf Anhieb.'}</p>
         <div class="btnrow"><button class="btn" data-gagain>${icon('restart')}Nochmal prüfen</button><button class="btn primary" data-gdone>Weiter</button></div></div>`;
-      if (first === n) jingle(3);
+      if (first === n) { jingle(3); revChord(sym, 'good'); }
       $('[data-gagain]', box).addEventListener('click', start);
       $('[data-gdone]', box).addEventListener('click', () => { if (onDone) onDone(n ? first / n : 1); });
     }
@@ -1219,11 +1330,19 @@
     const optHTML = sel => `<optgroup label="Volle Griffe">${LIB.slice(0, 16).map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup><optgroup label="Mini-Griffe">${MINI_LIB.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(U.cn(c))}</option>`).join('')}</optgroup>`;
     if (!opts.includes(pick[0]) || !opts.includes(pick[1])) pick.splice(0, 2, 'G', 'C');
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Wechsel-Training</h2><span></span></header>
-      <div class="ovb"><p class="note">Eine Minute lang zwischen zwei Akkorden wechseln. Jeder erkannte Wechsel zählt. Das ist die schnellste Methode, Griffwechsel flüssig zu bekommen.</p>
+      <div class="ovb"><p class="note ctnote">Eine Minute lang zwischen zwei Akkorden wechseln. Jeder erkannte Wechsel zählt. Das ist die schnellste Methode, Griffwechsel flüssig zu bekommen.</p>
       <div class="pickrow"><select data-a aria-label="Erster Griff">${optHTML(pick[0])}</select>${icon('swap')}<select data-b aria-label="Zweiter Griff">${optHTML(pick[1])}</select></div>
-      <p class="best"></p><div class="ct"></div></div>`, { practice: true });
+      <p class="best"></p><p class="ctip pre"></p><div class="ct"></div></div>`, { practice: true });
     const box = $('.ct', o.el);
-    const best = () => { const a = $('[data-a]', o.el).value, b = $('[data-b]', o.el).value, k = [a, b].sort().join('-'); $('.best', o.el).textContent = st.changes[k] ? `Dein Rekord: ${st.changes[k]} Wechsel` : 'Noch kein Rekord'; };
+    const best = () => {
+      const a = $('[data-a]', o.el).value, b = $('[data-b]', o.el).value, k = [a, b].sort().join('-');
+      $('.best', o.el).textContent = st.changes[k] ? `Dein Rekord: ${st.changes[k]} Wechsel` : 'Noch kein Rekord';
+      // Tipp für beide Richtungen, wenn sie sich unterscheiden
+      const t1 = a !== b ? changeTip(a, b, 2) : '', t2 = a !== b ? changeTip(b, a, 2) : '';
+      const ct = $('.ctip.pre', o.el);
+      ct.innerHTML = t1 ? `<b>${U.cnH(a)} → ${U.cnH(b)}:</b> ${esc(t1)}${t2 && t2 !== t1 ? `<br><b>${U.cnH(b)} → ${U.cnH(a)}:</b> ${esc(t2)}` : ''}` : '';
+      ct.hidden = !t1;
+    };
     best();
     o.el.addEventListener('change', best);
     micGate(box, () => {
@@ -1245,6 +1364,41 @@
   }
 
   // Wechsel üben: entweder Anzahl (reps) oder Zeit (secs). cb(anzahl, durchschnittszeit)
+  /* ================= Wechsel-Tipps: Ankerfinger ================= */
+  const FNAME = { 1: 'Zeigefinger', 2: 'Mittelfinger', 3: 'Ringfinger', 4: 'kleiner Finger' };
+  const FACC = { 1: 'den Zeigefinger', 2: 'den Mittelfinger', 3: 'den Ringfinger', 4: 'den kleinen Finger' };
+  const SDAT = ['tiefen E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohen e-Saite'];
+  const SFROM = ['tiefen E-', 'A-', 'D-', 'G-', 'B-', 'hohen e-'];
+  // „Der Ringfinger“, „Zeige- und Mittelfinger“
+  function fingersTxt(gs) {
+    if (gs.length === 1) return gs[0] === 4 ? 'Der kleine Finger' : 'Der ' + FNAME[gs[0]];
+    const n = gs.map(g => FNAME[g]), last = n.pop();
+    return (gs.includes(4) ? n : n.map(x => x.replace('finger', '-'))).join(', ') + ' und ' + last;
+  }
+  // Tipp für den Wechsel a → b aus den Griffbildern: was bleibt liegen, was gleitet, was zuerst
+  function changeTip(a, b, max = 2) {
+    const m = T.moveInfo(a, b);
+    if (!m) return '';
+    const out = [];
+    if (m.shift) out.push(`${fingersTxt(m.hop.map(h => h.g))} rutschen zusammen eine Saite weiter zu den ${m.shift > 0 ? 'dünnen' : 'dicken'} Saiten, die Form bleibt gleich.`);
+    if (m.keep.length) out.push(`${fingersTxt(m.keep.map(k => k.g))} ${m.keep.length > 1 ? 'bleiben' : 'bleibt'} liegen.`);
+    for (const x of m.slide) out.push(`${fingersTxt([x.g])} gleitet auf der ${SDAT[x.s]} vom ${x.from}. in den ${x.to}. Bund.`);
+    if (!m.shift) for (const h of m.hop) out.push(`${fingersTxt([h.g])} bleibt im ${h.f}. Bund und wechselt von der ${SFROM[h.from]} auf die ${U.SN[h.to]}.`);
+    const rest = [...m.move, ...m.add].sort((x, y) => x.s - y.s);
+    if (out.length) {
+      if (rest.length === 1) { const r = rest[0]; out.push(m.add.includes(r) ? `Dazu kommt ${FACC[r.g].replace(/^den /, 'der ').replace('kleinen', 'kleine')} auf die ${U.SN[r.s]}, ${r.f}. Bund.` : `Nur ${FACC[r.g].replace(/^den /, 'der ').replace('kleinen', 'kleine')} wandert auf die ${U.SN[r.s]}, ${r.f}. Bund.`); }
+    } else if (rest.length === 1) out.push(`Setz ${FACC[rest[0].g]} auf die ${U.SN[rest[0].s]}, ${rest[0].f}. Bund.`);
+    else if (rest.length === 2) out.push(`Setz zuerst ${FACC[rest[0].g]} auf die ${U.SN[rest[0].s]}, ${rest[0].f}. Bund, dann ${FACC[rest[1].g]} auf die ${U.SN[rest[1].s]}, ${rest[1].f}. Bund.`);
+    else if (rest.length) out.push(`Setz zuerst ${FACC[rest[0].g]} auf die ${U.SN[rest[0].s]}, ${rest[0].f}. Bund.`, 'Der Basston klingt beim Anschlag zuerst, die anderen Finger folgen.');
+    return out.slice(0, max).join(' ');
+  }
+  // Welche Saiten im Zielgriff liegen bleiben bzw. nur gleiten (für die Ringe im Griffbild)
+  function changeMarks(a, b) {
+    const m = a && b ? T.moveInfo(a, b) : null;
+    if (!m) return {};
+    return { keep: new Set(m.keep.map(k => k.s)), glide: new Set([...m.slide.map(x => x.s), ...m.hop.map(h => h.to)]) };
+  }
+
   function runChange(box, o, chords, reps, secs, cb, capo = 0) {
     let i = 0, n = 0, chk = null, t0 = performance.now(), lastOk = 0, times = [];
     const tgt = k => chords[k % chords.length];
@@ -1252,12 +1406,17 @@
       <div class="chg-now"><span class="lbl">Greif</span><div class="cname"></div><div class="cdiag"></div></div>
       <div class="chg-next"><span class="lbl">Danach</span><div class="cname sm"></div></div>
       <div class="chg-stat"><b class="cnt">0</b><span>${reps ? 'von ' + reps + ' Wechseln' : 'Wechsel'}</span>${secs ? '<b class="tm">' + secs + '</b><span>Sekunden</span>' : ''}</div>
+      <p class="ctip" aria-live="polite"></p>
       <p class="msg">Schlag den Akkord an</p>${meterHTML()}</div>`;
     let since = performance.now(), tipped = false;
     const show = () => {
+      const prev = i > 0 ? tgt(i - 1) : null, tip = prev ? changeTip(prev, tgt(i)) : '';
       $('.chg-now .cname', box).innerHTML = U.cnH(tgt(i));
-      $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), { lefty: st.settings.lefty });
+      $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), Object.assign({ lefty: st.settings.lefty }, changeMarks(prev, tgt(i))));
       $('.chg-next .cname', box).innerHTML = U.cnH(tgt(i + 1));
+      const ct = $('.ctip', box);
+      ct.textContent = tip;
+      ct.hidden = !tip;
       chk = new R.ChordCheck(A.det, tgt(i), capo, st.settings.sens, i > 0 ? 0.25 : 0);
       since = performance.now(); tipped = false;
     };
@@ -1437,7 +1596,7 @@
       full = timeline(song, P.capo);
       tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
-      box._dbg = { tl, hits, P, loopPass, showResult };
+      box._dbg = { tl, hits, P, loopPass, showResult, listenDone, tr: () => tr };
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
@@ -1455,7 +1614,7 @@
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
       if (e0) markRef(e0.refs[0].ref, true);
-      msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? 'Hör dir den Song mit Gitarre an.' : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
+      msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
@@ -1628,9 +1787,12 @@
           const x = X(h.at);
           if (x < -10 || x > W + 10) continue;
           g2.fillStyle = h.res === 'perfect' ? colors['--ok'] : h.res === 'good' ? colors['--primary'] : h.res === 'miss' ? colors['--bad'] : colors['--muted'];
-          g2.globalAlpha = h.res ? 1 : 0.8;
+          g2.globalAlpha = h.res === 'quiet' ? 0.35 : h.res ? 1 : 0.8;
+          // Pfeile: ▼ Abschlag, ▲ Aufschlag (kleiner, wenn die Schläge eng stehen)
+          const z = Math.max(4.5, Math.min(8, ppb * 0.2));
           if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6.5, 0, Math.PI * 2); g2.fill(); }
-          else { g2.beginPath(); g2.moveTo(x - 8, hy - 8); g2.lineTo(x + 8, hy - 8); g2.lineTo(x, hy + 8); g2.closePath(); g2.fill(); }
+          else if (h.dir === 'up') { g2.beginPath(); g2.moveTo(x - z, hy + z); g2.lineTo(x + z, hy + z); g2.lineTo(x, hy - z); g2.closePath(); g2.fill(); }
+          else { g2.beginPath(); g2.moveTo(x - z, hy - z); g2.lineTo(x + z, hy - z); g2.lineTo(x, hy + z); g2.closePath(); g2.fill(); }
         }
         g2.globalAlpha = 1;
       }
@@ -1730,9 +1892,37 @@
         }
         return false;
       });
-      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > 0.3) { h.res = 'miss'; if (combo >= 4) feedback('Serie gerissen', 'bad'); combo = 0; }
-      const done = hits.filter(h => h.res), sc = done.length ? done.reduce((a, h) => a + (h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : 0), 0) / done.length : 0;
-      $('.score', box).innerHTML = done.length ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
+      scanUps(beatNow);
+      // Abschläge, die nicht kamen, sind Fehler. Ein überhörter Aufschlag zählt nicht als Fehler und reißt keine Serie.
+      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > (h.dir === 'up' ? 0.6 : 0.3)) {
+        if (h.dir === 'up') { h.res = 'quiet'; continue; }
+        h.res = 'miss'; if (combo >= 4) feedback('Serie gerissen', 'bad'); combo = 0;
+      }
+      const sc = timingOf(hits);
+      $('.score', box).innerHTML = sc !== null ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
+    }
+    // Timing: Abschläge zählen voll. Ein überhörter Aufschlag ist kein Fehler und reißt keine Serie. In Rhythmus-Übungen
+    // gibt er aber nur Teilpunkte, damit die Hand wirklich pendelt (wer alle Aufschläge auslässt, bekommt höchstens zwei Sterne).
+    const hitVal = h => h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : h.res === 'quiet' ? 0.3 : 0;
+    function timingOf(list) {
+      const c = list.filter(h => h.res && (h.res !== 'quiet' || opts.rhythm));
+      return c.length ? c.reduce((a, h) => a + hitVal(h), 0) / c.length : null;
+    }
+    // Aufschläge gezielt an der erwarteten Stelle nachhören, sobald genug Audio da ist
+    function scanUps(beatNow) {
+      const det = A.det, spb = 60 / bpm(), eighth = spb / 2;
+      // Suchfenster nicht bis in den nächsten Abschlag hinein (bei schnellen Songs enger)
+      const before = Math.min(0.08, eighth * 0.4), after = Math.max(0.03, Math.min(0.1, eighth - 0.125));
+      for (const h of hits) {
+        if (h.res || h.dir !== 'up' || (beatNow - h.at) * spb < after + 0.1) continue;
+        const fr = A.frameAt(tr.timeOf(h.at)), u = R.upHeard(det, fr, before, after);
+        if (u === null) continue;
+        if (!u) { h.res = 'quiet'; continue; }
+        h.dt = (u.frame - fr) / det.sr;
+        h.res = Math.abs(h.dt) <= 0.075 ? 'perfect' : 'good';
+        combo++;
+        if (combo > bestCombo) bestCombo = combo;
+      }
     }
     function feedback(t, k) { fb = t; fbK = k; fbT = performance.now() + 750; msg(t, k); }
     /* ----- Original von YouTube ----- */
@@ -1794,16 +1984,25 @@
       cancelAnimationFrame(raf);
     }
     function finishPlay() {
+      // Die letzten Aufschläge noch nachhören, solange die Taktzeit bekannt ist
+      if (tr && P.mode === 'play' && A.det) scanUps(Infinity);
       if (tr) { tr.stop(); tr = null; }
       cancelAnimationFrame(raf);
       state = 'done';
-      if (P.mode === 'listen') { if (P.loop) return loopPass({ mode: 'listen', stars: 0 }); $('[data-go]', box).innerHTML = icon('play') + 'Nochmal'; msg('Jetzt du: Warten oder Im Takt.'); return; }
+      if (P.mode === 'listen') {
+        if (P.loop) return loopPass({ mode: 'listen', stars: 0 });
+        if (opts.onDone) return listenDone();
+        $('[data-go]', box).innerHTML = icon('play') + 'Nochmal'; msg('Jetzt du: Warten oder Im Takt.'); return;
+      }
       const evs = tl.events.filter(e => e.tgt);
       let cs = 0;
       for (const e of evs) cs += Math.min(1, e.ok / Math.max(1, e.frames * 0.5));
       const chordAcc = evs.length ? cs / evs.length : 1;
-      for (const h of hits) if (!h.res) h.res = 'miss';
-      const timing = hits.length ? hits.reduce((a, h) => a + (h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : 0), 0) / hits.length : 1;
+      for (const h of hits) if (!h.res) h.res = h.dir === 'up' ? 'quiet' : 'miss';
+      const tm = timingOf(hits), timing = tm === null ? 1 : tm;
+      // Rückmeldung zu den Aufschlägen nur, wenn die Abschläge schon sitzen (sonst liegt das Problem woanders)
+      const upL = hits.filter(h => h.dir === 'up'), dnL = hits.filter(h => h.dir !== 'up'), dnOk = dnL.filter(h => h.res === 'perfect' || h.res === 'good').length;
+      const ups = upL.length && dnOk >= dnL.length * 0.5 ? { heard: upL.filter(h => h.res !== 'quiet').length, n: upL.length } : null;
       const score = 0.55 * chordAcc + 0.45 * timing;
       const stars = starsFor(score);
       if (!opts.rhythm && hits.length >= 8) st.rhythm = st.rhythm == null ? timing : st.rhythm * 0.7 + timing * 0.3;
@@ -1819,8 +2018,13 @@
         for (let j = k - 1; j >= 0; j--) if (!tl.events[j].nc && tl.events[j].c !== worst.c) { prev = tl.events[j].c; break; }
         spot = { a: prev, b: worst.c, sec: secOf(worst), fi: worst.fi };
       }
-      if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot });
-      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot });
+      // Trefferquote pro Griff (fürs Ergebnis und fürs Wiederholen)
+      const per = {};
+      for (const e of evs) { if (e.frames < 3) continue; (per[e.c] = per[e.c] || []).push(Math.min(1, e.ok / Math.max(1, e.frames * 0.5))); }
+      const byChord = Object.entries(per).map(([c, rs]) => ({ c, acc: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length })).sort((a, b) => a.acc - b.acc);
+      if (!opts.rhythm && !P.loop) for (const x of byChord) if (x.n >= 2) revChord(x.c, x.acc >= 0.75 ? 'good' : x.acc >= 0.4 ? 'ok' : 'bad');
+      if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups });
+      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups });
     }
 
     function secOf(ev) { for (let j = tl.events.indexOf(ev); j >= 0; j--) if (tl.events[j].sec) return tl.events[j].sec; return ''; }
@@ -1883,7 +2087,8 @@
       setChord(ev, wList[wIdx + 1]);
       markRef(ev.refs[0].ref);
       wChk = A.det ? new R.ChordCheck(A.det, ev.c, P.capo, st.settings.sens, wIdx > 0 ? 0.25 : 0) : null;
-      if (!fb) msg(`Spiel ${U.cn(ev.c)}`);
+      const pv = wIdx > 0 ? wList[wIdx - 1].c : null, tip = pv && pv !== ev.c ? changeTip(pv, ev.c, 1) : '';
+      if (!fb) msg(tip ? `${U.cn(ev.c)}: ${tip}` : `Spiel ${U.cn(ev.c)}`);
     }
     function finishWait() {
       state = 'done';
@@ -1892,12 +2097,35 @@
       const stars = avg <= 1.8 ? 3 : avg <= 3.5 ? 2 : 1;
       const slow = wPairs.slice().sort((x, y) => y[2] - x[2])[0];
       const spot = slow && slow[2] > 2.5 ? { a: slow[0], b: slow[1], sec: secOf(slow[3]), t: slow[2], fi: slow[3].fi } : null;
+      // Wiederholung: jedes Wechselpaar mit mindestens zwei Messungen
+      const byPair = {};
+      for (const [a, b, dt] of wPairs) { if (a === b) continue; const k = chgKey(a, b); (byPair[k] = byPair[k] || []).push(dt); }
+      if (!opts.rhythm) for (const [k, ts] of Object.entries(byPair)) if (ts.length >= 2) { const [a, b] = k.split('|'); revChange(a, b, ts.reduce((x, y) => x + y, 0) / ts.length); }
       if (P.loop) return loopPass({ stars, avg, mode: 'wait', score: stars / 3, spot });
       showResult({ stars, avg, mode: 'wait', score: stars / 3, spot });
     }
 
     /* ----- Ergebnis ----- */
+    // Anhören in einer Lektion oder Etappe: kurz bestätigen, dann geht es selbst weiter
+    function listenDone() {
+      const sheet = $('.psheet', box);
+      sheet.hidden = false;
+      sheet.className = 'psheet result';
+      sheet.innerHTML = `<div class="sheet-card"><h3>Gut zugehört</h3>
+        <p>${opts.rhythm ? 'Jetzt spielst du selbst. Die Pfeile zeigen, wann es runter und wann es hoch geht.' : 'Jetzt kennst du den Ablauf. Gleich spielst du selbst.'}</p>
+        <div class="btnrow"><button class="btn" data-again>${icon('restart')}Nochmal anhören</button><button class="btn primary" data-next>Weiter</button></div></div>`;
+      sheet.onclick = e => {
+        if (e.target.closest('[data-again]')) { sheet.hidden = true; reset(); }
+        if (e.target.closest('[data-next]')) opts.onDone({ score: 1, stars: 3, mode: 'listen' });
+      };
+    }
     let lastScore = null;
+    // Aufschläge: Rückmeldung, ohne zu bestrafen (überhörte zählen nicht als Fehler)
+    function upsLine(u) {
+      if (!u || u.n < 4) return '';
+      const q = u.heard / u.n;
+      return `<p class="rups">${icon('up')}Aufschläge gehört: <b>${u.heard} von ${u.n}</b>${q < 0.3 ? '<small>Lass die Hand auch nach oben durchschwingen. Zwei, drei dünne Saiten reichen.</small>' : q >= 0.8 ? '<small>Deine Hand pendelt sauber.</small>' : ''}</p>`;
+    }
     function showResult(r) {
       let aw = { gain: 0, levelUp: false };
       const prev = opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
@@ -1918,9 +2146,10 @@
         ${U.stars(r.stars)}
         <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Dranbleiben'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
-          : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}`}
+          : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}${upsLine(r.ups)}`}
+        ${r.byChord && r.byChord.length >= 2 ? `<div class="cacc" aria-label="Treffer pro Griff">${r.byChord.slice(0, 6).map(x => `<button class="cac ${x.acc < 0.5 ? 'bad' : x.acc < 0.75 ? 'mid' : 'good'}" data-ctest="${esc(x.c)}">${U.cnH(x.c)}<b>${Math.round(x.acc * 100)} %</b></button>`).join('')}</div>` : ''}
         ${r.stars === 0 && opts.onDone ? '<p class="note">Jeder Durchgang zählt. Du kannst auch weitermachen und später zurückkommen.</p>' : ''}
-        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(U.cn(r.spot.a))} → ${esc(U.cn(r.spot.b))}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
+        ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(U.cn(r.spot.a))} → ${esc(U.cn(r.spot.b))}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span>${changeTip(r.spot.a, r.spot.b, 1) ? `<small class="stip">${esc(changeTip(r.spot.a, r.spot.b, 1))}</small>` : ''}</div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
         ${better ? `<p class="newbest">${icon('star')}Besser als eben: +${better} %</p>` : best ? `<p class="newbest">${icon('star')}Neuer Bestwert</p>` : ''}
         ${aw.gain ? `<p class="xpgain">+${aw.gain} XP${aw.levelUp ? ' · Neue Stufe!' : ''}</p>` : ''}
         <div class="btnrow">
@@ -1935,6 +2164,8 @@
         if (e.target.closest('[data-totakt]')) { sheet.hidden = true; P.mode = 'play'; reset(); }
         if (e.target.closest('[data-next]')) opts.onDone(r);
         if (e.target.closest('[data-drill]') && r.spot) openDrill(r.spot.a, r.spot.b, P.capo);
+        const ct = e.target.closest('[data-ctest]');
+        if (ct) openChordTest(ct.dataset.ctest, P.capo);
         if (e.target.closest('[data-spotloop]') && r.spot) { sheet.hidden = true; startLoop(r.spot.fi, r.spot.fi, r.mode === 'play', Math.min(P.tempo, 0.75)); }
       };
     }
@@ -2238,9 +2469,9 @@
       }
       if (s.t === 'check') return griffCheck(ex, sub, s.chord, s.capo || 0, sc => nx(0.6 + 0.4 * sc));
       if (s.t === 'chord') {
-        let n = 0, misses = 0, missAt = -1, helped = false, lastOk = performance.now();
-        const capo = s.capo || 0;
-        ex.innerHTML = `<div class="chordex"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}
+        let n = 0, misses = 0, missAt = -1, helped = false, lastOk = performance.now(), revealed = !s.recall, tArm = performance.now();
+        const capo = s.capo || 0, times = [];
+        ex.innerHTML = `<div class="chordex${s.recall ? ' recall' : ''}"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}${s.recall ? `<button class="btn reveal" data-reveal>${icon('grid')}Griffbild zeigen</button>` : ''}</div>${U.legend()}
           <div class="cname">${U.cnH(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}${capo ? ` · mit Kapo im ${capo}. Bund` : ''}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
           <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p>${meterHTML()}
@@ -2249,6 +2480,10 @@
         let chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens);
         $('[data-hear]', ex).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(s.chord, capo), 0, 'down', 0.6); });
         $('[data-gc]', ex).addEventListener('click', () => openStringCheck(s.chord, capo, () => chk.rearm(0.3)));
+        const rv = $('[data-reveal]', ex);
+        if (rv) rv.addEventListener('click', () => { revealed = true; ex.querySelector('.chordex').classList.remove('recall'); rv.remove(); });
+        // Wie gut saß der Griff? Fürs Wiederholen: schnell und ohne Griffbild = gut
+        const verdict = () => { const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 99; return helped ? 'bad' : avg <= 6 && (!s.recall || !revealed) ? 'good' : avg <= 10 ? 'ok' : 'bad'; };
         // Nach drei Fehlversuchen oder einer halben Minute ohne Treffer: Hilfe anbieten statt weiter zu frusten
         const showHelp = () => {
           if (helped) return;
@@ -2270,7 +2505,7 @@
               lo.remove();
               U.toast('Erkennung etwas lockerer. Zurückstellen kannst du unter „Ich“.');
             }
-            if (e.target.closest('[data-hlater]')) { clearInterval(id); nx(0.5); }
+            if (e.target.closest('[data-hlater]')) { clearInterval(id); revChord(s.chord, 'bad'); nx(0.5); }
           });
         };
         let hold = 0;
@@ -2282,12 +2517,13 @@
           if (r === 'ok') {
             n++;
             lastOk = performance.now();
+            times.push((lastOk - tArm) / 1000);
             $$('.ndots i', ex).forEach((d, j) => d.classList.toggle('done', j < n));
             ex.classList.add('flash'); setTimeout(() => ex.classList.remove('flash'), 250);
-            if (n >= s.reps) { clearInterval(id); markKnown(s.chord); $('.msg', ex).textContent = 'Sauber!'; setTimeout(() => nx(1), 600); return; }
+            if (n >= s.reps) { clearInterval(id); markKnown(s.chord); revChord(s.chord, verdict()); $('.msg', ex).textContent = 'Sauber!'; setTimeout(() => nx(1), 600); return; }
             $('.msg', ex).textContent = 'Richtig! Finger lösen, neu greifen, nochmal.';
             hold = performance.now() + 700;
-            setTimeout(() => chk.rearm(0), 650);
+            setTimeout(() => { chk.rearm(0); tArm = performance.now(); }, 650);
           } else if (r === 'wrong') {
             if (chk.onset && chk.onset.frame !== missAt) { missAt = chk.onset.frame; misses++; }
             $('.msg', ex).textContent = wrongHint(chk, s.chord);
@@ -2297,13 +2533,13 @@
         sub.add(() => clearInterval(id));
         return;
       }
-      if (s.t === 'change') return runChange(ex, sub, s.chords, s.reps, 0, (n, avg) => nx(avg <= 1.8 ? 1 : avg <= 3.5 ? 0.8 : 0.6), s.capo || 0);
+      if (s.t === 'change') return runChange(ex, sub, s.chords, s.reps, 0, (n, avg) => { if (n >= 2) revChange(s.chords[0], s.chords[1], avg); nx(avg <= 1.8 ? 1 : avg <= 3.5 ? 0.8 : 0.6); }, s.capo || 0);
       if (s.t === 'rhythm') {
         const song = { id: 'rhythm', title: 'Im Takt', bpm: s.bpm, beats: 4, groove: 'click', pattern: s.pattern, capo: s.capo || 0, sections: [{ name: '', bars: s.chords }], form: [0] };
         const pb = document.createElement('div');
         ex.innerHTML = '';
         ex.appendChild(pb);
-        player(pb, sub, song, { mode: 'play', fixedMode: true, rhythm: true, ease: true, onDone: r => nx(r.score) });
+        player(pb, sub, song, { mode: s.listen ? 'listen' : 'play', fixedMode: true, rhythm: true, ease: !s.listen, onDone: r => nx(r.score) });
         showPlayer(pb);
         return;
       }
@@ -2314,7 +2550,7 @@
         ex.appendChild(pb);
         player(pb, sub, song, {
           mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, ease: !s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
-          onDone: r => { cfg.last = r; if (!s.songObj || s.award) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
+          onDone: r => { cfg.last = r; if (r.mode !== 'listen' && (!s.songObj || s.award)) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
         });
         showPlayer(pb);
       }
@@ -2417,8 +2653,16 @@
   }
   // Aufwärmen: die zuletzt langsamsten Wechsel, sonst die zuletzt gelernten Griffe
   function openWarmup(onClose, workout) {
-    const weak = weakChanges(2), steps = [];
-    if (weak.length) {
+    const weak = weakChanges(2), steps = [], due = revDue(3);
+    if (due.length) {
+      // Fällige Wiederholungen zuerst: Griffe aus dem Gedächtnis, Wechsel mit Ziel-Tempo
+      for (const d of due) {
+        if (d.kind === 'change') {
+          const c = st.chg[chgKey(d.chords[0], d.chords[1])];
+          steps.push({ t: 'change', chords: d.chords, reps: 6, title: `Wiederholen: ${U.cnList(d.chords, ' ↔ ')}`, text: `${c ? `Zuletzt Ø ${fmt1(c.avg)} s. ` : ''}Ziel: unter ${fmt1(CHG_GOAL[d.box])} s pro Wechsel.` });
+        } else steps.push({ t: 'chord', chord: d.chords[0], reps: 2, recall: true, title: `Aus dem Kopf: ${U.cn(d.chords[0])}`, text: 'Greif den Akkord, ohne aufs Griffbild zu schauen. Abrufen festigt ihn im Gedächtnis.' });
+      }
+    } else if (weak.length) {
       for (const w of weak) steps.push({ t: 'change', chords: w.pair, reps: 6, title: `Wechsel ${U.cnList(w.pair, ' ↔ ')}`, text: `Zuletzt im Schnitt ${fmt1(w.avg)} s. Ziel: unter 1,5 s.` });
     } else {
       const k = [...knownChords(false)].filter(c => T.shapeFor(c)).slice(-2);
@@ -2431,9 +2675,9 @@
     }
     runLesson({ id: 'warmup', title: 'Aufwärmen', steps }, { kind: 'warmup', onClose, workout });
   }
-  function openDrill(a, b, capo) {
+  function openDrill(a, b, capo, onClose) {
     const t = `Wechsel ${U.cn(a)} ↔ ${U.cn(b)}`;
-    runLesson({ id: 'drill', title: t, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: t, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill' });
+    runLesson({ id: 'drill', title: t, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: t, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill', onClose });
   }
 
   /* ================= Song-Seite mit Song-Weg ================= */
@@ -2505,7 +2749,8 @@
   // Drei Blöcke: Aufwärmen, die nächste Lektion, die nächste Etappe im Song-Weg
   function workoutPlan() {
     const out = [], weak = weakChanges(1)[0];
-    out.push({ id: 'warm', ic: 'flame', title: 'Aufwärmen', sub: weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) });
+    const due = revDue(3);
+    out.push({ id: 'warm', ic: 'flame', title: due.length ? 'Wiederholen' : 'Aufwärmen', sub: due.length ? due.map(d => U.cnList(d.chords, ' ↔ ')).join(' · ') : weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) });
     const nl = nextLesson();
     if (nl) out.push({ id: 'learn', ic: 'path', title: nl.title, sub: `Lektion · ${nl.level.title}`, min: nl.min, run: cb => openLesson(nl.id, cb, true) });
     const ns = nextSong(), np = ns ? pathState(ns.song) : null;
@@ -2515,7 +2760,12 @@
   }
   function workoutState() {
     const d = dayKey();
-    if (!st.workout || st.workout.day !== d) st.workout = { day: d, done: [], xp0: st.xp, fin: false };
+    if (!st.workout || st.workout.day !== d) {
+      const chg = {}, rev = {};
+      for (const [k, v] of Object.entries(st.chg)) chg[k] = v.avg;
+      for (const [k, v] of Object.entries(st.rev)) rev[k] = v.box;
+      st.workout = { day: d, done: [], xp0: st.xp, fin: false, snap: { chg, rev, known: Object.keys(st.known) } };
+    }
     return st.workout;
   }
   // Hat sich etwas getan? (XP oder neue Durchgänge) – sonst gilt der Block als abgebrochen
@@ -2541,6 +2791,22 @@
       <div class="btnrow"><button class="btn" data-close>Später</button><button class="btn primary" data-wgo>${icon('play')}Weiter</button></div></div>`, { onClose: () => render() });
     o.el.addEventListener('click', e => { if (e.target.closest('[data-wgo]')) { o.close(); setTimeout(startWorkout, 250); } });
   }
+  // Was hat sich heute verbessert? Schnellere Wechsel, Griffe eine Stufe sicherer, neue Griffe
+  function dayGains(w) {
+    const snap = w.snap || {}, out = [];
+    for (const [k, v] of Object.entries(st.chg)) {
+      const a = snap.chg && snap.chg[k];
+      if (a && v.n >= 2 && a - v.avg >= 0.2) out.push({ d: a - v.avg, t: `${k.split('|').map(U.cnH).join(' ↔ ')}: ${fmt1(a)} s → <b>${fmt1(v.avg)} s</b>` });
+    }
+    out.sort((x, y) => y.d - x.d);
+    const res = out.slice(0, 3).map(x => x.t);
+    for (const c of Object.keys(st.known)) if (snap.known && !snap.known.includes(c) && c !== 'Leersaiten') res.push(`Neuer Griff: <b>${U.cnH(c)}</b>`);
+    for (const [k, v] of Object.entries(st.rev)) {
+      const b0 = snap.rev && snap.rev[k];
+      if (b0 && v.box > b0 && v.box >= 3) res.push(`${k.slice(2).split('|').map(U.cnH).join(' ↔ ')}: jetzt „${REV_NAME[v.box]}“`);
+    }
+    return res.slice(0, 5);
+  }
   function workoutDone() {
     const w = workoutState(), first = !w.fin;
     if (first) { w.fin = true; addXP(20); save(); }
@@ -2549,6 +2815,7 @@
       <div class="bigstars">${U.stars(3)}</div>
       <h3>Training geschafft!</h3>
       <p>${Math.floor(todaySec() / 60)} Minuten heute · +${xp} XP${first ? ' (mit 20 XP Trainingsbonus)' : ''} · ${stk} ${stk === 1 ? 'Tag' : 'Tage'} in Folge</p>
+      ${(() => { const g = dayGains(w); return g.length ? `<div class="gains"><b>Heute besser geworden</b><ul>${g.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''; })()}
       <p class="note">Morgen wartet ein neues Training. Bis dahin kannst du frei weiterspielen.</p>
       <div class="btnrow"><button class="btn primary" data-close>Fertig</button></div></div>`, { onClose: () => render() });
     if (first) celebrate(3, true);
@@ -2690,8 +2957,11 @@
 
   /* ================= Start ================= */
   if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); }
+  if (!st.revInit) { revSeed(); save(); }
+  // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)
+  if (st.news !== NEWS.id && !Object.keys(st.lessons).length) { st.news = NEWS.id; save(); }
   shell();
   if (!st.onboarded) setTimeout(onboarding, 300);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();
