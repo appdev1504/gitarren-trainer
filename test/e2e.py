@@ -543,7 +543,56 @@ def geraete(p):
     results['geraete'] = out
 
 
-SCEN = {'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def stufen(p):
+    # Stufen Leicht / Mittel / Original und der Country Mix
+    b = browser(p, os.path.join(ROOT, 'test/e2e/valley.wav'))
+    out = {}
+    for (tag, w, h) in [('ip15_h', 390, 844), ('ip15_q', 844, 390), ('ipad_q', 1180, 820)]:
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: { 'l1-em': {stars:3,plays:1}, 'l1-g': {stars:3,plays:1}, 'l1-d': {stars:2,plays:1}, 'l1-c': {stars:2,plays:1} } }))")
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        r = {}
+        pg.locator('#tabs [data-tab="songs"]').click(); pg.wait_for_timeout(300)
+        chip = pg.locator('[data-g="Country Mix"]')
+        if chip.count():
+            chip.first.click(); pg.wait_for_timeout(300)
+        r['rows'] = pg.locator('.row[data-song]').count()
+        r['lvt'] = pg.locator('.row .lvt').count()
+        shot(pg, f's_{tag}_mix')
+        pg.evaluate("GTApp.openSongWeg('white-horse')"); pg.wait_for_timeout(450)
+        r['levels'] = pg.locator('.swlv button').all_inner_texts()
+        r['on'] = pg.locator('.swlv button.on b').inner_text()
+        r['note'] = pg.locator('.swnote').inner_text()
+        r['strip'] = pg.evaluate("[...document.querySelectorAll('.sw [data-chord]')].map(e => e.dataset.chord).join(' ')")
+        shot(pg, f's_{tag}_leicht')
+        pg.locator('.swlv [data-lv="orig"]').click(); pg.wait_for_timeout(250)
+        r['orig_note'] = pg.locator('.swnote').inner_text()
+        r['orig_strip'] = pg.evaluate("[...document.querySelectorAll('.sw [data-chord]')].map(e => e.dataset.chord).join(' ')")
+        r['saved_lv'] = pg.evaluate("GTApp.st().paths['white-horse'].lv")
+        shot(pg, f's_{tag}_orig')
+        pg.locator('.swlv [data-lv="leicht"]').click(); pg.wait_for_timeout(250)
+        pg.locator('.sw [data-free]').click(); pg.wait_for_timeout(500)
+        r['player_title'] = pg.locator('.ptitle b').first.inner_text()
+        shot(pg, f's_{tag}_player')
+        r['ctrl'] = pg.evaluate("(() => { const c = document.querySelector('.player .pctrl'); return c ? Math.round(c.getBoundingClientRect().bottom) : -1; })()")
+        r['overflow'] = pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        # Song aus der Playlist mit Kapo-Trick: Wondering Why klingt in E, Leicht mit Kapo 2
+        r['ww'] = pg.evaluate("(() => { const s = GTApp.findSong('wondering-why~leicht'); return s.capo + ' ' + s.lvLabel + ' ' + GTApp.levels('wondering-why').map(x => x.lv).join('/'); })()")
+        pg.locator('#tabs [data-tab="heute"]').click(); pg.wait_for_timeout(300)
+        r['home_next'] = pg.locator('.card.swcard h2').first.inner_text() if pg.locator('.card.swcard h2').count() else ''
+        shot(pg, f's_{tag}_heute')
+        out[tag] = {'r': r, 'errors': errs[:8]}
+        ctx.close()
+    b.close()
+    results['stufen'] = out
+
+
+SCEN = {'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

@@ -453,6 +453,18 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .swhero .seg{background:rgb(255 255 255/.14);border-color:transparent}
 .swhero .seg button{color:rgb(255 255 255/.85);min-height:34px;font-size:13.5px}
 .swhero .seg button.on{background:#fff;color:#16314f}
+/* Stufen: Leicht, Mittel, Original */
+.swlv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:rgb(255 255 255/.14)}
+.swlv button{border:0;background:none;color:rgb(255 255 255/.86);font:inherit;border-radius:11px;min-height:52px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.swlv button b{font-size:15.5px;display:inline-flex;align-items:center;gap:4px}
+.swlv button small{font-size:12px;opacity:.85;white-space:nowrap}
+.swlv button.on{background:#fff;color:#16314f}
+.swlv .ic{width:14px;height:14px;fill:#ffd166;stroke:#ffd166}
+.swlv button.on .ic{fill:var(--straw);stroke:var(--straw)}
+.swnote{margin:8px 2px 0;font-size:13.5px;line-height:1.4;opacity:.92}
+.lvt{font-family:var(--fbody);font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--primary);align-self:center;margin-right:2px}
+.ptitle .lvt{margin-left:6px;vertical-align:1px}
+.lvchip{font-family:var(--fbody);display:inline-block;vertical-align:middle;font-size:12px;font-weight:800;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary);margin-left:4px}
 .stages{list-style:none;margin:0;padding:0;position:relative}
 .stages::before{content:'';position:absolute;left:26px;top:34px;bottom:34px;width:4px;background:var(--line);border-radius:4px}
 .stg{display:flex;align-items:center;gap:12px;padding:8px 0;position:relative}

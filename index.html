@@ -472,6 +472,18 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .swhero .seg{background:rgb(255 255 255/.14);border-color:transparent}
 .swhero .seg button{color:rgb(255 255 255/.85);min-height:34px;font-size:13.5px}
 .swhero .seg button.on{background:#fff;color:#16314f}
+/* Stufen: Leicht, Mittel, Original */
+.swlv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:rgb(255 255 255/.14)}
+.swlv button{border:0;background:none;color:rgb(255 255 255/.86);font:inherit;border-radius:11px;min-height:52px;padding:7px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.swlv button b{font-size:15.5px;display:inline-flex;align-items:center;gap:4px}
+.swlv button small{font-size:12px;opacity:.85;white-space:nowrap}
+.swlv button.on{background:#fff;color:#16314f}
+.swlv .ic{width:14px;height:14px;fill:#ffd166;stroke:#ffd166}
+.swlv button.on .ic{fill:var(--straw);stroke:var(--straw)}
+.swnote{margin:8px 2px 0;font-size:13.5px;line-height:1.4;opacity:.92}
+.lvt{font-family:var(--fbody);font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--primary);align-self:center;margin-right:2px}
+.ptitle .lvt{margin-left:6px;vertical-align:1px}
+.lvchip{font-family:var(--fbody);display:inline-block;vertical-align:middle;font-size:12px;font-weight:800;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary);margin-left:4px}
 .stages{list-style:none;margin:0;padding:0;position:relative}
 .stages::before{content:'';position:absolute;left:26px;top:34px;bottom:34px;width:4px;background:var(--line);border-radius:4px}
 .stg{display:flex;align-items:center;gap:12px;padding:8px 0;position:relative}
@@ -1964,7 +1976,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     },
     // ---------- Randy Travis ----------
     {
-      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0,
+      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0, mix: true,
       bpm: 92, beats: 4, groove: 'two', pattern: 'bc', approx: true,
       sections: [
         { name: 'Strophe 1', lines: ['D G D', 'G D', 'G D', 'E A', 'D G D', 'G D', 'G D', 'E A'] },
@@ -2000,7 +2012,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     },
     // ---------- Klassiker ----------
     {
-      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2,
+      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2, mix: true,
       bpm: 140, beats: 4, groove: 'train', pattern: 'q',
       sections: [
         { name: 'Intro', lines: ['G D Em C', 'G D C:2'] },
@@ -2039,7 +2051,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       ]
     },
     {
-      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0,
+      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0, mix: true,
       bpm: 144, beats: 3, groove: 'waltz', pattern: 'w',
       tip: 'Nur zwei Akkorde. Das Original ist im 6/8-Takt; hier zählt jeder Takt drei Achtel.',
       sections: [
@@ -2049,6 +2061,340 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         { name: 'Strophe 2', lines: ['A:4 Bm:4 x4'] },
         { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
         { name: 'Outro', lines: ['A:4 Bm:4', 'A:4'] }
+      ]
+    },
+    // ---------- Country Mix: Songs aus deiner Spotify-Playlist (nur Akkorde, ohne Text) ----------
+    {
+      id: 'neon-moon', title: 'Neon Moon', artist: 'Brooks & Dunn', group: 'Country Mix', year: '1992', key: 'A', capo: 0,
+      bpm: 102, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Asus2:4'] },
+        { name: 'Strophe 1', lines: ['A:4', 'D:2 A:2'] },
+        { name: 'Strophe 2', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Refrain', lines: ['D:2 E:2', 'D:2 E:2', 'D:2 E:2', 'A:4'] },
+        { name: 'Solo', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Strophe 3', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Refrain', lines: ['D:2 E:2', 'D:2 E:2', 'D:2 E:2', 'A:4'] },
+        { name: 'Outro', lines: ['Asus2:2 A:2'] }
+      ]
+    },
+    {
+      id: 'when-it-rains-it-pours', title: 'When It Rains It Pours', artist: 'Luke Combs', group: 'Country Mix', year: '2017', key: 'G', capo: 0,
+      bpm: 128, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Im Original ist die Gitarre einen Halbton tiefer gestimmt. Zum Mitspielen mit der Aufnahme alle Saiten einen Halbton runter stimmen.',
+      sections: [
+        { name: 'Intro', lines: ['G Cadd9 G Cadd9'] },
+        { name: 'Strophe 1', lines: ['G Cadd9 G Cadd9 x4', 'D:2 Cadd9:2'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Strophe 2', lines: ['G Cadd9 G Cadd9 x4', 'D:2 Cadd9:2'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Bridge', lines: ['Am7 Em7 C:2', 'Am7 Em7 C D'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Outro', lines: ['D:2 G:2'] }
+      ]
+    },
+    {
+      id: 'something-in-the-orange', title: 'Something in the Orange', artist: 'Zach Bryan', group: 'Country Mix', year: '2022', key: 'Em', capo: 0,
+      bpm: 108, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Im Original gezupft. Geschlagen klingt es mit denselben Griffen auch gut.',
+      sections: [
+        { name: 'Intro', lines: ['Em Cadd9 G', 'G D Em'] },
+        { name: 'Strophe 1', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Strophe 2', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Zwischenspiel', lines: ['Cadd9 G D Em x2'] },
+        { name: 'Strophe 3', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Zwischenspiel', lines: ['Cadd9 G D Em x2'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Schluss', lines: ['Cadd9 G D Em', 'Cadd9 G D Em:2'] }
+      ]
+    },
+    {
+      id: 'a-bar-song', title: 'A Bar Song (Tipsy)', artist: 'Shaboozey', group: 'Country Mix', year: '2024', key: 'F#m', capo: 2,
+      bpm: 81, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Der ganze Song ist eine Schleife aus vier Takten. Wenn die sitzt, kannst du alles.',
+      sections: [
+        { name: 'Intro', lines: ['Em G C G:h D:h'] },
+        { name: 'Strophe 1', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Refrain', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Strophe 2', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Refrain', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Outro', lines: ['Em G C G:h D:h x2', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'boot-scootin-boogie', title: "Boot Scootin' Boogie", artist: 'Brooks & Dunn', group: 'Country Mix', year: '1992', key: 'E', capo: 0,
+      bpm: 131, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Ein Shuffle wie ein Blues in E: zwölf Takte, drei Akkorde.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Strophe 2', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Solo', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Schluss', lines: ['B:2 E:2'] }
+      ]
+    },
+    {
+      id: 'i-remember-everything', title: 'I Remember Everything', artist: 'Zach Bryan & Kacey Musgraves', group: 'Country Mix', year: '2023', key: 'C', capo: 0,
+      bpm: 78, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am G C G', 'Am G C:2', 'G:2 Am:2'] },
+        { name: 'Strophe 1', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Strophe 2', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Strophe 3', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Outro', lines: ['Am G C:2', 'C G Am:2'] }
+      ]
+    },
+    {
+      id: 'white-horse', title: 'White Horse', artist: 'Chris Stapleton', group: 'Country Mix', year: '2023', key: 'C#m', capo: 4,
+      bpm: 146, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am:4'] },
+        { name: 'Strophe 1', lines: ['F C G Am', 'F C G:2', 'F C G Am', 'F C G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Strophe 2', lines: ['F C G Am', 'F C G:2', 'F C G Am', 'F C G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Solo', lines: ['G Am F C', 'G:2 Am F', 'C:2 G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Outro', lines: ['G Am F C x2', 'G Am:3'] }
+      ]
+    },
+    {
+      id: 'til-you-cant', title: "'Til You Can't", artist: 'Cody Johnson', group: 'Country Mix', year: '2021', key: 'Db', capo: 1,
+      bpm: 82, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C:2 Am7:2', 'F C:3'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Strophe 2', lines: ['C:2 Am7:2', 'F C:3'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Bridge', lines: ['C:2 Am7 Am', 'F G C G'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Outro', lines: ['C F:3', 'F C'] }
+      ]
+    },
+    {
+      id: 'buy-dirt', title: 'Buy Dirt', artist: 'Jordan Davis & Luke Bryan', group: 'Country Mix', year: '2021', key: 'E', capo: 4,
+      bpm: 87, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C G F C', 'C G F:2'] },
+        { name: 'Refrain', lines: ['C G Am F x3', 'C:4'] },
+        { name: 'Strophe 2', lines: ['C G C F', 'C G F:2'] },
+        { name: 'Refrain', lines: ['C G Am F x2', 'Am G F C'] },
+        { name: 'Bridge', lines: ['G:4'] },
+        { name: 'Refrain', lines: ['C G Am F x3', 'C:4'] }
+      ]
+    },
+    {
+      id: 'shouldve-been-a-cowboy', title: "Should've Been a Cowboy", artist: 'Toby Keith', group: 'Country Mix', year: '1993', key: 'G', capo: 0,
+      bpm: 132, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G D C D x2'] },
+        { name: 'Strophe 1', lines: ['G D C D x4'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Strophe 2', lines: ['G D C D x4'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Solo', lines: ['G D C D x2'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Schluss', lines: ['G D C D', 'G:4'] }
+      ]
+    },
+    {
+      id: 'springsteen', title: 'Springsteen', artist: 'Eric Church', group: 'Country Mix', year: '2012', key: 'D', capo: 0,
+      bpm: 104, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D G D G'] },
+        { name: 'Strophe 1', lines: ['D D G Bm:h A:h x2'] },
+        { name: 'Strophe 2', lines: ['D D G Bm:h A:h x2', 'D G D G'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] },
+        { name: 'Strophe 3', lines: ['D D G Bm:h A:h x2', 'D G D G'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] },
+        { name: 'Bridge', lines: ['Bm A D G', 'Em:2 A:2'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] }
+      ]
+    },
+    {
+      id: 'wondering-why', title: 'Wondering Why', artist: 'The Red Clay Strays', group: 'Country Mix', year: '2022', key: 'E', capo: 0,
+      bpm: 150, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['E:2 F#m:2', 'A B E B'] },
+        { name: 'Strophe 1', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Strophe 2', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Strophe 3', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Bridge', lines: ['A:2 B:2', 'E:2 F#m:2', 'A:2 B:2'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E:2'] }
+      ]
+    },
+    {
+      id: 'heartache-medication', title: 'Heartache Medication', artist: 'Jon Pardi', group: 'Country Mix', year: '2019', key: 'A', capo: 2,
+      bpm: 95, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G:2 Am7 D'] },
+        { name: 'Strophe 1', lines: ['G:4', 'Am7 D Am7 D', 'G:4', 'Am7 D G:2'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Strophe 2', lines: ['G:4', 'Am7 D Am7 D', 'G:4', 'Am7 D G:2'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Bridge', lines: ['Am7 D Am7 D'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Outro', lines: ['G Am7 D G', 'Am7 D G:2'] }
+      ]
+    },
+    {
+      id: 'broken-window-serenade', title: 'Broken Window Serenade', artist: 'Whiskey Myers', group: 'Country Mix', year: '', key: 'Em', capo: 0,
+      bpm: 75, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Nur zwei Griffe, Cadd9 und Em. Ideal, um den Anschlag sauber zu bekommen.',
+      sections: [
+        { name: 'Intro', lines: ['Cadd9:2 Em:2 x2'] },
+        { name: 'Strophe 1', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Strophe 2', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Solo', lines: ['Cadd9:2 Em:2 x2'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Schluss', lines: ['Cadd9:2 Em:2'] }
+      ]
+    },
+    {
+      id: 'fall-in-love', title: 'Fall in Love', artist: 'Bailey Zimmerman', group: 'Country Mix', year: '2022', key: 'A', capo: 2,
+      bpm: 136, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am C G D x2'] },
+        { name: 'Strophe 1', lines: ['Am C G D x4'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Strophe 2', lines: ['Am C G D x4'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Zwischenspiel', lines: ['Am C G D x2'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Outro', lines: ['Am C G D', 'Am:4'] }
+      ]
+    },
+    {
+      id: 'tennessee-orange', title: 'Tennessee Orange', artist: 'Megan Moroney', group: 'Country Mix', year: '2022', key: 'A', capo: 2,
+      bpm: 156, beats: 3, groove: 'waltz', pattern: 'q', approx: true,
+      tip: 'Ein Walzer: eins-zwei-drei, Betonung auf der Eins.',
+      sections: [
+        { name: 'Intro', lines: ['G:2 Em:2'] },
+        { name: 'Strophe 1', lines: ['G:2 Em:2', 'Am:2 C:2', 'G:2 Em:2', 'Am:2 C:2'] },
+        { name: 'Strophe 2', lines: ['G:2 Em:2', 'Am:2 C:2', 'Am:2 G:2', 'C:4'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Strophe 3', lines: ['G:2 Em:2', 'Am:2 C:2', 'Am:2 G:2', 'C:4'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Em C x2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Outro', lines: ['Am D G:2', 'D Em C D', 'G:4'] }
+      ]
+    },
+    {
+      id: 'next-thing-you-know', title: 'Next Thing You Know', artist: 'Jordan Davis', group: 'Country Mix', year: '2022', key: 'F', capo: 3,
+      bpm: 139, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D Bm7 A G'] },
+        { name: 'Strophe 1', lines: ['G D Bm D', 'G D Bm A', 'G:4'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Strophe 2', lines: ['D Bm A G', 'D Bm A G'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Bridge', lines: ['G D:2 Bm7', 'A G:3'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Outro', lines: ['D:2 Bm7 A', 'G D Bm G', 'D Bm:3'] }
+      ]
+    },
+    {
+      id: 'country-girl', title: 'Country Girl (Shake It for Me)', artist: 'Luke Bryan', group: 'Country Mix', year: '2011', key: 'Em', capo: 0,
+      bpm: 106, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Im Original Powerchords aus Grundton und Quinte. Auf der Nylongitarre klingen die vollen Griffe besser.',
+      sections: [
+        { name: 'Intro', lines: ['Em G D Em x2'] },
+        { name: 'Strophe 1', lines: ['Em G D Em x4'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Strophe 2', lines: ['Em G D Em x4'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Solo', lines: ['Em G D Em x2'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Schluss', lines: ['Em:4'] }
+      ]
+    },
+    {
+      id: 'where-the-wild-things-are', title: 'Where the Wild Things Are', artist: 'Luke Combs', group: 'Country Mix', year: '2023', key: 'Eb', capo: 1,
+      bpm: 117, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D:4'] },
+        { name: 'Strophe 1', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Strophe 2', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Strophe 3', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Bridge', lines: ['G F#m Em A x2'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Outro', lines: ['A:2 D:2'] }
+      ]
+    },
+    {
+      id: 'worst-way', title: 'Worst Way', artist: 'Riley Green', group: 'Country Mix', year: '2024', key: 'G#m', capo: 4,
+      bpm: 80, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Im Original Am, F, C, G mit einen Halbton tiefer gestimmter Gitarre. Mit Kapo 4 und diesen Griffen klingt es genauso.',
+      sections: [
+        { name: 'Intro', lines: ['Em C G D x2'] },
+        { name: 'Strophe 1', lines: ['Em C G D x4'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Strophe 2', lines: ['Em C G D x4'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Bridge', lines: ['Em C G D x2'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Outro', lines: ['Em C G D', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'pretty-little-poison', title: 'Pretty Little Poison', artist: 'Warren Zeiders', group: 'Country Mix', year: '2023', key: 'Em', capo: 0,
+      bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', approx: true,
+      tip: 'Im Original einen Halbton tiefer gestimmt. Zum Mitspielen mit der Aufnahme alle Saiten einen Halbton runter stimmen.',
+      sections: [
+        { name: 'Intro', lines: ['Em:2 G:2 D:2 A:2'] },
+        { name: 'Strophe 1', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Strophe 2', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Bridge', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Outro', lines: ['Em:2 G:2 D:2 A:2', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'better-me-for-you', title: 'Better Me for You (Brown Eyes)', artist: 'Max McNown', group: 'Country Mix', year: '2024', key: 'C', capo: 0,
+      bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am C G:2'] },
+        { name: 'Strophe 1', lines: ['Am C G:2 x4'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Strophe 2', lines: ['Am C G:2 x4'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Bridge', lines: ['Dm Am C G x2'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Outro', lines: ['F C G Am', 'F C G:2'] }
+      ]
+    },
+    {
+      id: 'choosin-texas', title: "Choosin' Texas", artist: 'Ella Langley', group: 'Country Mix', year: '2025', key: 'Db', capo: 1,
+      bpm: 112, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Dm C Dm F', 'C:4'] },
+        { name: 'Strophe 1', lines: ['Dm C Dm C', 'Dm C F C x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Strophe 2', lines: ['Dm C Dm C', 'Dm C F C x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Bridge', lines: ['Am F C G x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Outro', lines: ['Dm C Dm F', 'C:4'] }
       ]
     },
     // ---------- Traditionals (gemeinfrei) ----------
@@ -2118,7 +2464,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
-  const GROUPS = ['Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
+  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {
@@ -2131,6 +2477,272 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   const api = { LEVELS, SONGS, PATTERNS, GROUPS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTData = api;
+})(typeof self !== 'undefined' ? self : this);
+
+/* ---- arrange.js ---- */
+/* GuitarPal · Stufen pro Song: Leicht, Mittel, Original (wie die vereinfachten Fassungen bei Yousician)
+   Leicht:  nur Grundgriffe (Dur, Moll, F → Fmaj7, Bm → Bm7, B → B7), höchstens ein Akkord pro Takt, ein Schlag pro Takt.
+            Der Kapo wird so gesetzt, dass die Griffe möglichst leicht sind und der Song trotzdem in der Originaltonart klingt.
+   Mittel:  Griffe ohne Barré (Cadd9, Am7, Dsus4, G/B … bleiben), höchstens zwei Akkorde pro Takt, Schläge auf 1 und 3.
+   Original: unverändert. */
+(function (root) {
+  'use strict';
+  const T = root.GTTheory || require('./theory.js');
+
+  /* ---------- Zeilen-Syntax: "G C:h D:2 x2" ---------- */
+  const DUR = { h: 0.5, q: 0.25 };
+  function parseLine(str, beats) {
+    let s = String(str).trim(), rep = 1;
+    const m = /\s+x(\d+)\s*$/i.exec(s);
+    if (m) { rep = +m[1]; s = s.slice(0, m.index); }
+    const toks = s.split(/\s+/).filter(t => t && t !== '|').map(t => {
+      const i = t.lastIndexOf(':');
+      const c = i > 0 ? t.slice(0, i) : t, d = i > 0 ? t.slice(i + 1) : undefined;
+      return { c, bars: d === undefined ? null : (DUR[d] !== undefined ? DUR[d] : +d) };
+    });
+    if (toks.length === 1 && toks[0].bars === null) toks[0].bars = 2;
+    toks.forEach(t => { if (!(t.bars > 0)) t.bars = 1; t.b = t.bars * beats; });
+    return { toks, rep };
+  }
+  // Ein Teil (lines | bars | seq) → Zeilen mit Akkorden und Dauer in Zählzeiten
+  function secLines(sec, beats) {
+    const lines = [];
+    if (sec.lines) return sec.lines.map(l => parseLine(l, beats));
+    if (sec.bars) {
+      for (let i = 0; i < sec.bars.length; i += 4) {
+        lines.push({ rep: 1, toks: sec.bars.slice(i, i + 4).flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, bars: 1 / cs.length, b: beats / cs.length })); }) });
+      }
+    } else if (sec.seq) {
+      let cur = [], acc = 0;
+      for (const e of sec.seq) {
+        cur.push({ c: e.c, b: e.b, bars: e.b / beats, ref: e.ref });
+        acc += e.b;
+        if (acc >= beats * 4) { lines.push({ toks: cur, rep: 1 }); cur = []; acc = 0; }
+      }
+      if (cur.length) lines.push({ toks: cur, rep: 1 });
+    }
+    return lines;
+  }
+
+  /* ---------- Griffe bewerten ---------- */
+  // 1 = Grundgriff, 1,5 = offen, aber mit mehr Fingern oder Daumen, 3,5 = kleiner Barré, 6 = großer Barré oder Unbekanntes
+  const T1 = new Set(['E', 'Em', 'A', 'Am', 'D', 'Dm', 'G', 'C', 'E7', 'A7', 'D7', 'G7', 'Em7', 'Am7', 'Asus2', 'Dsus2']);
+  const T2 = new Set(['B7', 'C7', 'Fmaj7', 'Bm7', 'Cadd9', 'Cmaj7', 'Dmaj7', 'Gmaj7', 'G6', 'D6', 'Asus4', 'Dsus4', 'Esus4', 'Gsus2', 'Gsus4', 'Csus2', 'A7sus4',
+    'G/B', 'D/F#', 'C/G', 'C/B', 'C/E', 'C/D', 'Am/G', 'G/D', 'D/A', 'A/E', 'Em/D']);
+  function gripCost(sym) {
+    if (!sym || sym === 'N.C.') return 0;
+    if (T1.has(sym)) return 1;
+    if (T2.has(sym)) return 1.5;
+    if (sym === 'F' || sym === 'Dm7' || sym === 'G/F#' || sym === 'A/C#' || sym === 'E7/G#') return sym === 'F' || sym === 'Dm7' ? 3.5 : 2;
+    return 6;
+  }
+
+  /* ---------- Akkorde umbenennen ---------- */
+  const MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+  const QK = {
+    '0,4,7': '', '0,3,7': 'm', '0,4,7,10': '7', '0,3,7,10': 'm7', '0,4,7,11': 'maj7', '0,2,7': 'sus2', '0,5,7': 'sus4',
+    '0,2,4,7': 'add9', '0,4,7,9': '6', '0,3,7,9': 'm6', '0,5,7,10': '7sus4', '0,2,7,10': '7sus2', '0,7': '5', '0,3,6': 'dim', '0,3,6,9': 'dim7',
+    '0,4,8': 'aug', '0,3,6,10': 'm7b5', '0,2,4,7,10': '9', '0,4,5,7,10': '11', '0,4,7,9,10': '13', '0,2,3,7': 'madd9', '0,2,3,7,10': 'm9',
+    '0,3,5,7,10': 'm11', '0,2,4,7,11': 'maj9', '0,2,4,7,9': '69', '0,4,5,7': 'add4', '0,3,7,11': 'mMaj7'
+  };
+  const minorish = q => !!q && (q === 'dim' || q === 'dim7' || (q[0] === 'm' && !q.startsWith('maj')));
+  const nameOf = (r, q, b) => (minorish(q) ? MIN : MAJ)[r] + q + (b !== r ? '/' + MIN[b] : '');
+  function canon(sym) {
+    const ch = T.parseChord(sym);
+    if (!ch) return null;
+    const q = QK[T.chordKey(ch.iv.map(i => i % 12))];
+    return { root: ch.root, bass: ch.bass, q: q === undefined ? null : q, minor: ch.minor };
+  }
+  const SUB = { F: 'Fmaj7', Bm: 'Bm7', B: 'B7' };
+  // Nur in Leicht: Moll-Barrés durch den Durakkord eine große Terz tiefer ersetzen (zwei gemeinsame Töne, z. B. F#m → D)
+  const REL = { 'F#m': 'D', 'C#m': 'A', 'G#m': 'E' };
+  const SEVENS = new Set(['7', '9', '11', '13', '7sus4', '7sus2']);
+  const OPEN7 = new Set([9, 11, 0, 2, 4, 7]); // A, B, C, D, E, G haben offene Septakkorde
+  // Tonart (klingend): Grundton und die leitereigenen Durakkorde (I, IV, V bzw. III, VI, VII in Moll)
+  // dazu alle Durakkorde, die im Song ohnehin vorkommen (Songs mit Tonartwechsel)
+  function keyInfo(song) {
+    const m = /^([A-G])(#|b)?(m?)/.exec(String(song.key || ''));
+    if (!m) return null;
+    const k = T.noteIndex(m[1], m[2]), minor = !!m[3];
+    const majors = new Set((minor ? [3, 8, 10] : [0, 5, 7]).map(x => (k + x) % 12));
+    for (const c of chordList(song)) { const x = canon(c); if (x && !minorish(x.q === null ? (x.minor ? 'm' : '') : x.q)) majors.add((x.root + (song.capo || 0)) % 12); }
+    return { tonic: minor ? -1 : k, mtonic: minor ? k : -1, majors };
+  }
+  function simplify(r, q, b, minor, lv, ctx) {
+    if (lv === 'mittel' && q !== null) {
+      const exact = nameOf(r, q, b);
+      if (gripCost(exact) <= 1.5) return exact;
+      if (b !== r && gripCost(nameOf(r, q, r)) <= 1.5) return nameOf(r, q, r);
+    }
+    const isMin = q === null ? minor : minorish(q);
+    let t = isMin ? 'm' : '';
+    if (lv === 'mittel' && !isMin && SEVENS.has(q) && OPEN7.has(r)) t = '7';
+    const s = nameOf(r, t, r);
+    const sounding = x => (x + ctx.capo) % 12;
+    // B7 statt B nur, wenn B nicht der Grundakkord ist (als Tonika klingt B7 schief)
+    if (SUB[s] && !(s === 'B' && ctx.key && ctx.key.tonic === sounding(11))) return SUB[s];
+    // Ersatz durch den Durakkord: nie für den Grundakkord eines Moll-Songs, und er kostet extra (siehe build)
+    if (lv === 'leicht' && REL[s] && ctx.key && sounding(r) !== ctx.key.mtonic && ctx.key.majors.has(sounding(T.noteIndex(REL[s][0])))) { ctx.rel = true; return REL[s]; }
+    return s;
+  }
+  function mapper(song, lv, capo) {
+    const d = (song.capo || 0) - capo, memo = new Map(), ctx = { capo, key: keyInfo(song), rel: false };
+    const f = sym => {
+      if (memo.has(sym)) return memo.get(sym);
+      let out = sym;
+      if (/^N\.?C\.?$/i.test(sym)) out = 'N.C.';
+      else {
+        const c = canon(sym);
+        ctx.rel = false;
+        if (c) out = simplify((c.root + d + 120) % 12, c.q, (c.bass + d + 120) % 12, c.minor, lv, ctx);
+        if (ctx.rel) f.rel.add(sym);
+      }
+      memo.set(sym, out);
+      return out;
+    };
+    f.rel = new Set();
+    return f;
+  }
+
+  /* ---------- Neu setzen ---------- */
+  const fmtBars = x => Math.abs(x - 0.5) < 1e-6 ? 'h' : Math.abs(x - 0.25) < 1e-6 ? 'q' : String(+x.toFixed(4));
+  // Akkorde nach Stufe ersetzen, dann pro Fenster (Takt oder halber Takt) nur den längsten Akkord behalten
+  function arrange(song, lv, capo) {
+    const beats = song.beats || 4, win = lv === 'leicht' || beats % 2 ? beats : beats / 2;
+    const f = mapper(song, lv, capo);
+    let merged = false;
+    const used = new Set();
+    const sections = song.sections.map(sec => {
+      const lines = secLines(sec, beats), ev = [], spans = [];
+      let t = 0;
+      for (const ln of lines) {
+        const len = ln.toks.reduce((a, x) => a + x.b, 0);
+        if (!(len > 0)) continue;
+        spans.push({ len, rep: ln.rep });
+        for (let r = 0; r < ln.rep; r++) for (const tk of ln.toks) {
+          let c = f(tk.c);
+          if (gripCost(c) > 3 && tk.b < beats) c = null; // kurzer schwerer Durchgangsakkord: vorigen Akkord liegen lassen
+          ev.push({ c, start: t, dur: tk.b });
+          t += tk.b;
+        }
+      }
+      const firstC = (ev.find(e => e.c !== null) || { c: 'N.C.' }).c;
+      ev.forEach((e, i) => { if (e.c === null) { e.c = i ? ev[i - 1].c : firstC; merged = true; } });
+      const W = [];
+      for (let a = 0; a < t - 1e-9; a += win) {
+        const b = Math.min(t, a + win), score = new Map();
+        for (const e of ev) {
+          const o = Math.min(b, e.start + e.dur) - Math.max(a, e.start);
+          if (o > 1e-9) score.set(e.c, (score.get(e.c) || 0) + o);
+        }
+        if (score.size > 1) merged = true;
+        // Gleichstand (z. B. zwei halbe Takte): lieber den Akkord, der den Wechsel bringt, damit er nicht ganz verschwindet
+        const prev = W.length ? W[W.length - 1].c : null;
+        let bc = firstC, bs = -1;
+        for (const [c, s] of score) if (s > bs + 1e-9 || (Math.abs(s - bs) <= 1e-9 && bc === prev && c !== prev)) { bc = c; bs = Math.max(bs, s); }
+        W.push({ c: bc, start: a, dur: b - a });
+        if (bc !== 'N.C.') used.add(bc);
+      }
+      const out = [];
+      let pos = 0;
+      for (const sp of spans) {
+        const strs = [];
+        for (let r = 0; r < sp.rep; r++) {
+          const a = pos, b = pos + sp.len, toks = [];
+          for (const w of W) {
+            const o = Math.min(b, w.start + w.dur) - Math.max(a, w.start);
+            if (o <= 1e-9) continue;
+            const last = toks[toks.length - 1];
+            if (last && last.c === w.c) last.d += o; else toks.push({ c: w.c, d: o });
+          }
+          strs.push(toks.map(x => x.c + ':' + fmtBars(x.d / beats)).join(' '));
+          pos = b;
+        }
+        for (let i = 0; i < strs.length;) {
+          let j = i;
+          while (j + 1 < strs.length && strs[j + 1] === strs[i]) j++;
+          out.push(strs[i] + (j > i ? ` x${j - i + 1}` : ''));
+          i = j + 1;
+        }
+      }
+      return { name: sec.name, lines: out };
+    });
+    // Ersetzte Moll-Griffe, die im Ergebnis hörbar sind
+    const rel = [...f.rel].filter(x => used.has(f(x))).length;
+    return { sections, chords: [...used], merged, f, rel };
+  }
+
+  const capoPen = c => c === 0 ? 0 : 0.5 + 0.12 * c + (c > 5 ? 1.5 : 0);
+  const LABEL = { leicht: 'Leicht', mittel: 'Mittel', orig: 'Original' };
+  const PAT_RANK = { w: 0, h: 1, q: 2, bc: 2 };
+  function build(song, lv) {
+    let best = null;
+    for (let c = 0; c <= 7; c++) {
+      const r = arrange(song, lv, c);
+      let cost = r.chords.reduce((a, s) => a + gripCost(s), 0) + capoPen(c) + 3 * r.rel;
+      if (c === (song.capo || 0)) cost -= lv === 'mittel' ? 1.2 : 0.4;
+      if (!best || cost < best.cost - 1e-9) best = Object.assign(r, { capo: c, cost });
+    }
+    const p = song.pattern || 'q';
+    const pattern = lv === 'leicht' ? 'w' : (PAT_RANK[p] === undefined ? 2 : PAT_RANK[p]) > 1 ? 'h' : p;
+    // Was wurde vereinfacht? Originalgriff → neuer Griff (nur Griffe, die im Ergebnis vorkommen)
+    const pairs = [];
+    for (const c of chordList(song)) {
+      const m = best.f(c);
+      if (m !== c && best.chords.includes(m) && !pairs.some(x => x[0] === c)) pairs.push([c, m]);
+    }
+    const out = Object.assign({}, song, {
+      id: song.id + '~' + lv, baseId: song.id, lv, lvLabel: LABEL[lv], capo: best.capo, pattern, sections: best.sections,
+      simpl: { capoFrom: song.capo || 0, capoTo: best.capo, pairs, merged: best.merged, pattern, patternFrom: p }
+    });
+    delete out.sheet;
+    delete out.tip;
+    return out;
+  }
+  function chordList(song) {
+    const beats = song.beats || 4, out = [];
+    for (const sec of song.sections) for (const ln of secLines(sec, beats)) for (const t of ln.toks) if (!out.includes(t.c) && T.parseChord(t.c)) out.push(t.c);
+    return out;
+  }
+  // Fingerabdruck einer Fassung: Kapo, Anschlag und die Akkordfolge mit Dauern in Form-Reihenfolge
+  function sig(song) {
+    const beats = song.beats || 4, form = song.form || song.sections.map((_, i) => i), seq = [];
+    for (const si of form) {
+      const sec = song.sections[si];
+      if (!sec) continue;
+      for (const ln of secLines(sec, beats)) for (let r = 0; r < ln.rep; r++) for (const t of ln.toks) {
+        const last = seq[seq.length - 1];
+        if (last && last[0] === t.c) last[1] += t.b; else seq.push([t.c, t.b]);
+      }
+    }
+    return `${song.capo || 0}|${song.pattern || 'q'}|${seq.map(x => x[0] + ':' + x[1]).join(' ')}`;
+  }
+
+  const cache = new WeakMap();
+  // Verfügbare Stufen eines Songs, von leicht nach schwer. Gleiche Fassungen werden zusammengelegt.
+  function levels(song) {
+    if (!song || !song.sections) return [];
+    if (song.lv) return [{ lv: song.lv, song }];
+    let L = cache.get(song);
+    if (L) return L;
+    let le = { lv: 'leicht', song: build(song, 'leicht') }, mi = { lv: 'mittel', song: build(song, 'mittel') };
+    const or = { lv: 'orig', song }, so = sig(song);
+    if (sig(mi.song) === so) mi = null;
+    if (mi && sig(le.song) === sig(mi.song)) mi = null;
+    if (sig(le.song) === so) le = null;
+    L = [le, mi, or].filter(Boolean);
+    cache.set(song, L);
+    return L;
+  }
+  function levelSong(song, lv) {
+    const x = levels(song).find(e => e.lv === lv);
+    return x ? x.song : null;
+  }
+
+  const api = { parseLine, secLines, levels, levelSong, gripCost, LABEL, sig, chordList };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GTArrange = api;
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- parser.js ---- */
@@ -2973,9 +3585,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -2984,7 +3596,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false,
     // Lernkurve (v0.4)
     stages: {},      // 'songId:etappe' -> { stars, plays, last }
-    paths: {},       // songId -> { capo }
+    paths: {},       // songId -> { capo, lv } (lv = gewählte Stufe: leicht, mittel, orig)
     goal: null,      // Song-Weg, an dem du gerade dran bist
     known: {},       // sicher gespielte Griffe -> Zeitpunkt
     chg: {},         // 'A|B' -> { n, avg, best } Sekunden pro Wechsel
@@ -3181,7 +3793,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   /* ================= Song-Weg ================= */
   const isMastered = id => !!(st.stages[id + ':auftritt'] && st.stages[id + ':auftritt'].stars >= 2);
-  const masteredCount = () => Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).length;
+  const masteredCount = () => new Set(Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).map(([k]) => k.split(':')[0].split('~')[0])).size;
   const secName = (song, si) => String((song.sections[si] || {}).name || 'Teil').replace(/\s*\d+$/, '') || 'Teil';
   // Teile mit gleicher Akkordfolge nur einmal üben (Strophe 1 und 2 sind derselbe Teil)
   function uniqueSections(song) {
@@ -3256,12 +3868,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     // 4–6 Im Takt, Tempo-Leiter
     const short = shortSong(song), sb = timeline(short, 0).total, fb = timeline(song, 0).total, pat = song.pattern || 'q';
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
-    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3'} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: 'h', capo, title: 'Langsam im Takt', text: `70 % Tempo, ${beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3'}. Ab zwei Sternen geht die nächste Etappe auf.${capoTxt}` }] });
+    // Langsam: Schläge auf 1 und 3, außer die Stufe hat ohnehin nur einen Schlag pro Takt (Leicht)
+    const slow = pat === 'w' ? 'w' : 'h', slowTxt = slow === 'w' || beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3';
+    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: slow, capo, title: 'Langsam im Takt', text: `70 % Tempo, ${slowTxt}. Ab zwei Sternen geht die nächste Etappe auf.${capoTxt}` }] });
     stages.push({ id: 'schneller', ic: 'metro', title: 'Schneller', sub: `85 % Tempo · ${(DATA.PATTERNS[pat] || DATA.PATTERNS.q).name} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.85) + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit dem Original-Anschlag. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit ${song.lv ? 'dem Anschlag dieser Stufe' : 'dem Original-Anschlag'}. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
     stages.push({ id: 'auftritt', ic: 'star', title: 'Auftritt', sub: `ganzer Song · ${song.bpm} BPM`, pass: 2, min: Math.max(1, Math.round(fb / song.bpm + 0.3)),
-      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song im Originaltempo. Mit zwei Sternen hast du ihn gemeistert.${capoTxt}` }] });
+      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song im Originaltempo. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
     return { song, capo, stages };
   }
   function pathState(song) {
@@ -3277,15 +3891,17 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return p;
   }
   // Welcher Song als Nächstes dran ist
-  const FAV = ['Tyler Childers', 'George Strait', 'Randy Travis'];
+  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis'];
   function nextSong() {
     if (st.goal) { const g = findSong(st.goal); if (g && !isMastered(g.id)) return { song: g, goal: true, reason: 'Hier warst du dran' }; }
     for (const L of DATA.LEVELS) for (const m of (L.milestones || [])) {
-      if (lessonDone(m.after) && !isMastered(m.song)) { const g = findSong(m.song); if (g) return { song: g, goal: false, reason: 'Meilenstein auf deinem Lernpfad' }; }
+      if (!lessonDone(m.after)) continue;
+      const b = findSong(m.song);
+      if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Meilenstein auf deinem Lernpfad' };
     }
     const known = knownChords();
-    const c = DATA.SONGS.filter(x => !isMastered(x.id) && x.group !== 'Übungen')
-      .map(x => ({ x, miss: songChords(x).filter(ch => !known.has(ch)), d: difficulty(x), fav: FAV.includes(x.group) ? 1 : 0 }))
+    const c = DATA.SONGS.filter(x => x.group !== 'Übungen' && !bestMastered(x))
+      .map(x => { const s = curSong(x); return { x: s, miss: songChords(s).filter(ch => !known.has(ch)), d: difficulty(s), fav: FAV.includes(x.group) || x.mix ? 1 : 0 }; })
       .sort((a, b) => a.miss.length - b.miss.length || b.fav - a.fav || a.d - b.d)[0];
     if (!c) return null;
     return { song: c.x, goal: false, reason: c.miss.length ? `Dir ${c.miss.length === 1 ? 'fehlt nur' : 'fehlen'} ${c.miss.join(', ')}` : 'Alle Griffe kennst du schon' };
@@ -3307,41 +3923,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }, 1000);
 
   /* ================= Song-Zeitleiste und Akkordblatt ================= */
-  const DUR = { h: 0.5, q: 0.25 };
-  function parseLine(str, beats) {
-    let s = String(str).trim(), rep = 1;
-    const m = /\s+x(\d+)\s*$/i.exec(s);
-    if (m) { rep = +m[1]; s = s.slice(0, m.index); }
-    const toks = s.split(/\s+/).filter(t => t && t !== '|').map(t => {
-      const i = t.lastIndexOf(':');
-      const c = i > 0 ? t.slice(0, i) : t, d = i > 0 ? t.slice(i + 1) : undefined;
-      return { c, bars: d === undefined ? null : (DUR[d] !== undefined ? DUR[d] : +d) };
-    });
-    if (toks.length === 1 && toks[0].bars === null) toks[0].bars = 2;
-    toks.forEach(t => { if (!(t.bars > 0)) t.bars = 1; t.b = t.bars * beats; });
-    return { toks, rep };
-  }
   // Teile in Form-Reihenfolge → Zeilen → Akkorde (jeder mit eindeutiger Ref fürs Akkordblatt)
   function sheetModel(song) {
     const beats = song.beats || 4;
     const form = song.form || song.sections.map((_, i) => i);
     return form.map((si, fi) => {
       const sec = song.sections[si] || { name: '', lines: [] };
-      let lines = [];
-      if (sec.lines) lines = sec.lines.map(l => parseLine(l, beats));
-      else if (sec.bars) {
-        for (let i = 0; i < sec.bars.length; i += 4) {
-          lines.push({ rep: 1, toks: sec.bars.slice(i, i + 4).flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, bars: 1 / cs.length, b: beats / cs.length })); }) });
-        }
-      } else if (sec.seq) {
-        let cur = [], acc = 0;
-        for (const e of sec.seq) {
-          cur.push({ c: e.c, b: e.b, bars: e.b / beats, ref: e.ref });
-          acc += e.b;
-          if (acc >= beats * 4) { lines.push({ toks: cur, rep: 1 }); cur = []; acc = 0; }
-        }
-        if (cur.length) lines.push({ toks: cur, rep: 1 });
-      }
+      const lines = AR.secLines(sec, beats);
       lines.forEach((ln, li) => ln.toks.forEach((t, ti) => { t.ref = t.ref || `f${fi}-l${li}-t${ti}`; }));
       return { name: sec.name, lines };
     });
@@ -3379,7 +3967,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
     return lv;
   }
-  const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
+  const DIFF = ['', 'Grundgriffe', 'Zusatzgriffe', 'Barré'];
 
   function chordStrip(song, capo) {
     return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${esc(c)}</b></button>`).join('')}</div>`;
@@ -3412,7 +4000,52 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
     return hits;
   }
-  const findSong = id => DATA.SONGS.find(s => s.id === id) || st.songs.find(s => s.id === id);
+  function findSong(id) {
+    if (!id) return null;
+    const [b, lv] = String(id).split('~');
+    const base = DATA.SONGS.find(s => s.id === b) || st.songs.find(s => s.id === b);
+    if (!base || !lv) return base || null;
+    return AR.levelSong(base, lv) || base;
+  }
+
+  /* ================= Stufen: Leicht, Mittel, Original ================= */
+  const lvList = base => AR.levels(base);
+  const baseOf = s => (s && s.baseId ? findSong(s.baseId) || s : s);
+  const lvSong = (base, lv) => { const L = lvList(base); return (L.find(x => x.lv === lv) || L[L.length - 1]).song; };
+  // Empfehlung: die schwerste Stufe, deren Griffe du schon kannst; ist sie gemeistert, die nächste
+  function recLevel(base) {
+    const L = lvList(base), known = knownChords();
+    let i = 0;
+    L.forEach((x, k) => { if (songChords(x.song).every(c => known.has(c))) i = k; });
+    while (i < L.length - 1 && isMastered(L[i].song.id)) i++;
+    return L[i].lv;
+  }
+  function curLevel(base) {
+    const p = st.paths[base.id];
+    return p && p.lv && lvList(base).some(x => x.lv === p.lv) ? p.lv : recLevel(base);
+  }
+  const curSong = base => lvSong(base, curLevel(base));
+  function bestMastered(base) { let b = null; for (const x of lvList(base)) if (isMastered(x.song.id)) b = x; return b; }
+  // Schläge pro Takt als kurze Angabe für die Stufenwahl
+  function strumsTxt(song) {
+    const p = song.pattern || 'q';
+    if (p === 'bc') return 'Boom-Chick';
+    const n = (DATA.PATTERNS[p] || DATA.PATTERNS.q).hits(song.beats || 4).length;
+    return n === 1 ? '1 Schlag/Takt' : `${n} Schläge/Takt`;
+  }
+  // Was an dieser Stufe anders ist als im Original
+  function lvNote(song) {
+    const s = song.simpl;
+    if (!s) return 'Griffe, Wechsel und Anschlag wie im Original.';
+    const out = [];
+    if (s.capoTo !== s.capoFrom) out.push(s.capoTo ? `Kapo im ${s.capoTo}. Bund: klingt wie das Original, mit leichteren Griffen` : 'Ohne Kapo, mit anderen Griffen in derselben Tonart');
+    const pr = s.pairs.slice(0, 5).map(([a, b]) => `${a} → ${b}`);
+    if (pr.length) out.push((s.capoTo !== s.capoFrom ? 'Griffe: ' : 'Vereinfacht: ') + pr.join(', ') + (s.pairs.length > 5 ? ' …' : ''));
+    if (s.merged) out.push(song.lv === 'leicht' ? 'höchstens ein Akkord pro Takt' : 'höchstens zwei Akkorde pro Takt');
+    if (s.pattern !== s.patternFrom) out.push('Anschlag: ' + (s.pattern === 'w' || (s.pattern === 'h' && song.beats === 3) ? 'ein Schlag pro Takt' : s.pattern === 'h' ? 'Schläge auf 1 und 3' : ((DATA.PATTERNS[s.pattern] || {}).name || s.pattern)));
+    const t = out.join(' · ');
+    return t ? t[0].toUpperCase() + t.slice(1) + '.' : '';
+  }
 
   /* ================= Grundgerüst: Tabs + Overlays ================= */
   const TABS = [
@@ -3537,7 +4170,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
     const nl = nextLesson(), stk = streak(), lv = levelOf(st.xp);
     const known = knownChords();
-    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && songChords(s).every(c => known.has(c)) && !isMastered(s.id)).slice(0, 3);
+    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && !bestMastered(s) && songChords(curSong(s)).every(c => known.has(c))).slice(0, 3);
     const hour = new Date().getHours();
     const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
     const r = 34, C = 2 * Math.PI * r;
@@ -3568,7 +4201,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         ${ns && np ? `
         <article class="card swcard">
           <span class="kicker">${ns.goal ? 'Dein Song-Weg' : 'Dein nächster Song'}</span>
-          <h2>${esc(ns.song.title)}</h2>
+          <h2>${esc(ns.song.title)}${ns.song.lvLabel ? ` <span class="lvchip">${esc(ns.song.lvLabel)}</span>` : ''}</h2>
           <p>${esc(ns.song.artist || '')}${ns.song.artist ? ' · ' : ''}${esc(ns.reason)}</p>
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * np.done / np.total)}%"></i></div><b>${np.done}/${np.total}</b></div>
           <button class="btn ${nl ? '' : 'primary '}big wide" data-sw="${esc(ns.song.id)}" data-st="${np.cur}">${icon(np.cur >= 0 ? 'play' : 'star')}${np.cur >= 0 ? `Etappe ${np.cur + 1}: ${esc(np.stages[np.cur].title)}` : 'Song-Weg ansehen'}</button>
@@ -3600,13 +4233,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   };
 
   function songRow(s) {
-    const cs = songChords(s), known = knownChords(), d = difficulty(s), p = pathState(s);
-    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', s.capo ? 'Kapo ' + s.capo : ''].filter(Boolean).map(esc).join(' · ');
-    const prog = p.mastered ? `<span class="mst">${icon('star')}Gemeistert</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
+    const lv = curLevel(s), a = lvSong(s, lv), cs = songChords(a), known = knownChords(), d = difficulty(s), p = pathState(a), bm = bestMastered(s);
+    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', a.capo ? 'Kapo ' + a.capo : ''].filter(Boolean).map(esc).join(' · ');
+    const prog = bm ? `<span class="mst">${icon('star')}${bm.lv === 'orig' ? 'Gemeistert' : esc(AR.LABEL[bm.lv])}</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
     return `<button class="row" data-song="${esc(s.id)}">
       <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
-      <span class="cchips">${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
-      <span class="row-end"><span class="diff d${d}">${DIFF[d]}</span>${prog}</span></button>`;
+      <span class="cchips">${lv !== 'orig' ? `<em class="lvt">${esc(AR.LABEL[lv])}</em>` : ''}${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
+      <span class="row-end"><span class="diff d${d}" title="Was das Original verlangt">${DIFF[d]}</span>${prog}</span></button>`;
   }
 
   // Lernpfad: Lektionen und Song-Meilensteine als Weg mit Stationen
@@ -3633,8 +4266,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         for (const ms of (L.milestones || []).filter(x => x.after === ls.id)) {
           const song = findSong(ms.song);
           if (!song) continue;
-          const pr = done ? pathState(song) : null;
-          nodes.push({ kind: 'song', id: song.id, title: song.title, meta: !pr ? (song.artist || 'Song-Weg') : pr.mastered ? 'Gemeistert' : `${pr.done} von ${pr.total} Etappen`, done: !!(pr && pr.mastered), locked: !done, open: !!pr && !pr.mastered, prog: pr ? pr.done / pr.total : 0, ic: 'star' });
+          const a = curSong(song), pr = done ? pathState(a) : null, bm = bestMastered(song);
+          nodes.push({ kind: 'song', id: song.id, title: song.title, meta: !pr ? (song.artist || 'Song-Weg') : bm ? 'Gemeistert' : `${pr.done} von ${pr.total} Etappen${a.lvLabel ? ' · ' + a.lvLabel : ''}`, done: !!(pr && bm), locked: !done, open: !!pr && !bm, prog: pr ? pr.done / pr.total : 0, ic: 'star' });
         }
       }
       const doneN = L.lessons.filter(l => lessonDone(l.id)).length;
@@ -3685,9 +4318,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
         : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
     } else {
-      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup);
+      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup || (songGroup === 'Country Mix' && x.mix));
       const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
-      body = `<p class="note">Jeder Song hat einen Song-Weg: erst Griffe und Wechsel, dann Teil für Teil, dann im Takt mit steigendem Tempo. Grün = Griff sitzt schon.</p>` +
+      body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu drei Stufen: Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
         by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
     }
     return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${body}</section>`;
@@ -4076,7 +4709,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       <div class="player">
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
-          <div class="ptitle"><b>${esc(song.title)}</b><small class="pmeta"></small></div>
+          <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
           ${opts.rhythm ? '<span></span>' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}
         </header>
         <div class="pchords">
@@ -4755,7 +5388,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const aw = award('lesson', lesson.id, stars);
       track('lektion');
       if (stars === 3) track('sterne');
-      const nl = nextLesson(), ms = milestonesAfter(lesson.id).filter(x => !isMastered(x.id));
+      const nl = nextLesson(), ms = milestonesAfter(lesson.id).filter(x => !bestMastered(x));
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${esc(lesson.title)}</h2>
         <p class="lead">Lektion geschafft. +${aw.gain} XP${aw.levelUp ? ', neue Stufe!' : ''}</p>
         ${ms.length ? `<div class="unlock">${icon('star')}<div><b>Meilenstein freigeschaltet</b><span>${ms.map(x => esc(x.title)).join(' und ')} als Song-Weg</span></div></div>` : ''}
@@ -4816,19 +5449,30 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 
   /* ================= Song-Seite mit Song-Weg ================= */
   function openSongWeg(id, startStage) {
-    const song = findSong(id);
-    if (!song) return;
+    const first = findSong(id);
+    if (!first) return;
+    const base = baseOf(first);
+    let lv = first.lv || curLevel(base), song = lvSong(base, lv);
     const o = overlay('full sw', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Song-Weg</h2><span></span></header><div class="ovb swb"></div>`);
     const body = $('.swb', o.el);
     function draw() {
       if (o.closed) return;
-      const p = pathState(song), d = difficulty(song);
-      const capoSel = song.capo ? `<div class="swcapo"><span>Kapo</span><div class="seg" role="tablist">${[[song.capo, `${song.capo}. Bund (Original)`], [0, 'ohne Kapo']].map(([v, l]) => `<button data-cv="${v}" class="${p.capo === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '';
+      song = lvSong(base, lv);
+      const p = pathState(song), d = difficulty(song), L = lvList(base);
+      const capoSel = song.capo ? `<div class="swcapo"><span>Kapo</span><div class="seg" role="tablist">${[[song.capo, `${song.capo}. Bund (Originaltonart)`], [0, 'ohne Kapo']].map(([v, l]) => `<button data-cv="${v}" class="${p.capo === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '';
+      // Stufenwahl wie bei Yousician: jede Stufe hat ihren eigenen Song-Weg und eigene Sterne
+      const counts = L.map(x => songChords(x.song).length), same = counts.every(n => n === counts[0]);
+      const lvSel = L.length > 1 ? `<div class="swlv" role="tablist" aria-label="Stufe">${L.map((x, i) => {
+        const n = counts[i], m = isMastered(x.song.id), pp = pathState(x.song);
+        const info = m ? 'gemeistert' : pp.done ? `${pp.done}/${pp.total} Etappen` : same ? strumsTxt(x.song) : `${n} ${n === 1 ? 'Griff' : 'Griffe'}`;
+        return `<button data-lv="${x.lv}" role="tab" aria-selected="${x.lv === lv}" class="${x.lv === lv ? 'on' : ''}"><b>${esc(AR.LABEL[x.lv])}${m ? icon('star') : ''}</b><small>${esc(info)}</small></button>`;
+      }).join('')}</div><p class="swnote">${esc(lvNote(song))}</p>` : '';
       body.innerHTML = `
         <div class="swhero${p.mastered ? ' master' : ''}">
           <span class="kicker">${esc(song.artist || 'Eigener Song')}</span>
           <h1>${esc(song.title)}</h1>
           <p class="swmeta">${[song.key ? 'Tonart ' + song.key : '', song.bpm + ' BPM', (song.beats || 4) + '/4', DIFF[d]].filter(Boolean).map(esc).join(' · ')}</p>
+          ${lvSel}
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></div><b>${p.mastered ? `${icon('star')}Gemeistert` : `${p.done} von ${p.total} Etappen`}</b></div>
           ${capoSel}
         </div>
@@ -4843,6 +5487,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         ${chordStrip(song, p.capo)}`;
     }
     o.el.addEventListener('click', e => {
+      const lb = e.target.closest('[data-lv]');
+      if (lb) { lv = lb.dataset.lv; st.paths[base.id] = Object.assign({}, st.paths[base.id], { lv }); save(); draw(); return; }
       const cv = e.target.closest('[data-cv]');
       if (cv) { st.paths[song.id] = Object.assign({}, st.paths[song.id], { capo: +cv.dataset.cv }); save(); draw(); return; }
       const sg = e.target.closest('[data-stage]');
@@ -4918,7 +5564,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   shell();
   if (!st.onboarded) setTimeout(onboarding, 300);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();
 
 </script>

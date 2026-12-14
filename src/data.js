@@ -352,7 +352,7 @@
     },
     // ---------- Randy Travis ----------
     {
-      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0,
+      id: 'forever-and-ever-amen', title: 'Forever and Ever, Amen', artist: 'Randy Travis', group: 'Randy Travis', year: '1987', key: 'D', capo: 0, mix: true,
       bpm: 92, beats: 4, groove: 'two', pattern: 'bc', approx: true,
       sections: [
         { name: 'Strophe 1', lines: ['D G D', 'G D', 'G D', 'E A', 'D G D', 'G D', 'G D', 'E A'] },
@@ -388,7 +388,7 @@
     },
     // ---------- Klassiker ----------
     {
-      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2,
+      id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2, mix: true,
       bpm: 140, beats: 4, groove: 'train', pattern: 'q',
       sections: [
         { name: 'Intro', lines: ['G D Em C', 'G D C:2'] },
@@ -427,7 +427,7 @@
       ]
     },
     {
-      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0,
+      id: 'tennessee-whiskey', title: 'Tennessee Whiskey', artist: 'Chris Stapleton', group: 'Klassiker', year: '2015', key: 'A', capo: 0, mix: true,
       bpm: 144, beats: 3, groove: 'waltz', pattern: 'w',
       tip: 'Nur zwei Akkorde. Das Original ist im 6/8-Takt; hier zählt jeder Takt drei Achtel.',
       sections: [
@@ -437,6 +437,340 @@
         { name: 'Strophe 2', lines: ['A:4 Bm:4 x4'] },
         { name: 'Refrain', lines: ['A:4 Bm:4 x4'] },
         { name: 'Outro', lines: ['A:4 Bm:4', 'A:4'] }
+      ]
+    },
+    // ---------- Country Mix: Songs aus deiner Spotify-Playlist (nur Akkorde, ohne Text) ----------
+    {
+      id: 'neon-moon', title: 'Neon Moon', artist: 'Brooks & Dunn', group: 'Country Mix', year: '1992', key: 'A', capo: 0,
+      bpm: 102, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Asus2:4'] },
+        { name: 'Strophe 1', lines: ['A:4', 'D:2 A:2'] },
+        { name: 'Strophe 2', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Refrain', lines: ['D:2 E:2', 'D:2 E:2', 'D:2 E:2', 'A:4'] },
+        { name: 'Solo', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Strophe 3', lines: ['A:4', 'D:2 A:2', 'E:2 D A'] },
+        { name: 'Refrain', lines: ['D:2 E:2', 'D:2 E:2', 'D:2 E:2', 'A:4'] },
+        { name: 'Outro', lines: ['Asus2:2 A:2'] }
+      ]
+    },
+    {
+      id: 'when-it-rains-it-pours', title: 'When It Rains It Pours', artist: 'Luke Combs', group: 'Country Mix', year: '2017', key: 'G', capo: 0,
+      bpm: 128, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Im Original ist die Gitarre einen Halbton tiefer gestimmt. Zum Mitspielen mit der Aufnahme alle Saiten einen Halbton runter stimmen.',
+      sections: [
+        { name: 'Intro', lines: ['G Cadd9 G Cadd9'] },
+        { name: 'Strophe 1', lines: ['G Cadd9 G Cadd9 x4', 'D:2 Cadd9:2'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Strophe 2', lines: ['G Cadd9 G Cadd9 x4', 'D:2 Cadd9:2'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Bridge', lines: ['Am7 Em7 C:2', 'Am7 Em7 C D'] },
+        { name: 'Refrain', lines: ['G Cadd9 G Cadd9', 'G Cadd9 D:2', 'G Cadd9 G Cadd9', 'G Cadd9 D Cadd9', 'D:2 G Cadd9'] },
+        { name: 'Outro', lines: ['D:2 G:2'] }
+      ]
+    },
+    {
+      id: 'something-in-the-orange', title: 'Something in the Orange', artist: 'Zach Bryan', group: 'Country Mix', year: '2022', key: 'Em', capo: 0,
+      bpm: 108, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Im Original gezupft. Geschlagen klingt es mit denselben Griffen auch gut.',
+      sections: [
+        { name: 'Intro', lines: ['Em Cadd9 G', 'G D Em'] },
+        { name: 'Strophe 1', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Strophe 2', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Zwischenspiel', lines: ['Cadd9 G D Em x2'] },
+        { name: 'Strophe 3', lines: ['Em Cadd9 G', 'G D Em', 'Em Cadd9 G', 'G D Em'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Zwischenspiel', lines: ['Cadd9 G D Em x2'] },
+        { name: 'Refrain', lines: ['Cadd9 G', 'D Em', 'Cadd9:2', 'G D Em'] },
+        { name: 'Schluss', lines: ['Cadd9 G D Em', 'Cadd9 G D Em:2'] }
+      ]
+    },
+    {
+      id: 'a-bar-song', title: 'A Bar Song (Tipsy)', artist: 'Shaboozey', group: 'Country Mix', year: '2024', key: 'F#m', capo: 2,
+      bpm: 81, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Der ganze Song ist eine Schleife aus vier Takten. Wenn die sitzt, kannst du alles.',
+      sections: [
+        { name: 'Intro', lines: ['Em G C G:h D:h'] },
+        { name: 'Strophe 1', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Refrain', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Strophe 2', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Refrain', lines: ['Em G C G:h D:h x4'] },
+        { name: 'Outro', lines: ['Em G C G:h D:h x2', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'boot-scootin-boogie', title: "Boot Scootin' Boogie", artist: 'Brooks & Dunn', group: 'Country Mix', year: '1992', key: 'E', capo: 0,
+      bpm: 131, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Ein Shuffle wie ein Blues in E: zwölf Takte, drei Akkorde.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Strophe 2', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Solo', lines: ['E:4', 'A:2 E:2', 'B A E:2'] },
+        { name: 'Refrain', lines: ['A:2 E:2', 'A:2 E:2', 'B:2 E:2'] },
+        { name: 'Schluss', lines: ['B:2 E:2'] }
+      ]
+    },
+    {
+      id: 'i-remember-everything', title: 'I Remember Everything', artist: 'Zach Bryan & Kacey Musgraves', group: 'Country Mix', year: '2023', key: 'C', capo: 0,
+      bpm: 78, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am G C G', 'Am G C:2', 'G:2 Am:2'] },
+        { name: 'Strophe 1', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Strophe 2', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Strophe 3', lines: ['Am G C:2', 'C G Am:2', 'Am G C:2', 'C G Am:2'] },
+        { name: 'Refrain', lines: ['F C G Am x2', 'F C G Am', 'F G C:2'] },
+        { name: 'Outro', lines: ['Am G C:2', 'C G Am:2'] }
+      ]
+    },
+    {
+      id: 'white-horse', title: 'White Horse', artist: 'Chris Stapleton', group: 'Country Mix', year: '2023', key: 'C#m', capo: 4,
+      bpm: 146, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am:4'] },
+        { name: 'Strophe 1', lines: ['F C G Am', 'F C G:2', 'F C G Am', 'F C G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Strophe 2', lines: ['F C G Am', 'F C G:2', 'F C G Am', 'F C G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Solo', lines: ['G Am F C', 'G:2 Am F', 'C:2 G:2'] },
+        { name: 'Refrain', lines: ['Am:2 G Am', 'F:2 C F', 'G:2 Am F', 'C F G:2', 'Am:4'] },
+        { name: 'Outro', lines: ['G Am F C x2', 'G Am:3'] }
+      ]
+    },
+    {
+      id: 'til-you-cant', title: "'Til You Can't", artist: 'Cody Johnson', group: 'Country Mix', year: '2021', key: 'Db', capo: 1,
+      bpm: 82, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C:2 Am7:2', 'F C:3'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Strophe 2', lines: ['C:2 Am7:2', 'F C:3'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Bridge', lines: ['C:2 Am7 Am', 'F G C G'] },
+        { name: 'Refrain', lines: ['C F C Am7', 'D:2 C:2', 'F:4', 'C:4'] },
+        { name: 'Outro', lines: ['C F:3', 'F C'] }
+      ]
+    },
+    {
+      id: 'buy-dirt', title: 'Buy Dirt', artist: 'Jordan Davis & Luke Bryan', group: 'Country Mix', year: '2021', key: 'E', capo: 4,
+      bpm: 87, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C G F C', 'C G F:2'] },
+        { name: 'Refrain', lines: ['C G Am F x3', 'C:4'] },
+        { name: 'Strophe 2', lines: ['C G C F', 'C G F:2'] },
+        { name: 'Refrain', lines: ['C G Am F x2', 'Am G F C'] },
+        { name: 'Bridge', lines: ['G:4'] },
+        { name: 'Refrain', lines: ['C G Am F x3', 'C:4'] }
+      ]
+    },
+    {
+      id: 'shouldve-been-a-cowboy', title: "Should've Been a Cowboy", artist: 'Toby Keith', group: 'Country Mix', year: '1993', key: 'G', capo: 0,
+      bpm: 132, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G D C D x2'] },
+        { name: 'Strophe 1', lines: ['G D C D x4'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Strophe 2', lines: ['G D C D x4'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Solo', lines: ['G D C D x2'] },
+        { name: 'Refrain', lines: ['G D C D x4'] },
+        { name: 'Schluss', lines: ['G D C D', 'G:4'] }
+      ]
+    },
+    {
+      id: 'springsteen', title: 'Springsteen', artist: 'Eric Church', group: 'Country Mix', year: '2012', key: 'D', capo: 0,
+      bpm: 104, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D G D G'] },
+        { name: 'Strophe 1', lines: ['D D G Bm:h A:h x2'] },
+        { name: 'Strophe 2', lines: ['D D G Bm:h A:h x2', 'D G D G'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] },
+        { name: 'Strophe 3', lines: ['D D G Bm:h A:h x2', 'D G D G'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] },
+        { name: 'Bridge', lines: ['Bm A D G', 'Em:2 A:2'] },
+        { name: 'Refrain', lines: ['D A Bm G', 'D A Bm G', 'Em:2 D:2', 'D G D G'] }
+      ]
+    },
+    {
+      id: 'wondering-why', title: 'Wondering Why', artist: 'The Red Clay Strays', group: 'Country Mix', year: '2022', key: 'E', capo: 0,
+      bpm: 150, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['E:2 F#m:2', 'A B E B'] },
+        { name: 'Strophe 1', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Strophe 2', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Strophe 3', lines: ['E:2 F#m:2', 'A B E B', 'E:2 F#m:2', 'A B E B'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Bridge', lines: ['A:2 B:2', 'E:2 F#m:2', 'A:2 B:2'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E B x2'] },
+        { name: 'Refrain', lines: ['E:2 F#m:2', 'A B E:2'] }
+      ]
+    },
+    {
+      id: 'heartache-medication', title: 'Heartache Medication', artist: 'Jon Pardi', group: 'Country Mix', year: '2019', key: 'A', capo: 2,
+      bpm: 95, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['G:2 Am7 D'] },
+        { name: 'Strophe 1', lines: ['G:4', 'Am7 D Am7 D', 'G:4', 'Am7 D G:2'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Strophe 2', lines: ['G:4', 'Am7 D Am7 D', 'G:4', 'Am7 D G:2'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Bridge', lines: ['Am7 D Am7 D'] },
+        { name: 'Refrain', lines: ['G:2 Am7 D', 'Am7 D Am7 D', 'G:2 Am7 D'] },
+        { name: 'Outro', lines: ['G Am7 D G', 'Am7 D G:2'] }
+      ]
+    },
+    {
+      id: 'broken-window-serenade', title: 'Broken Window Serenade', artist: 'Whiskey Myers', group: 'Country Mix', year: '', key: 'Em', capo: 0,
+      bpm: 75, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Nur zwei Griffe, Cadd9 und Em. Ideal, um den Anschlag sauber zu bekommen.',
+      sections: [
+        { name: 'Intro', lines: ['Cadd9:2 Em:2 x2'] },
+        { name: 'Strophe 1', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Strophe 2', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Solo', lines: ['Cadd9:2 Em:2 x2'] },
+        { name: 'Refrain', lines: ['Cadd9:2 Em:2 x4'] },
+        { name: 'Schluss', lines: ['Cadd9:2 Em:2'] }
+      ]
+    },
+    {
+      id: 'fall-in-love', title: 'Fall in Love', artist: 'Bailey Zimmerman', group: 'Country Mix', year: '2022', key: 'A', capo: 2,
+      bpm: 136, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am C G D x2'] },
+        { name: 'Strophe 1', lines: ['Am C G D x4'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Strophe 2', lines: ['Am C G D x4'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Zwischenspiel', lines: ['Am C G D x2'] },
+        { name: 'Refrain', lines: ['C G D Em', 'C G D Em', 'C G D Am', 'Am C G D'] },
+        { name: 'Outro', lines: ['Am C G D', 'Am:4'] }
+      ]
+    },
+    {
+      id: 'tennessee-orange', title: 'Tennessee Orange', artist: 'Megan Moroney', group: 'Country Mix', year: '2022', key: 'A', capo: 2,
+      bpm: 156, beats: 3, groove: 'waltz', pattern: 'q', approx: true,
+      tip: 'Ein Walzer: eins-zwei-drei, Betonung auf der Eins.',
+      sections: [
+        { name: 'Intro', lines: ['G:2 Em:2'] },
+        { name: 'Strophe 1', lines: ['G:2 Em:2', 'Am:2 C:2', 'G:2 Em:2', 'Am:2 C:2'] },
+        { name: 'Strophe 2', lines: ['G:2 Em:2', 'Am:2 C:2', 'Am:2 G:2', 'C:4'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Strophe 3', lines: ['G:2 Em:2', 'Am:2 C:2', 'Am:2 G:2', 'C:4'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Zwischenspiel', lines: ['G D Em C x2'] },
+        { name: 'Refrain', lines: ['G D Em C', 'G D Em7 Em', 'C Am C Am', 'D:2 G:2'] },
+        { name: 'Outro', lines: ['Am D G:2', 'D Em C D', 'G:4'] }
+      ]
+    },
+    {
+      id: 'next-thing-you-know', title: 'Next Thing You Know', artist: 'Jordan Davis', group: 'Country Mix', year: '2022', key: 'F', capo: 3,
+      bpm: 139, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D Bm7 A G'] },
+        { name: 'Strophe 1', lines: ['G D Bm D', 'G D Bm A', 'G:4'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Strophe 2', lines: ['D Bm A G', 'D Bm A G'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Bridge', lines: ['G D:2 Bm7', 'A G:3'] },
+        { name: 'Refrain', lines: ['D:2 Bm7 A', 'G:2 D:2', 'Bm7 A G:2', 'D Bm G:2'] },
+        { name: 'Outro', lines: ['D:2 Bm7 A', 'G D Bm G', 'D Bm:3'] }
+      ]
+    },
+    {
+      id: 'country-girl', title: 'Country Girl (Shake It for Me)', artist: 'Luke Bryan', group: 'Country Mix', year: '2011', key: 'Em', capo: 0,
+      bpm: 106, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Im Original Powerchords aus Grundton und Quinte. Auf der Nylongitarre klingen die vollen Griffe besser.',
+      sections: [
+        { name: 'Intro', lines: ['Em G D Em x2'] },
+        { name: 'Strophe 1', lines: ['Em G D Em x4'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Strophe 2', lines: ['Em G D Em x4'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Solo', lines: ['Em G D Em x2'] },
+        { name: 'Refrain', lines: ['Em G A Em x4'] },
+        { name: 'Schluss', lines: ['Em:4'] }
+      ]
+    },
+    {
+      id: 'where-the-wild-things-are', title: 'Where the Wild Things Are', artist: 'Luke Combs', group: 'Country Mix', year: '2023', key: 'Eb', capo: 1,
+      bpm: 117, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['D:4'] },
+        { name: 'Strophe 1', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Strophe 2', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Strophe 3', lines: ['D G G D', 'D G G D', 'Bm G D:2', 'G:2 A D'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Bridge', lines: ['G F#m Em A x2'] },
+        { name: 'Refrain', lines: ['Bm G D A', 'Bm G D A', 'G D Em:2', 'A:2 D:2'] },
+        { name: 'Outro', lines: ['A:2 D:2'] }
+      ]
+    },
+    {
+      id: 'worst-way', title: 'Worst Way', artist: 'Riley Green', group: 'Country Mix', year: '2024', key: 'G#m', capo: 4,
+      bpm: 80, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Im Original Am, F, C, G mit einen Halbton tiefer gestimmter Gitarre. Mit Kapo 4 und diesen Griffen klingt es genauso.',
+      sections: [
+        { name: 'Intro', lines: ['Em C G D x2'] },
+        { name: 'Strophe 1', lines: ['Em C G D x4'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Strophe 2', lines: ['Em C G D x4'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Bridge', lines: ['Em C G D x2'] },
+        { name: 'Refrain', lines: ['Em C G D x4'] },
+        { name: 'Outro', lines: ['Em C G D', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'pretty-little-poison', title: 'Pretty Little Poison', artist: 'Warren Zeiders', group: 'Country Mix', year: '2023', key: 'Em', capo: 0,
+      bpm: 112, beats: 3, groove: 'waltz', pattern: 'q', approx: true,
+      tip: 'Im Original einen Halbton tiefer gestimmt. Zum Mitspielen mit der Aufnahme alle Saiten einen Halbton runter stimmen.',
+      sections: [
+        { name: 'Intro', lines: ['Em:2 G:2 D:2 A:2'] },
+        { name: 'Strophe 1', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Strophe 2', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Bridge', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Refrain', lines: ['Em:2 G:2 D:2 A:2 x2'] },
+        { name: 'Outro', lines: ['Em:2 G:2 D:2 A:2', 'Em:4'] }
+      ]
+    },
+    {
+      id: 'better-me-for-you', title: 'Better Me for You (Brown Eyes)', artist: 'Max McNown', group: 'Country Mix', year: '2024', key: 'C', capo: 0,
+      bpm: 76, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Am C G:2'] },
+        { name: 'Strophe 1', lines: ['Am C G:2 x4'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Strophe 2', lines: ['Am C G:2 x4'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Bridge', lines: ['Dm Am C G x2'] },
+        { name: 'Refrain', lines: ['F C G Am x2'] },
+        { name: 'Outro', lines: ['F C G Am', 'F C G:2'] }
+      ]
+    },
+    {
+      id: 'choosin-texas', title: "Choosin' Texas", artist: 'Ella Langley', group: 'Country Mix', year: '2025', key: 'Db', capo: 1,
+      bpm: 112, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      sections: [
+        { name: 'Intro', lines: ['Dm C Dm F', 'C:4'] },
+        { name: 'Strophe 1', lines: ['Dm C Dm C', 'Dm C F C x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Strophe 2', lines: ['Dm C Dm C', 'Dm C F C x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Bridge', lines: ['Am F C G x2'] },
+        { name: 'Refrain', lines: ['F C G Am', 'F G C:2', 'Dm C Dm C'] },
+        { name: 'Outro', lines: ['Dm C Dm F', 'C:4'] }
       ]
     },
     // ---------- Traditionals (gemeinfrei) ----------
@@ -506,7 +840,7 @@
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
-  const GROUPS = ['Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
+  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {

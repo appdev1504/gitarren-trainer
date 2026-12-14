@@ -1,9 +1,9 @@
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.5.0';
+  const VERSION = '0.6.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -12,7 +12,7 @@
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false,
     // Lernkurve (v0.4)
     stages: {},      // 'songId:etappe' -> { stars, plays, last }
-    paths: {},       // songId -> { capo }
+    paths: {},       // songId -> { capo, lv } (lv = gewählte Stufe: leicht, mittel, orig)
     goal: null,      // Song-Weg, an dem du gerade dran bist
     known: {},       // sicher gespielte Griffe -> Zeitpunkt
     chg: {},         // 'A|B' -> { n, avg, best } Sekunden pro Wechsel
@@ -209,7 +209,7 @@
 
   /* ================= Song-Weg ================= */
   const isMastered = id => !!(st.stages[id + ':auftritt'] && st.stages[id + ':auftritt'].stars >= 2);
-  const masteredCount = () => Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).length;
+  const masteredCount = () => new Set(Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).map(([k]) => k.split(':')[0].split('~')[0])).size;
   const secName = (song, si) => String((song.sections[si] || {}).name || 'Teil').replace(/\s*\d+$/, '') || 'Teil';
   // Teile mit gleicher Akkordfolge nur einmal üben (Strophe 1 und 2 sind derselbe Teil)
   function uniqueSections(song) {
@@ -284,12 +284,14 @@
     // 4–6 Im Takt, Tempo-Leiter
     const short = shortSong(song), sb = timeline(short, 0).total, fb = timeline(song, 0).total, pat = song.pattern || 'q';
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
-    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3'} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: 'h', capo, title: 'Langsam im Takt', text: `70 % Tempo, ${beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3'}. Ab zwei Sternen geht die nächste Etappe auf.${capoTxt}` }] });
+    // Langsam: Schläge auf 1 und 3, außer die Stufe hat ohnehin nur einen Schlag pro Takt (Leicht)
+    const slow = pat === 'w' ? 'w' : 'h', slowTxt = slow === 'w' || beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3';
+    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: slow, capo, title: 'Langsam im Takt', text: `70 % Tempo, ${slowTxt}. Ab zwei Sternen geht die nächste Etappe auf.${capoTxt}` }] });
     stages.push({ id: 'schneller', ic: 'metro', title: 'Schneller', sub: `85 % Tempo · ${(DATA.PATTERNS[pat] || DATA.PATTERNS.q).name} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.85) + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit dem Original-Anschlag. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit ${song.lv ? 'dem Anschlag dieser Stufe' : 'dem Original-Anschlag'}. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
     stages.push({ id: 'auftritt', ic: 'star', title: 'Auftritt', sub: `ganzer Song · ${song.bpm} BPM`, pass: 2, min: Math.max(1, Math.round(fb / song.bpm + 0.3)),
-      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song im Originaltempo. Mit zwei Sternen hast du ihn gemeistert.${capoTxt}` }] });
+      steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song im Originaltempo. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
     return { song, capo, stages };
   }
   function pathState(song) {
@@ -305,15 +307,17 @@
     return p;
   }
   // Welcher Song als Nächstes dran ist
-  const FAV = ['Tyler Childers', 'George Strait', 'Randy Travis'];
+  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis'];
   function nextSong() {
     if (st.goal) { const g = findSong(st.goal); if (g && !isMastered(g.id)) return { song: g, goal: true, reason: 'Hier warst du dran' }; }
     for (const L of DATA.LEVELS) for (const m of (L.milestones || [])) {
-      if (lessonDone(m.after) && !isMastered(m.song)) { const g = findSong(m.song); if (g) return { song: g, goal: false, reason: 'Meilenstein auf deinem Lernpfad' }; }
+      if (!lessonDone(m.after)) continue;
+      const b = findSong(m.song);
+      if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Meilenstein auf deinem Lernpfad' };
     }
     const known = knownChords();
-    const c = DATA.SONGS.filter(x => !isMastered(x.id) && x.group !== 'Übungen')
-      .map(x => ({ x, miss: songChords(x).filter(ch => !known.has(ch)), d: difficulty(x), fav: FAV.includes(x.group) ? 1 : 0 }))
+    const c = DATA.SONGS.filter(x => x.group !== 'Übungen' && !bestMastered(x))
+      .map(x => { const s = curSong(x); return { x: s, miss: songChords(s).filter(ch => !known.has(ch)), d: difficulty(s), fav: FAV.includes(x.group) || x.mix ? 1 : 0 }; })
       .sort((a, b) => a.miss.length - b.miss.length || b.fav - a.fav || a.d - b.d)[0];
     if (!c) return null;
     return { song: c.x, goal: false, reason: c.miss.length ? `Dir ${c.miss.length === 1 ? 'fehlt nur' : 'fehlen'} ${c.miss.join(', ')}` : 'Alle Griffe kennst du schon' };
@@ -335,41 +339,13 @@
   }, 1000);
 
   /* ================= Song-Zeitleiste und Akkordblatt ================= */
-  const DUR = { h: 0.5, q: 0.25 };
-  function parseLine(str, beats) {
-    let s = String(str).trim(), rep = 1;
-    const m = /\s+x(\d+)\s*$/i.exec(s);
-    if (m) { rep = +m[1]; s = s.slice(0, m.index); }
-    const toks = s.split(/\s+/).filter(t => t && t !== '|').map(t => {
-      const i = t.lastIndexOf(':');
-      const c = i > 0 ? t.slice(0, i) : t, d = i > 0 ? t.slice(i + 1) : undefined;
-      return { c, bars: d === undefined ? null : (DUR[d] !== undefined ? DUR[d] : +d) };
-    });
-    if (toks.length === 1 && toks[0].bars === null) toks[0].bars = 2;
-    toks.forEach(t => { if (!(t.bars > 0)) t.bars = 1; t.b = t.bars * beats; });
-    return { toks, rep };
-  }
   // Teile in Form-Reihenfolge → Zeilen → Akkorde (jeder mit eindeutiger Ref fürs Akkordblatt)
   function sheetModel(song) {
     const beats = song.beats || 4;
     const form = song.form || song.sections.map((_, i) => i);
     return form.map((si, fi) => {
       const sec = song.sections[si] || { name: '', lines: [] };
-      let lines = [];
-      if (sec.lines) lines = sec.lines.map(l => parseLine(l, beats));
-      else if (sec.bars) {
-        for (let i = 0; i < sec.bars.length; i += 4) {
-          lines.push({ rep: 1, toks: sec.bars.slice(i, i + 4).flatMap(b => { const cs = String(b).trim().split(/\s+/); return cs.map(c => ({ c, bars: 1 / cs.length, b: beats / cs.length })); }) });
-        }
-      } else if (sec.seq) {
-        let cur = [], acc = 0;
-        for (const e of sec.seq) {
-          cur.push({ c: e.c, b: e.b, bars: e.b / beats, ref: e.ref });
-          acc += e.b;
-          if (acc >= beats * 4) { lines.push({ toks: cur, rep: 1 }); cur = []; acc = 0; }
-        }
-        if (cur.length) lines.push({ toks: cur, rep: 1 });
-      }
+      const lines = AR.secLines(sec, beats);
       lines.forEach((ln, li) => ln.toks.forEach((t, ti) => { t.ref = t.ref || `f${fi}-l${li}-t${ti}`; }));
       return { name: sec.name, lines };
     });
@@ -407,7 +383,7 @@
     }
     return lv;
   }
-  const DIFF = ['', 'leicht', 'mittel', 'anspruchsvoll'];
+  const DIFF = ['', 'Grundgriffe', 'Zusatzgriffe', 'Barré'];
 
   function chordStrip(song, capo) {
     return `<div class="strip" aria-label="Griffe in diesem Song">${songChords(song).map(c => `<button class="sc" data-chord="${esc(c)}" data-capo="${capo || 0}">${U.diagram(c, { lefty: st.settings.lefty, compact: true })}<b>${esc(c)}</b></button>`).join('')}</div>`;
@@ -440,7 +416,52 @@
     }
     return hits;
   }
-  const findSong = id => DATA.SONGS.find(s => s.id === id) || st.songs.find(s => s.id === id);
+  function findSong(id) {
+    if (!id) return null;
+    const [b, lv] = String(id).split('~');
+    const base = DATA.SONGS.find(s => s.id === b) || st.songs.find(s => s.id === b);
+    if (!base || !lv) return base || null;
+    return AR.levelSong(base, lv) || base;
+  }
+
+  /* ================= Stufen: Leicht, Mittel, Original ================= */
+  const lvList = base => AR.levels(base);
+  const baseOf = s => (s && s.baseId ? findSong(s.baseId) || s : s);
+  const lvSong = (base, lv) => { const L = lvList(base); return (L.find(x => x.lv === lv) || L[L.length - 1]).song; };
+  // Empfehlung: die schwerste Stufe, deren Griffe du schon kannst; ist sie gemeistert, die nächste
+  function recLevel(base) {
+    const L = lvList(base), known = knownChords();
+    let i = 0;
+    L.forEach((x, k) => { if (songChords(x.song).every(c => known.has(c))) i = k; });
+    while (i < L.length - 1 && isMastered(L[i].song.id)) i++;
+    return L[i].lv;
+  }
+  function curLevel(base) {
+    const p = st.paths[base.id];
+    return p && p.lv && lvList(base).some(x => x.lv === p.lv) ? p.lv : recLevel(base);
+  }
+  const curSong = base => lvSong(base, curLevel(base));
+  function bestMastered(base) { let b = null; for (const x of lvList(base)) if (isMastered(x.song.id)) b = x; return b; }
+  // Schläge pro Takt als kurze Angabe für die Stufenwahl
+  function strumsTxt(song) {
+    const p = song.pattern || 'q';
+    if (p === 'bc') return 'Boom-Chick';
+    const n = (DATA.PATTERNS[p] || DATA.PATTERNS.q).hits(song.beats || 4).length;
+    return n === 1 ? '1 Schlag/Takt' : `${n} Schläge/Takt`;
+  }
+  // Was an dieser Stufe anders ist als im Original
+  function lvNote(song) {
+    const s = song.simpl;
+    if (!s) return 'Griffe, Wechsel und Anschlag wie im Original.';
+    const out = [];
+    if (s.capoTo !== s.capoFrom) out.push(s.capoTo ? `Kapo im ${s.capoTo}. Bund: klingt wie das Original, mit leichteren Griffen` : 'Ohne Kapo, mit anderen Griffen in derselben Tonart');
+    const pr = s.pairs.slice(0, 5).map(([a, b]) => `${a} → ${b}`);
+    if (pr.length) out.push((s.capoTo !== s.capoFrom ? 'Griffe: ' : 'Vereinfacht: ') + pr.join(', ') + (s.pairs.length > 5 ? ' …' : ''));
+    if (s.merged) out.push(song.lv === 'leicht' ? 'höchstens ein Akkord pro Takt' : 'höchstens zwei Akkorde pro Takt');
+    if (s.pattern !== s.patternFrom) out.push('Anschlag: ' + (s.pattern === 'w' || (s.pattern === 'h' && song.beats === 3) ? 'ein Schlag pro Takt' : s.pattern === 'h' ? 'Schläge auf 1 und 3' : ((DATA.PATTERNS[s.pattern] || {}).name || s.pattern)));
+    const t = out.join(' · ');
+    return t ? t[0].toUpperCase() + t.slice(1) + '.' : '';
+  }
 
   /* ================= Grundgerüst: Tabs + Overlays ================= */
   const TABS = [
@@ -565,7 +586,7 @@
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
     const nl = nextLesson(), stk = streak(), lv = levelOf(st.xp);
     const known = knownChords();
-    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && songChords(s).every(c => known.has(c)) && !isMastered(s.id)).slice(0, 3);
+    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && !bestMastered(s) && songChords(curSong(s)).every(c => known.has(c))).slice(0, 3);
     const hour = new Date().getHours();
     const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
     const r = 34, C = 2 * Math.PI * r;
@@ -596,7 +617,7 @@
         ${ns && np ? `
         <article class="card swcard">
           <span class="kicker">${ns.goal ? 'Dein Song-Weg' : 'Dein nächster Song'}</span>
-          <h2>${esc(ns.song.title)}</h2>
+          <h2>${esc(ns.song.title)}${ns.song.lvLabel ? ` <span class="lvchip">${esc(ns.song.lvLabel)}</span>` : ''}</h2>
           <p>${esc(ns.song.artist || '')}${ns.song.artist ? ' · ' : ''}${esc(ns.reason)}</p>
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * np.done / np.total)}%"></i></div><b>${np.done}/${np.total}</b></div>
           <button class="btn ${nl ? '' : 'primary '}big wide" data-sw="${esc(ns.song.id)}" data-st="${np.cur}">${icon(np.cur >= 0 ? 'play' : 'star')}${np.cur >= 0 ? `Etappe ${np.cur + 1}: ${esc(np.stages[np.cur].title)}` : 'Song-Weg ansehen'}</button>
@@ -628,13 +649,13 @@
   };
 
   function songRow(s) {
-    const cs = songChords(s), known = knownChords(), d = difficulty(s), p = pathState(s);
-    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', s.capo ? 'Kapo ' + s.capo : ''].filter(Boolean).map(esc).join(' · ');
-    const prog = p.mastered ? `<span class="mst">${icon('star')}Gemeistert</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
+    const lv = curLevel(s), a = lvSong(s, lv), cs = songChords(a), known = knownChords(), d = difficulty(s), p = pathState(a), bm = bestMastered(s);
+    const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', a.capo ? 'Kapo ' + a.capo : ''].filter(Boolean).map(esc).join(' · ');
+    const prog = bm ? `<span class="mst">${icon('star')}${bm.lv === 'orig' ? 'Gemeistert' : esc(AR.LABEL[bm.lv])}</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
     return `<button class="row" data-song="${esc(s.id)}">
       <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
-      <span class="cchips">${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
-      <span class="row-end"><span class="diff d${d}">${DIFF[d]}</span>${prog}</span></button>`;
+      <span class="cchips">${lv !== 'orig' ? `<em class="lvt">${esc(AR.LABEL[lv])}</em>` : ''}${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
+      <span class="row-end"><span class="diff d${d}" title="Was das Original verlangt">${DIFF[d]}</span>${prog}</span></button>`;
   }
 
   // Lernpfad: Lektionen und Song-Meilensteine als Weg mit Stationen
@@ -661,8 +682,8 @@
         for (const ms of (L.milestones || []).filter(x => x.after === ls.id)) {
           const song = findSong(ms.song);
           if (!song) continue;
-          const pr = done ? pathState(song) : null;
-          nodes.push({ kind: 'song', id: song.id, title: song.title, meta: !pr ? (song.artist || 'Song-Weg') : pr.mastered ? 'Gemeistert' : `${pr.done} von ${pr.total} Etappen`, done: !!(pr && pr.mastered), locked: !done, open: !!pr && !pr.mastered, prog: pr ? pr.done / pr.total : 0, ic: 'star' });
+          const a = curSong(song), pr = done ? pathState(a) : null, bm = bestMastered(song);
+          nodes.push({ kind: 'song', id: song.id, title: song.title, meta: !pr ? (song.artist || 'Song-Weg') : bm ? 'Gemeistert' : `${pr.done} von ${pr.total} Etappen${a.lvLabel ? ' · ' + a.lvLabel : ''}`, done: !!(pr && bm), locked: !done, open: !!pr && !bm, prog: pr ? pr.done / pr.total : 0, ic: 'star' });
         }
       }
       const doneN = L.lessons.filter(l => lessonDone(l.id)).length;
@@ -713,9 +734,9 @@
         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
         : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
     } else {
-      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup);
+      const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup || (songGroup === 'Country Mix' && x.mix));
       const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
-      body = `<p class="note">Jeder Song hat einen Song-Weg: erst Griffe und Wechsel, dann Teil für Teil, dann im Takt mit steigendem Tempo. Grün = Griff sitzt schon.</p>` +
+      body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu drei Stufen: Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
         by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
     }
     return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${body}</section>`;
@@ -1104,7 +1125,7 @@
       <div class="player">
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
-          <div class="ptitle"><b>${esc(song.title)}</b><small class="pmeta"></small></div>
+          <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
           ${opts.rhythm ? '<span></span>' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}
         </header>
         <div class="pchords">
@@ -1783,7 +1804,7 @@
       const aw = award('lesson', lesson.id, stars);
       track('lektion');
       if (stars === 3) track('sterne');
-      const nl = nextLesson(), ms = milestonesAfter(lesson.id).filter(x => !isMastered(x.id));
+      const nl = nextLesson(), ms = milestonesAfter(lesson.id).filter(x => !bestMastered(x));
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${esc(lesson.title)}</h2>
         <p class="lead">Lektion geschafft. +${aw.gain} XP${aw.levelUp ? ', neue Stufe!' : ''}</p>
         ${ms.length ? `<div class="unlock">${icon('star')}<div><b>Meilenstein freigeschaltet</b><span>${ms.map(x => esc(x.title)).join(' und ')} als Song-Weg</span></div></div>` : ''}
@@ -1844,19 +1865,30 @@
 
   /* ================= Song-Seite mit Song-Weg ================= */
   function openSongWeg(id, startStage) {
-    const song = findSong(id);
-    if (!song) return;
+    const first = findSong(id);
+    if (!first) return;
+    const base = baseOf(first);
+    let lv = first.lv || curLevel(base), song = lvSong(base, lv);
     const o = overlay('full sw', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Song-Weg</h2><span></span></header><div class="ovb swb"></div>`);
     const body = $('.swb', o.el);
     function draw() {
       if (o.closed) return;
-      const p = pathState(song), d = difficulty(song);
-      const capoSel = song.capo ? `<div class="swcapo"><span>Kapo</span><div class="seg" role="tablist">${[[song.capo, `${song.capo}. Bund (Original)`], [0, 'ohne Kapo']].map(([v, l]) => `<button data-cv="${v}" class="${p.capo === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '';
+      song = lvSong(base, lv);
+      const p = pathState(song), d = difficulty(song), L = lvList(base);
+      const capoSel = song.capo ? `<div class="swcapo"><span>Kapo</span><div class="seg" role="tablist">${[[song.capo, `${song.capo}. Bund (Originaltonart)`], [0, 'ohne Kapo']].map(([v, l]) => `<button data-cv="${v}" class="${p.capo === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : '';
+      // Stufenwahl wie bei Yousician: jede Stufe hat ihren eigenen Song-Weg und eigene Sterne
+      const counts = L.map(x => songChords(x.song).length), same = counts.every(n => n === counts[0]);
+      const lvSel = L.length > 1 ? `<div class="swlv" role="tablist" aria-label="Stufe">${L.map((x, i) => {
+        const n = counts[i], m = isMastered(x.song.id), pp = pathState(x.song);
+        const info = m ? 'gemeistert' : pp.done ? `${pp.done}/${pp.total} Etappen` : same ? strumsTxt(x.song) : `${n} ${n === 1 ? 'Griff' : 'Griffe'}`;
+        return `<button data-lv="${x.lv}" role="tab" aria-selected="${x.lv === lv}" class="${x.lv === lv ? 'on' : ''}"><b>${esc(AR.LABEL[x.lv])}${m ? icon('star') : ''}</b><small>${esc(info)}</small></button>`;
+      }).join('')}</div><p class="swnote">${esc(lvNote(song))}</p>` : '';
       body.innerHTML = `
         <div class="swhero${p.mastered ? ' master' : ''}">
           <span class="kicker">${esc(song.artist || 'Eigener Song')}</span>
           <h1>${esc(song.title)}</h1>
           <p class="swmeta">${[song.key ? 'Tonart ' + song.key : '', song.bpm + ' BPM', (song.beats || 4) + '/4', DIFF[d]].filter(Boolean).map(esc).join(' · ')}</p>
+          ${lvSel}
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></div><b>${p.mastered ? `${icon('star')}Gemeistert` : `${p.done} von ${p.total} Etappen`}</b></div>
           ${capoSel}
         </div>
@@ -1871,6 +1903,8 @@
         ${chordStrip(song, p.capo)}`;
     }
     o.el.addEventListener('click', e => {
+      const lb = e.target.closest('[data-lv]');
+      if (lb) { lv = lb.dataset.lv; st.paths[base.id] = Object.assign({}, st.paths[base.id], { lv }); save(); draw(); return; }
       const cv = e.target.closest('[data-cv]');
       if (cv) { st.paths[song.id] = Object.assign({}, st.paths[song.id], { capo: +cv.dataset.cv }); save(); draw(); return; }
       const sg = e.target.closest('[data-stage]');
@@ -1946,5 +1980,5 @@
   shell();
   if (!st.onboarded) setTimeout(onboarding, 300);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();

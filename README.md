@@ -6,6 +6,16 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.6: Country Mix und Stufen pro Song
+
+- **23 neue Songs aus deinem Spotify-Mix „Country Mix“**, zum Beispiel Neon Moon, Boot Scootin' Boogie, When It Rains It Pours, Something in the Orange, I Remember Everything, A Bar Song (Tipsy), White Horse, 'Til You Can't, Buy Dirt, Springsteen, Wondering Why, Heartache Medication, Tennessee Orange, Where the Wild Things Are, Worst Way, Pretty Little Poison und Choosin' Texas. Wagon Wheel, Tennessee Whiskey und Forever and Ever, Amen waren schon dabei und stehen jetzt auch im Filter „Country Mix“. Gespeichert sind nur Akkorde, Teile, Tonart, Kapo und Tempo, kein Songtext. Die Abläufe sind nach Akkordseiten zusammengestellt und als ungefähr markiert.
+- **Jeder Song hat bis zu drei Stufen wie bei Yousician: Leicht, Mittel und Original.** Das gilt auch für eingefügte Songs.
+  - **Leicht:** nur Grundgriffe (F wird Fmaj7, Bm wird Bm7, B wird B7, Cadd9 wird C), höchstens ein Akkord pro Takt, ein Schlag pro Takt. Wo es hilft, rückt der Kapo so, dass der Song in der Originaltonart klingt, aber mit leichteren Griffen. Wondering Why (E, F#m, A, B) wird so mit Kapo 2 zu D, Em, G, A.
+  - **Mittel:** Griffe ohne Barré, Farben wie Cadd9, Am7 oder Dsus4 bleiben. Höchstens zwei Akkorde pro Takt, Schläge auf 1 und 3.
+  - **Original:** so wie im Song.
+- **Jede Stufe hat ihren eigenen Song-Weg** mit eigenen Sternen. Auf der Song-Seite wechselst du oben die Stufe; darunter steht, was vereinfacht wurde. Die App schlägt die Stufe vor, deren Griffe du schon kannst, und nach dem Meistern die nächste.
+- In der Songliste stehen die Griffe der empfohlenen Stufe; das Abzeichen rechts sagt, was das Original verlangt (Grundgriffe, Zusatzgriffe oder Barré).
+
 ## Neu in v0.5: Querformat, iPhone und iPad
 
 - **Echtes Querformat**: Im Player stehen links der aktuelle Griff groß auf dem Griffbrett und der nächste Akkord, rechts läuft das Laufband über die ganze Höhe. Lektionen zeigen das Griffbild links und Text und Steuerung rechts. Stimmgerät, Wechseltraining und Song-Seite sind zweispaltig.
@@ -70,6 +80,7 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 | `src/synth.js` | Nylon-Gitarre, Drums, Bass, Klick, Transport |
 | `src/audio.js` | AudioContext, Mikrofon (AudioWorklet), Latenz, Wake Lock |
 | `src/data.js` | Kurs und Song-Library (Akkordblatt-Format, siehe Kommentar in der Datei) |
+| `src/arrange.js` | Stufen pro Song: Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Akkorde pro Takt) |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
@@ -80,6 +91,7 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 ```
 python3 test/gen_audio.py test/audio   # synthetische Nylon-Aufnahmen erzeugen
 node test/run_dsp.js                   # Erkennung offline prüfen
+node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/)
 ```
 
@@ -87,4 +99,4 @@ python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Da
 
 - **v0.4.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung, freie Schleifen im Player
 - **v0.5**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Level 4 Fingerpicking, Licks als Einzeltöne im Saiten-Highway (Level 5)
-- **v0.6**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad
+- **v0.7**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix (2025/26)
