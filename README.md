@@ -6,6 +6,13 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.8: Erlebnis wie bei Yousician und Simply Guitar
+
+- **Tagestraining:** Oben auf „Heute“ steht dein Training für den Tag, wie das Daily Workout bei Yousician: Aufwärmen, die nächste Lektion und die nächste Etappe im Song-Weg, zusammen etwa 10 Minuten. Ein Knopf startet es, danach führt die App von Block zu Block („Aufwärmen geschafft · Als Nächstes …“). Brichst du einen Block ab, geht es später mit „Weiter trainieren“ dort weiter. Am Ende gibt es eine Zusammenfassung, 20 XP Trainingsbonus und Konfetti.
+- **Rückmeldung beim Spielen:** Im Laufband steigt nach jedem Anschlag „Perfekt“, „Etwas früh“ oder „Etwas spät“ an der Jetzt-Linie auf. Reißt eine lange Serie, steht dort „Serie gerissen“. Der aktuelle Akkord leuchtet grün, solange er sauber klingt.
+- **Feiern:** Sterne kommen mit einer kurzen Gitarrenmelodie, bei drei Sternen, einem neuen Bestwert oder einer gemeisterten Stufe gibt es Konfetti. Ein neuer Bestwert wird im Ergebnis markiert. Abschalten kannst du das unter Ich › Einstellungen › Klänge und Konfetti; bei „Bewegung reduzieren“ in iOS bleibt das Konfetti ohnehin aus.
+- **Song-Bibliothek:** Jeder Song hat ein eigenes Cover aus Farben und Initialen. Oben steht „Für dich“ mit Songs, die du jetzt schon spielen kannst (sonst die mit den wenigsten neuen Griffen), als Leiste zum Wischen. Dazu kommt eine Suche nach Song oder Interpret, auch über deine eigenen Songs.
+
 ## Neu in v0.7: Mit dem Original von YouTube
 
 - Auf jeder Song-Seite gibt es den Abschnitt **„Mit dem Original“**. Du fügst den YouTube-Link deiner Lieblingsversion ein; das klappt mit allen üblichen Link-Formen aus der YouTube-App (Teilen › Link kopieren).

@@ -3,12 +3,12 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.7.0';
+  const VERSION = '0.8.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
   const DEFAULTS = {
-    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'band', diag: 'neck', ui: 3 },
+    settings: { sens: 1, latency: 0.06, latencyMeasured: false, goal: 10, headphones: false, band: 0.7, lefty: false, view: 'band', diag: 'neck', ui: 3, sfx: true },
     lessons: {}, songStats: {}, changes: {}, xp: 0, days: {}, songs: [], tempo: {}, onboarded: false,
     // Lernkurve (v0.4)
     stages: {},      // 'songId:etappe' -> { stars, plays, last }
@@ -18,7 +18,8 @@
     chg: {},         // 'A|B' -> { n, avg, best } Sekunden pro Wechsel
     rhythm: null,    // gleitendes Timing aus Songs im Takt (0..1)
     bestCombo: 0, missions: null, badges: {}, badgesInit: false,
-    yt: {}           // songId -> { v: Video-ID, map: [[Videozeit, Zählzeit], …], off: Versatz in s, rate }
+    yt: {},          // songId -> { v: Video-ID, map: [[Videozeit, Zählzeit], …], off: Versatz in s, rate }
+    workout: null    // Tagestraining: { day, done: [Block-IDs], xp0, fin }
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -92,6 +93,48 @@
   // Meldungen nacheinander zeigen, damit sie sich nicht überschreiben
   const noteQ = [];
   let noteBusy = false;
+  /* ================= Feiern: kurze Gitarrenmelodie und Konfetti ================= */
+  const sfxOn = () => st.settings.sfx !== false;
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function jingle(stars) {
+    if (!sfxOn() || !(stars > 0)) return;
+    try {
+      A.unlock();
+      const c = S.ctx();
+      if (!c) return;
+      const t0 = c.currentTime + 0.12, arp = [55, 59, 62, 67];   // G-Dur aufwärts, wie die Sterne nacheinander
+      for (let i = 0; i < Math.min(stars + 1, 4); i++) S.note(arp[i], t0 + i * 0.15, 0.5);
+      if (stars >= 3) S.strum([43, 47, 50, 55, 59, 67], t0 + 0.62, 'down', 0.4, 0.022);
+    } catch (e) { /* Ton ist Beiwerk */ }
+  }
+  function confetti(n = 110) {
+    if (!sfxOn() || calm()) return;
+    const cv = document.createElement('canvas'), W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    cv.className = 'confetti';
+    cv.width = W * dpr; cv.height = H * dpr;
+    document.body.appendChild(cv);
+    const g = cv.getContext('2d');
+    g.scale(dpr, dpr);
+    const cols = ['#e0a526', '#2e6da4', '#c0392b', '#3c9a5f', '#f4ead6', '#7a4fb5'];
+    const ps = Array.from({ length: n }, (_, i) => ({ x: W / 2 + (Math.random() - 0.5) * W * 0.4, y: H * 0.32, vx: (Math.random() - 0.5) * 10, vy: -4 - Math.random() * 11, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 6, c: cols[i % cols.length] }));
+    const t0 = performance.now();
+    (function frame(now) {
+      const k = (now - t0) / 1900;
+      g.clearRect(0, 0, W, H);
+      if (k >= 1) { cv.remove(); return; }
+      g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+      for (const p of ps) {
+        p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); g.restore();
+      }
+      requestAnimationFrame(frame);
+    })(t0);
+  }
+  function celebrate(stars, big) {
+    jingle(stars);
+    if (big) setTimeout(() => confetti(), 220);
+  }
+
   function notify(msg, kind = '') { noteQ.push([msg, kind]); if (!noteBusy) nextNote(); }
   function nextNote() {
     const n = noteQ.shift();
@@ -617,7 +660,7 @@
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad"><div class="home"><div class="hc">
+      <section class="pad">${workoutCard()}<div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -651,6 +694,7 @@
   };
   BIND.heute = v => {
     v.addEventListener('click', e => {
+      if (e.target.closest('[data-workout]')) return startWorkout();
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -659,11 +703,19 @@
     });
   };
 
+  function cover(s, size = 's') {
+    let h = 7;
+    for (const ch of String(s.baseId || s.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const h1 = h % 360, h2 = (h1 + 35 + (h >> 9) % 70) % 360;
+    const words = String(s.title).replace(/\(.*?\)/g, '').replace(/^(the|a)\s+/i, '').split(/[\s-]+/).filter(w => /^[\p{L}\d]/u.test(w));
+    const ini = words.slice(0, 2).map(w => w[0].toUpperCase()).join('') || '♪';
+    return `<span class="cover ${size}" style="--h1:${h1};--h2:${h2}" aria-hidden="true"><b>${esc(ini)}</b></span>`;
+  }
   function songRow(s) {
     const lv = curLevel(s), a = lvSong(s, lv), cs = songChords(a), known = knownChords(), d = difficulty(s), p = pathState(a), bm = bestMastered(s);
     const meta = [s.artist, s.year, s.key ? 'Tonart ' + s.key : '', a.capo ? 'Kapo ' + a.capo : ''].filter(Boolean).map(esc).join(' · ');
     const prog = bm ? `<span class="mst">${icon('star')}${bm.lv === 'orig' ? 'Gemeistert' : esc(AR.LABEL[bm.lv])}</span>` : p.done ? `<span class="sprog"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></span><small class="sprt">${p.done}/${p.total}</small>` : '';
-    return `<button class="row" data-song="${esc(s.id)}">
+    return `<button class="row" data-song="${esc(s.id)}">${cover(s)}
       <span class="row-main"><b>${esc(s.title)}</b><small>${meta}</small>
       <span class="cchips">${lv !== 'orig' ? `<em class="lvt">${esc(AR.LABEL[lv])}</em>` : ''}${cs.slice(0, 9).map(c => `<i class="${known.has(c) ? 'k' : ''}">${esc(c)}</i>`).join('')}${cs.length > 9 ? `<i>+${cs.length - 9}</i>` : ''}</span></span>
       <span class="row-end"><span class="diff d${d}" title="Was das Original verlangt">${DIFF[d]}</span>${prog}</span></button>`;
@@ -736,23 +788,56 @@
   });
 
   let songGroup = 'Alle';
+  let songQuery = '';
   VIEWS.songs = () => {
     const groups = ['Alle', ...DATA.GROUPS, 'Meine Songs'];
     const chips = `<div class="chiprow" role="tablist">${groups.map(g => `<button data-g="${esc(g)}" class="${g === songGroup ? 'on' : ''}">${esc(g)}${g === 'Meine Songs' ? ` (${st.songs.length})` : ''}</button>`).join('')}</div>`;
+    const body = songsBody();
+    const search = songGroup === 'Meine Songs' ? '' : `<div class="ssearch">${icon('music')}<input type="search" value="${esc(songQuery)}" placeholder="Song oder Interpret suchen" aria-label="Song suchen" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+    return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${search}<div class="sbody">${body}</div></section>`;
+  };
+  function songsBody() {
     let body;
     if (songGroup === 'Meine Songs') {
       body = `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
         : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
+    } else if (songQuery.trim()) {
+      body = songSearchHTML();
     } else {
       const list = DATA.SONGS.filter(x => songGroup === 'Alle' || x.group === songGroup || (songGroup === 'Country Mix' && x.mix));
       const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
       body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu drei Stufen: Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
         by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
+      if (songGroup === 'Alle' || songGroup === 'Country Mix') body = forYouHTML(songGroup) + body;
     }
-    return `<header class="top"><h1>Songs</h1>${chips}</header><section class="pad">${body}</section>`;
-  };
-  BIND.songs = v => v.addEventListener('click', e => {
+    return body;
+  }
+  // „Für dich": jetzt spielbare Songs zuerst (in der empfohlenen Stufe), sonst die mit den wenigsten neuen Griffen
+  function forYouHTML(group) {
+    const known = knownChords();
+    const pool = DATA.SONGS.filter(x => x.group !== 'Übungen' && !bestMastered(x) && (group !== 'Country Mix' || x.group === 'Country Mix' || x.mix))
+      .map(x => { const a = curSong(x); return { x, a, miss: songChords(a).filter(c => !known.has(c)).length, fav: x.group === 'Country Mix' || x.mix ? 2 : FAV.includes(x.group) ? 1 : 0 }; })
+      .sort((p, q) => p.miss - q.miss || q.fav - p.fav);
+    const now = pool.filter(o => !o.miss), pick = (now.length >= 3 ? now : pool).slice(0, 10);
+    if (!pick.length) return '';
+    return `<h3 class="sec">${now.length >= 3 ? 'Für dich: jetzt spielbar' : 'Für dich: fast spielbar'}</h3>
+      <div class="hscroll fy">${pick.map(o => `<button class="scard" data-song="${esc(o.x.id)}">${cover(o.x, 'm')}<b>${esc(o.x.title)}</b><small>${esc(o.x.artist || '')}</small><span class="sctag">${o.a.lvLabel ? esc(o.a.lvLabel) : 'Original'}${o.miss ? ` · ${o.miss} neu` : ''}</span></button>`).join('')}</div>`;
+  }
+  function songSearchHTML() {
+    const q = songQuery.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const hits = [...DATA.SONGS, ...st.songs].filter(x => x.group !== 'Übungen' && (norm(x.title).includes(q) || norm(x.artist).includes(q)));
+    return hits.length ? `<div class="list">${hits.map(songRow).join('')}</div>` : `<div class="empty"><p>Kein Song gefunden. Eigene Songs fügst du unter „Meine Songs“ als Akkord-Sheet ein.</p></div>`;
+  }
+  BIND.songs = v => {
+    v.addEventListener('input', e => {
+      if (!e.target.matches('.ssearch input')) return;
+      songQuery = e.target.value;
+      const b = $('.sbody', v);
+      if (b) b.innerHTML = songsBody();
+    });
+    v.addEventListener('click', e => {
     const t = e.target.closest('[data-g]'); if (t) { songGroup = t.dataset.g; render(); return; }
     if (e.target.closest('[data-import]')) return openImport();
     const d = e.target.closest('[data-del]');
@@ -761,7 +846,8 @@
       return confirmSheet('Song löschen?', `„${s.title}“ wird von diesem Gerät entfernt.`, 'Löschen', () => { st.songs = st.songs.filter(x => x !== s); save(true); render(); });
     }
     const s = e.target.closest('[data-song]'); if (s) openSongWeg(s.dataset.song);
-  });
+    });
+  };
 
   VIEWS.werkzeuge = () => `<header class="top"><h1>Werkzeuge</h1></header>
     <section class="pad tools">
@@ -816,6 +902,7 @@
         <label class="tg"><input type="checkbox" data-set="headphones" ${s.headphones ? 'checked' : ''}><span>Ich übe mit Kopfhörern <small>Dann spielt die Band die Gitarre mit vor und lauter.</small></span></label>
         <div class="fl">Griffbilder<div class="seg" data-diag>${[['neck', 'Griffbrett'], ['box', 'Klassisch']].map(([k, l]) => `<button data-dg="${k}" class="${(s.diag || 'neck') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="tg"><input type="checkbox" data-set="lefty" ${s.lefty ? 'checked' : ''}><span>Linkshänder <small>Griffbilder gespiegelt</small></span></label>
+        <label class="tg"><input type="checkbox" data-set="sfx" ${s.sfx !== false ? 'checked' : ''}><span>Klänge und Konfetti <small>Kurze Gitarrenmelodie und Konfetti bei Sternen und geschafften Lektionen</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
       <h3 class="sec">Daten</h3>
@@ -1132,7 +1219,7 @@
     const loopOk = !opts.rhythm && !opts.lock;
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
-    let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0;
+    let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0, fbK = '';
     let wIdx = 0, wList = [], wChk = null, wT0 = 0, wTimes = [], wPairs = [], wOff = 0, curEv = null, combo = 0, bestCombo = 0;
     const bpm = () => Math.round(song.bpm * P.tempo);
 
@@ -1184,7 +1271,7 @@
       full = timeline(song, P.capo);
       tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
-      box._dbg = { tl, hits, P, loopPass };
+      box._dbg = { tl, hits, P, loopPass, showResult };
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
@@ -1345,7 +1432,12 @@
         if (lx + tw > -10 && lx < W + 10) {
           g2.globalAlpha = past ? 0.55 : 1;
           g2.fillStyle = bc; rr(lx, 4, tw, th, 10); g2.fill();
-          if (cur) { g2.lineWidth = 2.5; g2.strokeStyle = colors['--ink']; g2.stroke(); }
+          if (cur) {
+            const hot = P.mode === 'play' && e.frames >= 3 && e.ok / e.frames >= 0.5;
+            g2.lineWidth = hot ? 4 : 2.5; g2.strokeStyle = hot ? colors['--ok'] : colors['--ink'];
+            if (hot) { g2.shadowColor = colors['--ok']; g2.shadowBlur = 14; }
+            g2.stroke(); g2.shadowBlur = 0;
+          }
           g2.fillStyle = textOn(bc); g2.textAlign = 'left';
           g2.fillText(label, lx + 10, 4 + th / 2 + 1);
           // Songteil (Strophe, Refrain …) neben dem ersten Akkord des Teils
@@ -1380,6 +1472,18 @@
       g2.globalAlpha = 0.2; g2.fillStyle = colors['--accent']; g2.fillRect(x0 - 8, wy, 16, wh); g2.globalAlpha = 1;
       g2.strokeStyle = colors['--accent']; g2.lineWidth = 3.5;
       g2.beginPath(); g2.moveTo(x0, 2); g2.lineTo(x0, H - 2); g2.stroke();
+      // Urteil zum letzten Anschlag steigt an der Jetzt-Linie auf und verblasst
+      const left = fbT - performance.now();
+      if (fb && left > 0 && P.mode === 'play') {
+        const k = 1 - left / 750, fs = Math.round(Math.max(15, Math.min(24, wh * 0.11)));
+        g2.font = `800 ${fs}px ${fbody}`;
+        const tw2 = g2.measureText(fb).width + 18, tx = Math.min(W - tw2 / 2 - 4, x0 + 14 + tw2 / 2), ty = wy + wh * 0.32 - k * 18;
+        g2.globalAlpha = Math.max(0, 1 - k * k);
+        g2.fillStyle = 'rgba(28,18,12,0.72)'; rr(tx - tw2 / 2, ty - fs * 0.75, tw2, fs * 1.5, fs * 0.75); g2.fill();
+        g2.fillStyle = fbK === 'good' ? colors['--ok'] : fbK === 'bad' ? colors['--bad'] : '#f4ead6';
+        g2.textAlign = 'center'; g2.fillText(fb, tx, ty + 1); g2.textAlign = 'left';
+        g2.globalAlpha = 1;
+      }
     }
     function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
 
@@ -1458,11 +1562,11 @@
         }
         return false;
       });
-      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > 0.3) { h.res = 'miss'; combo = 0; }
+      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > 0.3) { h.res = 'miss'; if (combo >= 4) feedback('Serie gerissen', 'bad'); combo = 0; }
       const done = hits.filter(h => h.res), sc = done.length ? done.reduce((a, h) => a + (h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : 0), 0) / done.length : 0;
       $('.score', box).innerHTML = done.length ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
     }
-    function feedback(t, k) { fb = t; fbT = performance.now() + 700; msg(t, k); }
+    function feedback(t, k) { fb = t; fbK = k; fbT = performance.now() + 750; msg(t, k); }
     /* ----- Original von YouTube ----- */
     let vid = null, ytClk = null, ytTick = 0;
     function ytFrame() {
@@ -1626,6 +1730,8 @@
     /* ----- Ergebnis ----- */
     function showResult(r) {
       let aw = { gain: 0, levelUp: false };
+      const prev = opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
+      const best = r.stars >= 2 && r.stars > prev;
       if (!opts.rhythm && opts.standalone) aw = award('song', song.id, r.stars);
       if (r.mode === 'play' && !opts.rhythm && r.stars >= 2) track('takt');
       if (r.stars === 3) track('sterne');
@@ -1638,11 +1744,13 @@
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
           : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}`}
         ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(r.spot.a)} → ${esc(r.spot.b)}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span></div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
+        ${best ? `<p class="newbest">${icon('star')}Neuer Bestwert</p>` : ''}
         ${aw.gain ? `<p class="xpgain">+${aw.gain} XP${aw.levelUp ? ' · Neue Stufe!' : ''}</p>` : ''}
         <div class="btnrow">
           <button class="btn" data-again>${icon('restart')}Nochmal</button>
           ${opts.onDone ? '<button class="btn primary" data-next>Weiter</button>' : r.mode === 'wait' ? '<button class="btn primary" data-totakt>Im Takt spielen</button>' : `<button class="btn primary" data-close>Fertig</button>`}
         </div></div>`;
+      celebrate(r.stars, r.stars === 3 || best);
       sheet.onclick = e => {
         if (e.target.closest('[data-again]')) { sheet.hidden = true; reset(); }
         if (e.target.closest('[data-totakt]')) { sheet.hidden = true; P.mode = 'play'; reset(); }
@@ -1857,9 +1965,9 @@
   }
 
   /* ================= Lektionen, Etappen, Aufwärmen ================= */
-  function openLesson(id) {
+  function openLesson(id, onClose, workout) {
     const lesson = allLessons().find(l => l.id === id);
-    if (lesson) runLesson(lesson, { kind: 'lesson' });
+    if (lesson) runLesson(lesson, { kind: 'lesson', onClose, workout });
   }
   function milestonesAfter(lessonId) {
     return DATA.LEVELS.flatMap(L => (L.milestones || []).filter(m => m.after === lessonId)).map(m => findSong(m.song)).filter(Boolean);
@@ -2008,18 +2116,21 @@
         if (stars === 3) track('sterne');
         body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${cfg.kind === 'warmup' ? 'Aufgewärmt' : 'Gut geübt'}</h2>
           <p class="lead">+${cfg.kind === 'warmup' ? 15 : 5} XP. ${cfg.kind === 'warmup' ? 'Die Finger sind warm, jetzt macht der Song-Weg mehr Spaß.' : 'Diese Stelle sitzt jetzt besser. Probier sie gleich im Song.'}</p>
-          <div class="btnrow"><button class="btn primary big" data-close>${cfg.kind === 'warmup' ? 'Fertig' : 'Zurück zum Song'}</button></div></div>`;
+          <div class="btnrow"><button class="btn primary big" data-close>${cfg.workout ? 'Weiter im Training' : cfg.kind === 'warmup' ? 'Fertig' : 'Zurück zum Song'}</button></div></div>`;
+        celebrate(stars, false);
         return;
       }
       const stars = avg >= 0.85 ? 3 : avg >= 0.7 ? 2 : 1;
+      const prevL = (st.lessons[lesson.id] || {}).stars || 0;
       const aw = award('lesson', lesson.id, stars);
       track('lektion');
       if (stars === 3) track('sterne');
-      const nl = nextLesson(), ms = milestonesAfter(lesson.id).filter(x => !bestMastered(x));
+      const nl = cfg.workout ? null : nextLesson(), ms = cfg.workout ? [] : milestonesAfter(lesson.id).filter(x => !bestMastered(x));
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${esc(lesson.title)}</h2>
         <p class="lead">Lektion geschafft. +${aw.gain} XP${aw.levelUp ? ', neue Stufe!' : ''}</p>
         ${ms.length ? `<div class="unlock">${icon('star')}<div><b>Meilenstein freigeschaltet</b><span>${ms.map(x => esc(x.title)).join(' und ')} als Song-Weg</span></div></div>` : ''}
-        <div class="btnrow">${ms.length ? `<button class="btn primary big" data-ms="${esc(ms[0].id)}">${icon('star')}Song-Weg starten</button>` : ''}${nl ? `<button class="btn${ms.length ? '' : ' primary'} big" data-nl="${nl.id}">${icon('play')}Nächste Lektion</button>` : ''}<button class="btn big" data-close>Fertig</button></div></div>`;
+        <div class="btnrow">${ms.length ? `<button class="btn primary big" data-ms="${esc(ms[0].id)}">${icon('star')}Song-Weg starten</button>` : ''}${nl ? `<button class="btn${ms.length ? '' : ' primary'} big" data-nl="${nl.id}">${icon('play')}Nächste Lektion</button>` : ''}<button class="btn big${cfg.workout ? ' primary' : ''}" data-close>${cfg.workout ? 'Weiter im Training' : 'Fertig'}</button></div></div>`;
+      celebrate(stars, stars === 3 || !prevL);
       const b = $('[data-nl]', body);
       if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openLesson(b.dataset.nl), 250); });
       const m = $('[data-ms]', body);
@@ -2043,7 +2154,8 @@
       body.innerHTML = `<div class="step done${master ? ' master' : ''}"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
         <p class="lead">${esc(txt)}</p>
         <div class="pathmini">${p.stages.map(x => `<i class="${x.passed ? 'done' : ''}${x === sg ? ' now' : ''}"></i>`).join('')}</div>
-        <div class="btnrow">${passed && nx ? `<button class="btn primary big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button></div></div>`;
+        <div class="btnrow">${cfg.workout ? `<button class="btn primary big" data-close>Weiter im Training</button>` : `${passed && nx ? `<button class="btn primary big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button>`}</div></div>`;
+      celebrate(stars, master || (passed && stars === 3));
       const nb = $('[data-nextstage]', body);
       if (nb) nb.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index + 1, cfg.onClose), 250); });
       const ab = $('[data-again]', body);
@@ -2051,15 +2163,15 @@
     }
     step();
   }
-  function runStage(song, idx, onClose) {
+  function runStage(song, idx, onClose, workout) {
     const p = pathState(song), sg = p.stages[idx];
     if (!sg) return;
     st.goal = song.id;
     save();
-    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose });
+    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose, workout });
   }
   // Aufwärmen: die zuletzt langsamsten Wechsel, sonst die zuletzt gelernten Griffe
-  function openWarmup() {
+  function openWarmup(onClose, workout) {
     const weak = weakChanges(2), steps = [];
     if (weak.length) {
       for (const w of weak) steps.push({ t: 'change', chords: w.pair, reps: 6, title: `Wechsel ${w.pair.join(' ↔ ')}`, text: `Zuletzt im Schnitt ${fmt1(w.avg)} s. Ziel: unter 1,5 s.` });
@@ -2068,7 +2180,7 @@
       const pair = k.length === 2 ? k : ['G', 'C'];
       steps.push({ t: 'chord', chord: pair[0], reps: 2 }, { t: 'chord', chord: pair[1], reps: 2 }, { t: 'change', chords: pair, reps: 6 });
     }
-    runLesson({ id: 'warmup', title: 'Aufwärmen', steps }, { kind: 'warmup' });
+    runLesson({ id: 'warmup', title: 'Aufwärmen', steps }, { kind: 'warmup', onClose, workout });
   }
   function openDrill(a, b, capo) {
     runLesson({ id: 'drill', title: `Wechsel ${a} ↔ ${b}`, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: `Wechsel ${a} ↔ ${b}`, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill' });
@@ -2136,6 +2248,74 @@
     draw();
     if (startStage !== undefined && startStage >= 0) setTimeout(() => runStage(song, startStage, draw), 260);
     return { draw };
+  }
+
+  /* ================= Tagestraining (wie das Daily Workout bei Yousician) ================= */
+  // Drei Blöcke: Aufwärmen, die nächste Lektion, die nächste Etappe im Song-Weg
+  function workoutPlan() {
+    const out = [], weak = weakChanges(1)[0];
+    out.push({ id: 'warm', ic: 'flame', title: 'Aufwärmen', sub: weak ? `Wechsel ${weak.pair.join(' ↔ ')}` : 'Griffe und Wechsel lockern', min: 2, run: cb => openWarmup(cb, true) });
+    const nl = nextLesson();
+    if (nl) out.push({ id: 'learn', ic: 'path', title: nl.title, sub: `Lektion · ${nl.level.title}`, min: nl.min, run: cb => openLesson(nl.id, cb, true) });
+    const ns = nextSong(), np = ns ? pathState(ns.song) : null;
+    if (ns && np && np.cur >= 0) out.push({ id: 'song', ic: 'music', title: ns.song.title + (ns.song.lvLabel ? ' · ' + ns.song.lvLabel : ''), sub: `Song-Weg · ${np.stages[np.cur].title}`, min: np.stages[np.cur].min || 3, run: cb => runStage(ns.song, np.cur, cb, true) });
+    return out;
+  }
+  function workoutState() {
+    const d = dayKey();
+    if (!st.workout || st.workout.day !== d) st.workout = { day: d, done: [], xp0: st.xp, fin: false };
+    return st.workout;
+  }
+  // Hat sich etwas getan? (XP oder neue Durchgänge) – sonst gilt der Block als abgebrochen
+  const progressSig = () => [st.xp, ...['lessons', 'stages'].map(k => Object.values(st[k] || {}).reduce((a, x) => a + (x.plays || 0), 0))].join('|');
+  function startWorkout() {
+    const w = workoutState(), next = workoutPlan().find(b => !w.done.includes(b.id));
+    if (!next) return workoutDone();
+    const before = progressSig();
+    next.run(() => setTimeout(() => {
+      if (progressSig() === before) { render(); return; }
+      if (!w.done.includes(next.id)) w.done.push(next.id);
+      save();
+      const rest = workoutPlan().filter(b => !w.done.includes(b.id));
+      if (!rest.length) workoutDone(); else workoutBetween(next, rest[0]);
+    }, 300));
+  }
+  function workoutBetween(prev, next) {
+    const w = workoutState(), plan = workoutPlan();
+    const o = overlay('sheet wkb', `<div class="sheet-card wkbetween">
+      <span class="kicker">Tagestraining · ${w.done.length} von ${w.done.length + plan.filter(b => !w.done.includes(b.id)).length}</span>
+      <h3>${esc(prev.title)} geschafft</h3>
+      <div class="wknext"><span class="wkic">${icon(next.ic)}</span><div><small>Als Nächstes</small><b>${esc(next.title)}</b><small>${esc(next.sub)} · ${next.min} Min</small></div></div>
+      <div class="btnrow"><button class="btn" data-close>Später</button><button class="btn primary" data-wgo>${icon('play')}Weiter</button></div></div>`, { onClose: () => render() });
+    o.el.addEventListener('click', e => { if (e.target.closest('[data-wgo]')) { o.close(); setTimeout(startWorkout, 250); } });
+  }
+  function workoutDone() {
+    const w = workoutState(), first = !w.fin;
+    if (first) { w.fin = true; addXP(20); save(); }
+    const xp = Math.max(0, st.xp - (typeof w.xp0 === 'number' ? w.xp0 : st.xp)), stk = streak();
+    const o = overlay('sheet wkd', `<div class="sheet-card wkdone">
+      <div class="bigstars">${U.stars(3)}</div>
+      <h3>Training geschafft!</h3>
+      <p>${Math.floor(todaySec() / 60)} Minuten heute · +${xp} XP${first ? ' (mit 20 XP Trainingsbonus)' : ''} · ${stk} ${stk === 1 ? 'Tag' : 'Tage'} in Folge</p>
+      <p class="note">Morgen wartet ein neues Training. Bis dahin kannst du frei weiterspielen.</p>
+      <div class="btnrow"><button class="btn primary" data-close>Fertig</button></div></div>`, { onClose: () => render() });
+    if (first) celebrate(3, true);
+    return o;
+  }
+  function workoutCard() {
+    const w = workoutState(), plan = workoutPlan(), doneIds = w.done;
+    const shown = [...plan];
+    // Blöcke, die heute schon erledigt sind, bleiben sichtbar (auch wenn der Plan inzwischen weitergerückt ist)
+    for (const id of doneIds) if (!shown.some(b => b.id === id)) shown.push({ id, ic: 'check', title: id === 'warm' ? 'Aufwärmen' : id === 'learn' ? 'Lektion' : 'Song-Weg', sub: '', min: 0 });
+    const order = ['warm', 'learn', 'song'];
+    shown.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    const all = shown.every(b => doneIds.includes(b.id)), cur = shown.find(b => !doneIds.includes(b.id));
+    const mins = shown.filter(b => !doneIds.includes(b.id)).reduce((a, b) => a + b.min, 0);
+    return `<article class="card workout${all ? ' fin' : ''}">
+      <div class="wkhead"><span class="kicker">Dein Training heute</span><span>${all ? 'Geschafft' : `${mins} Min`}</span></div>
+      <ol class="wklist">${shown.map(b => { const d = doneIds.includes(b.id); return `<li class="${d ? 'done' : b === cur ? 'cur' : ''}"><span class="wkic">${icon(d ? 'check' : b.ic)}</span><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>${!d && b.min ? `<span class="wkmin">${b.min} Min</span>` : ''}</li>`; }).join('')}</ol>
+      ${all ? '<p class="wkfin">Training geschafft. Morgen gibt es ein neues.</p>' : `<button class="btn primary big wide" data-workout>${icon('play')}${doneIds.length ? 'Weiter trainieren' : 'Training starten'}</button>`}
+    </article>`;
   }
 
   /* ================= Mit dem Original (YouTube) ================= */

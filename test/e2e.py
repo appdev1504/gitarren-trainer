@@ -755,7 +755,71 @@ def youtube(p):
     results['youtube'] = out
 
 
-SCEN = {'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def ux(p):
+    # Tagestraining, Song-Bibliothek mit Covern, Suche, Feiern
+    b = browser(p, os.path.join(ROOT, 'test/e2e/valley.wav'))
+    out = {}
+    for (tag, w, h) in [('ip15_h', 390, 844), ('ip15_q', 844, 390), ('ipad_q', 1180, 820)]:
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: { 'l1-tune': {stars:3,plays:1}, 'l1-em': {stars:3,plays:1}, 'l1-g': {stars:3,plays:1} } }))")
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        r = {}
+        r['wk_items'] = pg.locator('.card.workout .wklist li').count()
+        r['wk_btn'] = pg.locator('[data-workout]').inner_text()
+        shot(pg, f'u_{tag}_home')
+        close_ov = "(() => { const o = [...document.querySelectorAll('.ov')].pop(); o.querySelector('[data-close]').click(); })()"
+        # Block 1: Aufwärmen öffnet sich, Fortschritt simulieren, schließen
+        pg.locator('[data-workout]').click(); pg.wait_for_timeout(500)
+        r['b1_title'] = pg.evaluate("[...document.querySelectorAll('.ov')].pop().className")
+        pg.evaluate("GTApp.st().xp += 15"); pg.evaluate(close_ov); pg.wait_for_timeout(700)
+        r['between'] = pg.locator('.wkbetween h3').inner_text() if pg.locator('.wkbetween').count() else ''
+        r['between_next'] = pg.locator('.wknext b').inner_text() if pg.locator('.wknext').count() else ''
+        shot(pg, f'u_{tag}_between')
+        # Block 2 abbrechen: ohne Fortschritt zurück nach Heute
+        pg.locator('[data-wgo]').click(); pg.wait_for_timeout(600)
+        pg.evaluate(close_ov); pg.wait_for_timeout(700)
+        r['after_abort_btn'] = pg.locator('[data-workout]').inner_text()
+        r['after_abort_done'] = pg.locator('.card.workout .wklist li.done').count()
+        # Block 2 und 3 mit Fortschritt
+        pg.locator('[data-workout]').click(); pg.wait_for_timeout(600)
+        pg.evaluate("GTApp.st().xp += 30"); pg.evaluate(close_ov); pg.wait_for_timeout(700)
+        if pg.locator('[data-wgo]').count():
+            pg.locator('[data-wgo]').click(); pg.wait_for_timeout(700)
+            pg.evaluate("GTApp.st().xp += 10"); pg.evaluate(close_ov); pg.wait_for_timeout(900)
+        r['done_title'] = pg.locator('.wkdone h3').inner_text() if pg.locator('.wkdone').count() else ''
+        r['done_text'] = pg.locator('.wkdone p').first.inner_text() if pg.locator('.wkdone').count() else ''
+        r['confetti'] = pg.locator('canvas.confetti').count()
+        shot(pg, f'u_{tag}_done')
+        if pg.locator('.wkdone').count(): pg.evaluate(close_ov); pg.wait_for_timeout(500)
+        r['card_fin'] = pg.locator('.card.workout.fin').count()
+        # Songs: Cover, Für dich, Suche
+        pg.locator('#tabs [data-tab="songs"]').click(); pg.wait_for_timeout(400)
+        r['covers'] = pg.locator('.row .cover').count()
+        r['foryou'] = pg.locator('.fy .scard').count()
+        r['fy_head'] = pg.locator('.sbody h3.sec').first.inner_text()
+        shot(pg, f'u_{tag}_songs')
+        pg.locator('.ssearch input').fill('stapleton'); pg.wait_for_timeout(300)
+        r['search_rows'] = pg.locator('.sbody .row').count()
+        r['search_focus'] = pg.evaluate("document.activeElement && document.activeElement.matches('.ssearch input')")
+        pg.locator('.ssearch input').fill(''); pg.wait_for_timeout(300)
+        r['search_cleared'] = pg.locator('.fy .scard').count()
+        r['overflow'] = pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+        # Ergebnis mit Bestwert und Konfetti
+        pg.evaluate("GTApp.openPlayer(GTApp.findSong('wagon-wheel'), {mode:'wait'})"); pg.wait_for_timeout(500)
+        pg.evaluate("[...document.querySelectorAll('.ov')].pop().querySelector('.pbox')._dbg.showResult({stars:3, avg:1.4, mode:'wait', score:1})"); pg.wait_for_timeout(400)
+        r['newbest'] = pg.locator('.psheet .newbest').count()
+        r['confetti2'] = pg.locator('canvas.confetti').count()
+        shot(pg, f'u_{tag}_result')
+        out[tag] = {'r': r, 'errors': errs[:8]}
+        ctx.close()
+    b.close()
+    results['ux'] = out
+
+
+SCEN = {'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
