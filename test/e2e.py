@@ -659,7 +659,103 @@ def schleife(p):
     results['schleife'] = out
 
 
-SCEN = {'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+YT_FAKE = """window.__ytFake = { Player: class {
+  constructor(el, o) { this.o = o; this.t = 0; this.rate = 1; this.st = -1; this.at = performance.now();
+    const f = document.createElement('div'); f.className = 'fakeyt'; f.textContent = 'Video ' + o.videoId;
+    f.style.cssText = 'position:absolute;inset:0;background:#2a2a2a;color:#fff;display:grid;place-items:center;font:600 16px sans-serif';
+    el.appendChild(f); window.__ytLast = this; window.__ytOpts = o;
+    setTimeout(() => o.events.onReady && o.events.onReady({ target: this }), 60); }
+  now() { return this.st === 1 ? this.t + (performance.now() - this.at) / 1000 * this.rate : this.t; }
+  getCurrentTime() { return this.now(); }
+  playVideo() { this.t = this.now(); this.at = performance.now(); this.st = 1; this.o.events.onStateChange({ data: 1 }); }
+  pauseVideo() { this.t = this.now(); this.at = performance.now(); this.st = 2; this.o.events.onStateChange({ data: 2 }); }
+  seekTo(x) { this.t = x; this.at = performance.now(); }
+  setPlaybackRate(r) { this.t = this.now(); this.at = performance.now(); this.rate = r; }
+  destroy() { this.st = -2; }
+} };"""
+
+
+def youtube(p):
+    # Mit dem Original: Link speichern, mittippen, mitspielen, Schleife, Einstellungen (YouTube-API simuliert)
+    b = browser(p, os.path.join(ROOT, 'test/e2e/valley.wav'))
+    out = {}
+    for (tag, w, h) in [('ip15_h', 390, 844), ('ip15_q', 844, 390), ('ipad_q', 1180, 820)]:
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        pg.add_init_script(YT_FAKE)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: { 'l1-em': {stars:3,plays:1}, 'l1-g': {stars:3,plays:1} } }))")
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        r = {}
+        pg.evaluate("GTApp.openSongWeg('neon-moon')"); pg.wait_for_timeout(450)
+        pg.locator('.ytlink input').fill('kein link'); pg.locator('[data-ytsave]').click(); pg.wait_for_timeout(200)
+        r['bad_link_kept'] = pg.locator('.ytlink input').count()
+        pg.locator('.ytlink input').fill('https://youtu.be/AbCdEfGhIjK?si=test'); pg.locator('[data-ytsave]').click(); pg.wait_for_timeout(300)
+        r['card'] = pg.locator('.ytcard b').inner_text()
+        r['saved_id'] = pg.evaluate("GTApp.st().yt['neon-moon'].v")
+        shot(pg, f'y_{tag}_song')
+        # Mittippen
+        pg.locator('[data-ytsync]').click(); pg.wait_for_timeout(400)
+        r['host'] = pg.evaluate("window.__ytOpts.host")
+        r['next0'] = pg.locator('.tapnext').inner_text().replace('\n', ' | ')
+        pg.evaluate("window.__ytLast.playVideo()"); pg.wait_for_timeout(500)
+        for k in range(3):
+            pg.locator('[data-tap]').dispatch_event('pointerdown'); pg.wait_for_timeout(700)
+        r['next3'] = pg.locator('.tapnext').inner_text().replace('\n', ' | ')
+        pg.locator('[data-tback]').click(); pg.wait_for_timeout(100)
+        r['after_back'] = pg.locator('.tapnext .kicker').inner_text()
+        pg.locator('[data-tskip]').click(); pg.wait_for_timeout(100)
+        r['after_skip'] = pg.locator('.tapnext .kicker').inner_text()
+        pg.locator('[data-tap]').dispatch_event('pointerdown'); pg.wait_for_timeout(200)
+        shot(pg, f'y_{tag}_tap')
+        pg.locator('[data-tdone]').click(); pg.wait_for_timeout(500)
+        r['map'] = pg.evaluate("GTApp.st().yt['neon-moon'].map")
+        r['card2'] = pg.locator('.ytcard b').inner_text()
+        # Mitspielen
+        pg.locator('[data-ytplay]').click(); pg.wait_for_timeout(500)
+        r['player_yt'] = pg.locator('.player.yt').count()
+        r['meta'] = pg.locator('.pmeta').inner_text()
+        r['msg'] = pg.locator('.player .msg').inner_text()
+        r['box'] = pg.evaluate("(() => { const e = document.querySelector('.player.yt .ytbox').getBoundingClientRect(); return [Math.round(e.width), Math.round(e.height)]; })()")
+        pg.locator('.player [data-go]').click(); pg.wait_for_timeout(1600)
+        r['go'] = pg.locator('.player [data-go]').inner_text()
+        r['now'] = pg.locator('.pnow .cname').inner_text()
+        shot(pg, f'y_{tag}_player')
+        r['ctrl'] = pg.evaluate("(() => { const c = document.querySelector('.player .pctrl').getBoundingClientRect(); return [Math.round(c.bottom), innerHeight]; })()")
+        r['hw'] = pg.evaluate("Math.round(document.querySelector('.player .hw').getBoundingClientRect().height)")
+        r['overflow'] = pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+        # Video springt weit nach vorn: Akkord muss folgen (Strophe 2 beginnt bei Zählzeit 48)
+        pg.evaluate("(() => { const y = GTApp.st().yt['neon-moon']; const c = GTYT.clock(y, 102); window.__ytLast.seekTo(c.time(50)); })()"); pg.wait_for_timeout(400)
+        r['now_jump'] = pg.locator('.pnow .cname').inner_text()
+        pg.locator('.player [data-go]').click(); pg.wait_for_timeout(200)
+        r['paused'] = pg.locator('.player [data-go]').inner_text()
+        # Schleife über Strophe 1
+        pg.locator('.player [data-loop]').click(); pg.wait_for_timeout(250)
+        r['loop_ramp_hidden'] = pg.locator('[data-lk="ramp"]').count() == 0
+        pg.locator('.lpick [data-fi="1"]').click(); pg.locator('[data-lgo]').click(); pg.wait_for_timeout(300)
+        pg.locator('.player [data-go]').click(); pg.wait_for_timeout(300)
+        pg.evaluate("(() => { const y = GTApp.st().yt['neon-moon']; const c = GTYT.clock(y, 102); window.__ytLast.seekTo(c.time(48) - 0.15); })()"); pg.wait_for_timeout(700)
+        r['loop_meta'] = pg.locator('.pmeta').inner_text()
+        r['loop_time_back'] = pg.evaluate("(() => { const y = GTApp.st().yt['neon-moon']; const c = GTYT.clock(y, 102); return window.__ytLast.getCurrentTime() < c.time(20); })()")
+        pg.locator('.player [data-go]').click(); pg.wait_for_timeout(200)
+        # Einstellungen: Tempo 75 %, Versatz
+        pg.locator('.player [data-set]').click(); pg.wait_for_timeout(200)
+        pg.locator('[data-rate="0.75"]').click(); pg.wait_for_timeout(100)
+        pg.locator('[data-yoff]').evaluate("e => { e.value = '0.2'; e.dispatchEvent(new Event('input', {bubbles:true})); }")
+        r['rate'] = pg.evaluate("window.__ytLast.rate")
+        r['off_saved'] = pg.evaluate("GTApp.st().yt['neon-moon'].off")
+        pg.locator('[data-shut]').click(); pg.wait_for_timeout(100)
+        r['meta_rate'] = pg.locator('.pmeta').inner_text()
+        pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(300)
+        r['destroyed'] = pg.evaluate("window.__ytLast.st") == -2
+        out[tag] = {'r': r, 'errors': errs[:8]}
+        ctx.close()
+    b.close()
+    results['youtube'] = out
+
+
+SCEN = {'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

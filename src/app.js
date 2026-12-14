@@ -1,9 +1,9 @@
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.6.1';
+  const VERSION = '0.7.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -17,7 +17,8 @@
     known: {},       // sicher gespielte Griffe -> Zeitpunkt
     chg: {},         // 'A|B' -> { n, avg, best } Sekunden pro Wechsel
     rhythm: null,    // gleitendes Timing aus Songs im Takt (0..1)
-    bestCombo: 0, missions: null, badges: {}, badgesInit: false
+    bestCombo: 0, missions: null, badges: {}, badgesInit: false,
+    yt: {}           // songId -> { v: Video-ID, map: [[Videozeit, Zählzeit], …], off: Versatz in s, rate }
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -1118,8 +1119,9 @@
   // Spieler in ein Element rendern. opts: mode ('wait'|'play'|'listen'), fixedMode, onDone(result), rhythm (Lektion), standalone
   function player(box, o, song, opts = {}) {
     const isImport = song.source === 'import';
+    const ytS = opts.yt || null;   // { v, sync, baseId }: Original von YouTube statt Band, ohne Bewertung
     const P = {
-      mode: opts.mode || (st.songStats[song.id] && st.songStats[song.id].stars ? 'play' : 'wait'),
+      mode: ytS ? 'yt' : opts.mode || (st.songStats[song.id] && st.songStats[song.id].stars ? 'play' : 'wait'),
       tempo: opts.tempo || (opts.rhythm ? 1 : (st.tempo[song.id] || (song.level === 2 ? 0.9 : 0.85))),
       pattern: opts.pattern || song.pattern || 'q',
       capo: opts.capo !== undefined && opts.capo !== null ? opts.capo : (song.capo || 0),
@@ -1135,7 +1137,7 @@
     const bpm = () => Math.round(song.bpm * P.tempo);
 
     box.innerHTML = `
-      <div class="player">
+      <div class="player${ytS ? ' yt' : ''}">
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
           <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
@@ -1148,6 +1150,7 @@
           <div class="pcount" hidden></div>
         </div>
         ${opts.rhythm ? '' : `<div class="pview"><div class="seg" role="tablist"><button data-view="blatt">Akkordblatt</button><button data-view="band">Laufband</button></div></div>`}
+        ${ytS ? '<div class="ytbox"><div class="ytv"></div></div>' : ''}
         <div class="pmain">
           <canvas class="hw" aria-hidden="true"></canvas>
           ${opts.rhythm ? '' : `<div class="sheetv" hidden><p class="shmeta"></p>${chordStrip(song, P.capo)}<div class="shbody">${sheetHTML(song)}</div></div>`}
@@ -1185,8 +1188,7 @@
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
-      $('.pmeta', box).textContent = P.loop ? `Schleife: ${loopName()} · ${P.loop.n + 1}. Durchgang · ${Math.round(P.tempo * 100)} %`
-        : `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      metaText();
       $$('.shbody .shs', box).forEach(el => el.classList.toggle('outloop', !!P.loop && !(+el.dataset.fi >= P.loop.a && +el.dataset.fi <= P.loop.b)));
       const lb = $('[data-loop]', box);
       if (lb) { lb.classList.toggle('on', !!P.loop); lb.setAttribute('aria-pressed', String(!!P.loop)); }
@@ -1200,9 +1202,14 @@
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
       if (e0) markRef(e0.refs[0].ref, true);
-      msg(P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? 'Hör dir den Song mit Gitarre an.' : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
+      msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? 'Hör dir den Song mit Gitarre an.' : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
+    }
+    function metaText() {
+      $('.pmeta', box).textContent = P.loop ? `Schleife: ${loopName()} · ${P.loop.n + 1}. Durchgang${ytS ? '' : ` · ${Math.round(P.tempo * 100)} %`}`
+        : ytS ? `Original von YouTube${P.capo ? ' · Kapo ' + P.capo : ''}${(P.ytRate || 1) !== 1 ? ` · ${Math.round(P.ytRate * 100)} % Tempo` : ''}`
+        : `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
     }
     function setView(v) {
       P.view = v;
@@ -1456,6 +1463,57 @@
       $('.score', box).innerHTML = done.length ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
     }
     function feedback(t, k) { fb = t; fbT = performance.now() + 700; msg(t, k); }
+    /* ----- Original von YouTube ----- */
+    let vid = null, ytClk = null, ytTick = 0;
+    function ytFrame() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(ytFrame);
+      if (state !== 'run' || !vid) return;
+      const fb = ytClk.beat(vid.time()), off = tl.off || 0;
+      let beat = fb - off;
+      // Schleife: am Ende des Abschnitts zurückspringen, mit einer Sekunde Anlauf
+      if (P.loop && beat >= tl.total) { P.loop.n++; metaText(); vid.seek(ytClk.time(off) - 1); beat = -1; }
+      const ev = eventAt(tl, Math.max(0, beat));
+      if (ev && beat >= 0) {
+        const ei = tl.events.indexOf(ev);
+        setChord(ev, tl.events[ei + 1]);
+        const r2 = ev.refs.find(r => beat >= r.start && beat < r.start + r.dur) || ev.refs[0];
+        if (P.view === 'blatt') markRef(r2.ref);
+      }
+      if (P.view === 'band') draw(beat);
+    }
+    function ytRun() {
+      state = 'run';
+      $('[data-go]', box).innerHTML = icon('pause') + 'Pause';
+      msg('');
+      clearInterval(ytTick);
+      // Mitspielen zählt als Übungszeit (hier ohne Mikrofon)
+      ytTick = setInterval(() => {
+        if (document.visibilityState !== 'visible' || !vid || !vid.playing || A.on) return; // mit Mikro zählt schon die normale Übungszeit
+        const k = dayKey(), before = st.days[k] || 0;
+        st.days[k] = before + 1;
+        if (before < st.settings.goal * 60 && st.days[k] >= st.settings.goal * 60) U.toast('Tagesziel geschafft! Deine Streak läuft weiter.', 'good');
+        save();
+      }, 1000);
+      ytFrame();
+    }
+    function ytHold(done) {
+      state = done ? 'done' : 'paused';
+      clearInterval(ytTick);
+      cancelAnimationFrame(raf);
+      $('[data-go]', box).innerHTML = icon('play') + (done ? 'Nochmal' : 'Weiter');
+      if (done) msg('Ende vom Video. Nochmal?');
+    }
+    if (ytS) {
+      ytClk = YTM.clock(ytS.sync, song.bpm);
+      P.ytRate = (ytS.sync && ytS.sync.rate) || 1;
+      vid = YTM.video($('.ytv', box), ytS.v, {
+        ready: () => { if ((P.ytRate || 1) !== 1) vid.setRate(P.ytRate); },
+        state: x => { if (x === 1 && state !== 'run') ytRun(); else if (x === 2 && state === 'run') ytHold(false); else if (x === 0) ytHold(true); },
+        error: c => msg(YTM.errText(c), 'bad')
+      });
+      o.add(() => { clearInterval(ytTick); if (vid) vid.destroy(); });
+    }
     function pausePlay() {
       if (!tr) return;
       pauseBeat = Math.max(0, Math.floor(tr.beatAt(A.ctx.currentTime) / tl.beats) * tl.beats);
@@ -1602,6 +1660,7 @@
     }
     function pauseNow() {
       if (state !== 'run') return;
+      if (ytS) { if (vid) vid.pause(); return; }
       if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay();
     }
     function loopSheet() {
@@ -1612,15 +1671,15 @@
         const fi = ev ? ev.fi : (secs.find(x => /refrain|chorus/i.test(x.name)) || secs[0]).fi;
         return { a: fi, b: fi };
       })();
-      let ramp = P.loop ? P.loop.ramp : P.mode === 'play', start = P.loop ? P.loop.start : Math.min(P.tempo, 0.75), picked = false;
+      let ramp = !ytS && (P.loop ? P.loop.ramp : P.mode === 'play'), start = P.loop ? P.loop.start : Math.min(P.tempo, 0.75), picked = false;
       const draw = () => {
         const bars = secs.filter(x => x.fi >= sel.a && x.fi <= sel.b).reduce((a, x) => a + x.end - x.start, 0) / full.beats;
         sh.innerHTML = `<div class="sheet-card lpsheet"><h3>In Schleife üben</h3>
           <p class="note">Tipp auf einen Teil. Für mehrere Teile tippst du danach auf den letzten.</p>
           <div class="lpick" role="group" aria-label="Teile">${secs.map(x => { const on = x.fi >= sel.a && x.fi <= sel.b; return `<button data-fi="${x.fi}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(x.name)}<small>${nb((x.end - x.start) / full.beats)} Takte</small></button>`; }).join('')}</div>
           <p class="lsum"><b>${esc(loopName(sel))}</b> · ${nb(bars)} Takte</p>
-          <label class="tg"><input type="checkbox" data-lk="ramp" ${ramp ? 'checked' : ''}><span>Tempo steigern <small>Im Takt mit Band. Nach jedem Durchgang mit zwei Sternen 5 % schneller, bis zum Originaltempo.</small></span></label>
-          ${ramp ? `<label class="fl">Starttempo <output>${Math.round(start * 100)} % · ${Math.round(song.bpm * start)} BPM</output><input type="range" min="0.5" max="1" step="0.05" value="${start}" data-lk="start"></label>` : ''}
+          ${ytS ? '' : `<label class="tg"><input type="checkbox" data-lk="ramp" ${ramp ? 'checked' : ''}><span>Tempo steigern <small>Im Takt mit Band. Nach jedem Durchgang mit zwei Sternen 5 % schneller, bis zum Originaltempo.</small></span></label>`}
+          ${ramp && !ytS ? `<label class="fl">Starttempo <output>${Math.round(start * 100)} % · ${Math.round(song.bpm * start)} BPM</output><input type="range" min="0.5" max="1" step="0.05" value="${start}" data-lk="start"></label>` : ''}
           <div class="btnrow">${P.loop ? '<button class="btn" data-lstop>Schleife beenden</button>' : '<button class="btn" data-lcancel>Abbrechen</button>'}<button class="btn primary" data-lgo>${icon('loop')}${P.loop ? 'Neu starten' : 'Starten'}</button></div></div>`;
       };
       sh.hidden = false;
@@ -1643,10 +1702,10 @@
     const autoGo = ms => { clearTimeout(loopT); loopT = setTimeout(() => { if (state === 'idle' && box.isConnected && !o.closed) $('[data-go]', box).click(); }, ms); };
     function startLoop(a, b, ramp, start) {
       if (!P.loop) loopBase = P.tempo;
-      P.loop = { a, b, ramp, start, n: 0 };
-      if (ramp) { P.tempo = start; P.mode = 'play'; }
+      P.loop = { a, b, ramp: ramp && !ytS, start, n: 0 };
+      if (P.loop.ramp) { P.tempo = start; P.mode = 'play'; }
       reset();
-      autoGo(250);
+      if (!ytS) autoGo(250);
     }
     function stopLoop() {
       if (!P.loop) return;
@@ -1690,6 +1749,8 @@
 
     function reset() {
       clearTimeout(loopT);
+      if (vid && vid.playing) vid.pause();
+      clearInterval(ytTick);
       if (tr) { tr.stop(); tr = null; }
       if (stopWaitTimer) { stopWaitTimer(); stopWaitTimer = null; }
       cancelAnimationFrame(raf);
@@ -1703,6 +1764,28 @@
       const sh = $('.psheet', box);
       sh.hidden = false;
       sh.className = 'psheet';
+      if (ytS) {
+        const y = st.yt[ytS.baseId] || {}, off = y.off || 0;
+        sh.innerHTML = `<div class="sheet-card"><h3>Einstellungen</h3>
+          <div class="fl">Tempo des Videos<div class="seg" data-rates>${[[0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([r, l]) => `<button data-rate="${r}" class="${(P.ytRate || 1) === r ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+          <label class="fl">Versatz <output>${off > 0 ? '+' : ''}${fmt1(off)} s</output><input type="range" min="-1" max="1" step="0.05" value="${off}" data-yoff></label>
+          <p class="note">Kommen die Akkorde zu früh, schieb den Versatz nach rechts, kommen sie zu spät, nach links. Mit Bluetooth-Lautsprechern ist oft etwas Versatz nötig.</p>
+          <button class="btn primary wide" data-shut>Fertig</button></div>`;
+        sh.onclick = e => {
+          if (e.target.closest('[data-shut]')) { sh.hidden = true; return; }
+          const rb = e.target.closest('[data-rate]');
+          if (rb) { P.ytRate = +rb.dataset.rate; if (st.yt[ytS.baseId]) { st.yt[ytS.baseId].rate = P.ytRate; save(); } if (vid) vid.setRate(P.ytRate); $$('[data-rate]', sh).forEach(b => b.classList.toggle('on', b === rb)); metaText(); }
+        };
+        sh.oninput = e => {
+          if (!e.target.matches('[data-yoff]')) return;
+          const v = +e.target.value;
+          if (st.yt[ytS.baseId]) { st.yt[ytS.baseId].off = v; save(); }
+          ytClk = YTM.clock(Object.assign({}, ytS.sync, { off: v }), song.bpm);
+          e.target.previousElementSibling.textContent = `${v > 0 ? '+' : ''}${fmt1(v)} s`;
+        };
+        sh.onchange = null;
+        return;
+      }
       sh.innerHTML = `<div class="sheet-card"><h3>Einstellungen</h3>
         ${opts.lock ? `<p class="note">Tempo (${Math.round(P.tempo * 100)} %), Anschlag und Kapo gibt diese Etappe vor.</p>` : `<label class="fl">Tempo <output>${Math.round(P.tempo * 100)} % · ${bpm()} BPM</output><input type="range" min="0.5" max="1.2" step="0.05" value="${P.tempo}" data-k="tempo"></label>
         <label class="fl">Anschlag<select data-k="pattern">${Object.entries(DATA.PATTERNS).map(([k, v]) => `<option value="${k}" ${k === P.pattern ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
@@ -1732,6 +1815,15 @@
       if (m) { P.mode = m.dataset.mode; reset(); return; }
       if (e.target.closest('[data-loop]')) return loopSheet();
       if (e.target.closest('[data-set]')) return settingsSheet();
+      if (ytS && e.target.closest('[data-restart]')) { if (vid && vid.ready) vid.seek(P.loop ? ytClk.time(tl.off || 0) - 1 : 0); return; }
+      if (ytS && e.target.closest('[data-go]')) {
+        if (!vid || !vid.ready) { msg('Das Video lädt noch …'); return; }
+        if (state === 'run') { vid.pause(); return; }
+        if (state === 'done') vid.seek(P.loop ? ytClk.time(tl.off || 0) - 1 : 0);
+        else if (state === 'idle' && P.loop) vid.seek(ytClk.time(tl.off || 0) - 1);
+        vid.play();
+        return;
+      }
       if (e.target.closest('[data-restart]')) return reset();
       if (e.target.closest('[data-go]')) {
         if (state === 'run') { if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay(); return; }
@@ -1750,6 +1842,7 @@
     // Anruf, Siri, App-Wechsel: anhalten statt ins Leere weiterzulaufen
     const halt = () => {
       if (state !== 'run') return;
+      if (ytS) { if (vid) vid.pause(); return; }
       if (P.mode === 'wait') { state = 'paused'; $('[data-go]', box).innerHTML = icon('play') + 'Weiter'; } else pausePlay();
     };
     const onVis = () => { if (document.visibilityState === 'hidden') halt(); };
@@ -2017,10 +2110,19 @@
             ${sg.locked ? '' : `<button class="btn${sg.cur ? ' primary' : ''}" data-stage="${i}" aria-label="${esc(sg.title)} ${sg.cur && !sg.rec ? 'starten' : 'nochmal'}">${sg.cur && !sg.rec ? icon('play') + 'Start' : icon('restart')}</button>`}
           </li>`).join('')}</ol>
         <div class="btnrow"><button class="btn" data-free>${icon('play')}Frei spielen</button></div>
+        ${ytSection(base, song)}
         <h3 class="sec">Griffe in diesem Song</h3>
         ${chordStrip(song, p.capo)}`;
     }
     o.el.addEventListener('click', e => {
+      if (e.target.closest('[data-ytsave]')) {
+        const v = YTM.id($('.ytlink input', o.el).value);
+        if (!v) { U.toast('Das ist kein YouTube-Link. Kopier ihn in der YouTube-App über „Teilen“.', 'bad'); return; }
+        st.yt[base.id] = { v, map: null, off: 0 }; save(); draw(); return;
+      }
+      if (e.target.closest('[data-ytdel]')) return confirmSheet('Video entfernen?', 'Der Link und deine Mittipp-Zeiten für diesen Song werden gelöscht.', 'Entfernen', () => { delete st.yt[base.id]; save(); draw(); });
+      if (e.target.closest('[data-ytsync]')) return openYtSync(base, draw);
+      if (e.target.closest('[data-ytplay]')) { const y = st.yt[base.id]; return openPlayer(song, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: song.capo || 0, onClose: draw }); }
       const lb = e.target.closest('[data-lv]');
       if (lb) { lv = lb.dataset.lv; st.paths[base.id] = Object.assign({}, st.paths[base.id], { lv }); save(); draw(); return; }
       const cv = e.target.closest('[data-cv]');
@@ -2034,6 +2136,67 @@
     draw();
     if (startStage !== undefined && startStage >= 0) setTimeout(() => runStage(song, startStage, draw), 260);
     return { draw };
+  }
+
+  /* ================= Mit dem Original (YouTube) ================= */
+  function ytSection(base, song) {
+    const y = st.yt[base.id];
+    const head = '<h3 class="sec">Mit dem Original</h3>';
+    if (!y || !y.v) return `${head}<p class="note">Füg den YouTube-Link deiner Lieblingsversion ein. Danach tippst du einmal mit, und die Akkorde laufen synchron zum Video.</p>
+      <div class="ytlink"><input type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube-Link einfügen" aria-label="YouTube-Link"><button class="btn" data-ytsave>Speichern</button></div>`;
+    const n = y.map ? y.map.length : 0;
+    return `${head}<div class="ytcard"><img src="https://i.ytimg.com/vi/${esc(y.v)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><div><b>${n ? `Mitgetippt: ${n} Wechsel` : 'Noch nicht mitgetippt'}</b><small>${n ? 'Die Akkorde laufen synchron zum Video.' : 'Tipp einmal mit, damit die Akkorde zum Video passen.'}${song.capo ? ` Kapo in den ${song.capo}. Bund.` : ''}</small></div></div>
+      ${base.tip && /Halbton/.test(base.tip) ? `<p class="note">${esc(base.tip)}</p>` : ''}
+      <div class="btnrow">${n ? `<button class="btn primary" data-ytplay>${icon('play')}Mit dem Original</button>` : ''}<button class="btn${n ? '' : ' primary'}" data-ytsync>${icon('music')}${n ? 'Neu mittippen' : 'Mittippen'}</button><button class="btn ghost" data-ytdel>Entfernen</button></div>
+      <p class="note">Über den Lautsprecher gibt es hier keine Sterne, weil das Mikrofon die Aufnahme mithört. Sterne holst du im Song-Weg mit der Band.</p>`;
+  }
+  // Mittippen: Video läuft, du tippst bei jedem Akkordwechsel. Gespeichert wird Videozeit ↔ Zählzeit.
+  function openYtSync(base, onDone) {
+    const y = st.yt[base.id];
+    if (!y) return;
+    const evs = timeline(base, 0).events;
+    const o = overlay('full ytsync', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Mittippen</h2><span></span></header>
+      <div class="ovb"><div class="tapwrap">
+        <div class="ytbox"><div class="ytv"></div></div>
+        <div class="tapside">
+          <p class="note">Starte das Video. Tipp auf den großen Knopf, sobald der angezeigte Akkord in der Aufnahme beginnt. Schon ein Tipp am Anfang reicht für den Start; je mehr du tippst, desto genauer.</p>
+          <div class="tapnext" aria-live="polite"></div>
+          <button class="tapbtn" data-tap>Jetzt</button>
+          <div class="btnrow"><button class="btn" data-tback>${icon('back')}Zurück</button><button class="btn" data-tskip>Teil überspringen</button><button class="btn primary" data-tdone>${icon('check')}Fertig</button></div>
+        </div></div></div>`);
+    const map = [], hist = [];
+    let i = 0;
+    const v = YTM.video($('.ytv', o.el), y.v, { error: c => U.toast(YTM.errText(c), 'bad') });
+    o.add(() => v.destroy());
+    const secAt = k => { for (let j = k; j >= 0; j--) if (evs[j].sec) return evs[j].sec; return ''; };
+    const nm = e => e.c === 'N.C.' ? 'Pause' : e.c;
+    const show = () => {
+      const e = evs[i];
+      const nx = evs[i + 1];
+      $('.tapnext', o.el).innerHTML = e ? `<span class="kicker">${e.sec ? esc(e.sec) + ' beginnt' : esc(secAt(i))} · ${i + 1} von ${evs.length}</span><b>${esc(nm(e))}</b><small>${nx ? `danach ${nx.sec ? esc(nx.sec) + ' mit ' : ''}${esc(nm(nx))}` : 'letzter Wechsel'}</small>`
+        : '<span class="kicker">Alles getippt</span><b>Fertig</b><small>Tipp auf Fertig zum Speichern.</small>';
+      $('[data-tap]', o.el).disabled = !e;
+    };
+    show();
+    const tap = () => {
+      if (!evs[i]) return;
+      if (!v.ready || !v.playing) { U.toast('Starte zuerst das Video.'); return; }
+      hist.push({ i, tap: true });
+      map.push([Math.round(v.time() * 1000) / 1000, evs[i].start]);
+      i++;
+      show();
+    };
+    // pointerdown statt click: der Tipp zählt sofort, ohne die Verzögerung des Klicks
+    o.el.addEventListener('pointerdown', e => { if (e.target.closest('[data-tap]')) { e.preventDefault(); tap(); } });
+    o.el.addEventListener('click', e => {
+      if (e.target.closest('[data-tback]') && hist.length) { const h = hist.pop(); if (h.tap) map.pop(); i = h.i; show(); }
+      if (e.target.closest('[data-tskip]') && evs[i]) { hist.push({ i, tap: false }); let j = i + 1; while (j < evs.length && !evs[j].sec) j++; i = j; show(); }
+      if (e.target.closest('[data-tdone]')) {
+        if (map.length) { st.yt[base.id] = Object.assign({}, st.yt[base.id], { map: map.slice() }); save(); notify(`Gespeichert: ${map.length} Wechsel`, 'good'); }
+        o.close();
+        if (onDone) onDone();
+      }
+    });
   }
 
   /* ================= Import ================= */

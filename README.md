@@ -6,6 +6,16 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.7: Mit dem Original von YouTube
+
+- Auf jeder Song-Seite gibt es den Abschnitt **„Mit dem Original“**. Du fügst den YouTube-Link deiner Lieblingsversion ein; das klappt mit allen üblichen Link-Formen aus der YouTube-App (Teilen › Link kopieren).
+- **Mittippen:** Das Video läuft, und du tippst auf „Jetzt“, sobald der angezeigte Akkord in der Aufnahme beginnt. Mit „Zurück“ nimmst du einen Tipp zurück, mit „Teil überspringen“ lässt du einen Teil aus, den die Aufnahme nicht hat. Schon ein Tipp am Anfang reicht für den Start; je mehr du tippst, desto genauer laufen die Akkorde, auch wenn die Taktlängen im Song nur ungefähr stimmen.
+- **Mit dem Original spielen:** Oben läuft das Video, darunter laufen Griffbild und Laufband im Takt der Aufnahme mit, in der gewählten Stufe (Leicht, Mittel oder Original). Die App sagt dir, wo der Kapo hin muss, damit du in der Tonart der Aufnahme spielst.
+- Im Zahnrad stellst du das Video auf 50, 75 oder 100 % Tempo und verschiebst die Akkorde mit **Versatz**, falls sie etwas zu früh oder zu spät kommen. Die **Schleife** funktioniert auch hier: Der gewählte Teil springt am Ende zurück, mit einer Sekunde Anlauf.
+- Über den Lautsprecher gibt es hier **keine Sterne**, weil das Mikrofon die Aufnahme mithört und darin dieselben Akkorde stecken. Sterne holst du weiter im Song-Weg mit der Band. Die Zeit mit dem Original zählt trotzdem als Übungszeit.
+- Das Video läuft im datensparsamen Modus von YouTube (youtube-nocookie.com) und braucht Internet. Link, Mittipp-Zeiten, Tempo und Versatz liegen bei deinem Fortschritt und wandern mit „Fortschritt kopieren“ aufs iPad.
+- Manche offiziellen Videos sperren das Einbetten in andere Apps. Dann zeigt die App das an; ein Audio- oder Lyric-Video derselben Aufnahme klappt meist.
+
 ## Neu in v0.6.1: In Schleife üben
 
 - Im Player gibt es neben Start einen **Schleifen-Knopf**. Du wählst einen Teil, zum Beispiel den Refrain, oder mehrere Teile hintereinander. Die App spielt nur diesen Abschnitt, immer wieder von vorn, mit einem Takt zum Einzählen. Das geht in allen drei Modi: Warten, Im Takt und Anhören.
@@ -89,6 +99,7 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 | `src/audio.js` | AudioContext, Mikrofon (AudioWorklet), Latenz, Wake Lock |
 | `src/data.js` | Kurs und Song-Library (Akkordblatt-Format, siehe Kommentar in der Datei) |
 | `src/arrange.js` | Stufen pro Song: Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Akkorde pro Takt) |
+| `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Takt-Uhr aus den Mittipp-Zeiten |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
@@ -100,11 +111,12 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 python3 test/gen_audio.py test/audio   # synthetische Nylon-Aufnahmen erzeugen
 node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
+node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/)
 ```
 
 ## Fahrplan
 
-- **v0.4.x**: YouTube-Sync durch Mittippen (exakte Taktlängen), AirPods-Kalibrierung
+- **v0.4.x**: AirPods-Kalibrierung
 - **v0.5**: Boom-Chick- und Travis-Erkennung (Basston getrennt), Level 4 Fingerpicking, Licks als Einzeltöne im Saiten-Highway (Level 5)
 - **v0.7**: Volle Barrés und Tonartwechsel (Level 6), Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix (2025/26)
