@@ -956,7 +956,8 @@ def anfang(p):
     for k in range(200):
         pg.wait_for_timeout(250)
         if pg.locator('.gcheck.done').count(): break
-        m = pg.locator('.gcheck .msg').inner_text() if pg.locator('.gcheck .msg').count() else ''
+        try: m = pg.locator('.gcheck .msg').first.inner_text(timeout=800) if pg.locator('.gcheck .msg').count() else ''
+        except Exception: m = ''  # Meldung wird gerade neu gezeichnet
         if m and (not seen or seen[-1] != m): seen.append(m)
         if k == 14: shot(pg, 'n9_griffcheck_laeuft')
     r['gc_done'] = pg.locator('.gcheck.done h3').inner_text() if pg.locator('.gcheck.done').count() else 'nicht fertig'
@@ -1445,7 +1446,76 @@ def timing(p):
         ctx.close(); b.close()
     results['timing'] = out
 
-SCEN = {'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+
+def neustart(p):
+    # v0.13: App per QR-Code/Link auf einem anderen Gerät öffnen und den Kurs dort von null beginnen
+    import numpy as np, cv2
+    out = {}
+    OLD = {'onboarded': True, 'news': '0.12', 'xp': 640,
+           'lessons': {'l0-halten': {'stars': 3}, 'l0-takt': {'stars': 2}, 'l0-em': {'stars': 3}},
+           'stages': {'tom-dooley:anhoeren': {'stars': 3, 'plays': 1, 'last': 1}}, 'known': {'Em': 1, 'G*': 1},
+           'settings': {'latency': 0.11, 'latencyMeasured': True, 'goal': 15},
+           'songs': [{'id': 'u1', 'title': 'Mein Song', 'artist': 'Ich', 'key': 'G', 'bpm': 90, 'beats': 4, 'sections': [{'name': 'Strophe', 'lines': ['G C D G']}]}],
+           'yt': {'tom-dooley': {'v': 'abc'}}, 'days': {'2026-12-14': 900}, 'badges': {'erste': 1}}
+    seed = "if (!sessionStorage.getItem('seeded')) { localStorage.setItem('guitarpal.v1', " + json.dumps(json.dumps(OLD)) + "); sessionStorage.setItem('seeded', '1'); }"
+    state = "(() => { const s = GTApp.st(); return { lessons: Object.keys(s.lessons).length, xp: s.xp, stages: Object.keys(s.stages).length, known: Object.keys(s.known).length, latency: s.settings.latency, measured: s.settings.latencyMeasured, goal: s.settings.goal, songs: s.songs.length, yt: Object.keys(s.yt).length, days: Object.keys(s.days).length, badges: Object.keys(s.badges).length, news: s.news, onboarded: s.onboarded }; })()"
+    def decode(png):
+        img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
+        return cv2.QRCodeDetector().detectAndDecode(img)[0]
+    for (tag, w, h) in [('h', 390, 844), ('q', 667, 375)]:
+        r = {}
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script(seed)
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(800)
+        r['news_btns'] = pg.locator('.card.news [data-newsgo]').all_inner_texts()
+        # 1) QR-Code unter „Ich“
+        pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)
+        pg.locator('[data-handoff]').click(); pg.wait_for_timeout(500)
+        r['qr'] = decode(pg.locator('.handoff .qrbox svg').screenshot())
+        r['qr_url_text'] = pg.locator('.handoff .qrurl').inner_text()
+        r['vis'] = {s_: pg.evaluate(VIS + f"('{s_}')") for s_ in ['.handoff .qrbox svg', '.handoff [data-copylink]', '.handoff [data-close]']}
+        shot(pg, f'neu_{tag}_qr')
+        pg.locator('.handoff [data-close]').click(); pg.wait_for_timeout(300)
+        # 2) Link mit ?start=neu auf einem Gerät mit altem Stand: erst fragen
+        pg.goto(f'http://localhost:{PORT}/index.html?start=neu'); pg.wait_for_timeout(900)
+        r['url_clean'] = 'start=neu' not in pg.url
+        r['prompt'] = pg.locator('.ov.sheet h3').first.inner_text() if pg.locator('.ov.sheet').count() else 'fehlt'
+        r['prompt_vis'] = pg.evaluate(VIS + "('.ov.sheet [data-ok]')")
+        shot(pg, f'neu_{tag}_frage')
+        pg.locator('.ov.sheet [data-ok]').click(); pg.wait_for_timeout(1200)
+        r['after_fresh'] = pg.evaluate(state)
+        r['onboarding'] = pg.locator('.ov.onb').count()
+        r['heute_next'] = pg.evaluate("document.querySelector('[data-workout]') ? 1 : 0")
+        pg.locator('.ov.onb [data-close]').click(); pg.wait_for_timeout(400)
+        r['l0_first'] = pg.evaluate("GTApp.nextSong ? 1 : 0")
+        # 3) Unter „Ich“ von vorn beginnen, diesmal ohne eigene Songs
+        pg.evaluate("GTApp.st().lessons['l0-halten'] = {stars: 3}; GTApp.st().xp = 120;")
+        pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)
+        pg.locator('[data-restart]').click(); pg.wait_for_timeout(400)
+        shot(pg, f'neu_{tag}_restart')
+        r['restart_vis'] = pg.evaluate(VIS + "('.restart [data-ok]')")
+        pg.locator('.restart [data-keep="songs"]').uncheck()
+        pg.locator('.restart [data-ok]').click(); pg.wait_for_timeout(1200)
+        r['after_restart'] = pg.evaluate(state)
+        r['onboarding2'] = pg.locator('.ov.onb').count()
+        r['errors'] = errs[:8]
+        ctx.close()
+        # 4) Neues Gerät ohne Stand: direkt die Einführung, keine Frage
+        ctx2 = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg2 = ctx2.new_page(); errs2 = []
+        pg2.on('pageerror', lambda e: errs2.append('pageerror: ' + str(e)))
+        pg2.goto(f'http://localhost:{PORT}/?start=neu'); pg2.wait_for_timeout(900)
+        r['new_device'] = {'prompt': pg2.locator('.ov.sheet').count(), 'onboarding': pg2.locator('.ov.onb').count(), 'url_clean': 'start=neu' not in pg2.url, 'errors': errs2[:4]}
+        shot(pg2, f'neu_{tag}_neues_geraet')
+        ctx2.close(); b.close()
+        out[tag] = r
+    results['neustart'] = out
+
+SCEN = {'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

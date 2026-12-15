@@ -1037,3 +1037,22 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   .wklist{grid-template-columns:repeat(3,minmax(0,1fr))}
   .wkic{display:none}
 }
+
+/* ---------- v0.13: Auf anderem Gerät öffnen, von vorn beginnen ---------- */
+.handoffbtn{width:100%;margin:4px 0 6px;color:var(--ink);font:inherit;cursor:pointer}
+.hofl{display:grid;grid-template-areas:"t" "q" "a" "l"}
+.hofl>.hot{grid-area:t;margin-top:0}.hofl>.qrcol{grid-area:q}.hofl>.qract{grid-area:a}.hofl>.hlist{grid-area:l}
+.handoff .qrbox{display:flex;justify-content:center;margin:4px 0 2px}
+.handoff .qr{width:min(220px,62vw);height:auto;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.qrurl{font-size:12.5px;color:var(--muted);text-align:center;word-break:break-all;margin:4px 0 6px}
+.qract{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+.hlist{text-align:left;margin:6px 0 2px;padding-left:20px;font-size:14px;line-height:1.45}
+.hlist li{margin:3px 0}
+.restart .tg{margin:10px 0}
+.restart .lnk,.sheet-card>.lnk{display:block;margin:10px 0 2px}
+@media (orientation:landscape) and (max-height:540px){
+  .hofl{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"q t" "q a" "q l";column-gap:18px;align-items:start}
+  .handoff .qr{width:150px}
+  .hofl>.qract{justify-content:flex-start;margin-top:2px}
+  .hofl>.qrcol .qrurl{max-width:160px}
+}

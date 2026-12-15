@@ -1,9 +1,9 @@
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.12.0';
+  const VERSION = '0.13.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -29,8 +29,10 @@
     for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? merge(a[k], b[k]) : b[k];
     return o;
   }
+  // Immer eine frische Kopie: Teilt st Objekte mit DEFAULTS, landet Fortschritt in DEFAULTS und käme nach einem Neustart zurück
+  const blank = () => JSON.parse(JSON.stringify(DEFAULTS));
   let st;
-  try { st = merge(DEFAULTS, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = merge(DEFAULTS, {}); }
+  try { st = merge(blank(), JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = blank(); }
   let saveT = null;
   function save(now) {
     clearTimeout(saveT);
@@ -733,14 +735,18 @@
   /* ================= Ansichten ================= */
   const VIEWS = {}, BIND = {};
 
-  // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst
+  // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
+  // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
-    { id: '0.12', title: 'Neu: Hank Williams Jr.', items: [
+    { id: '0.13', title: 'Neu: Auf anderem Gerät von vorn beginnen', btn: ['handoff', 'qr', 'QR-Code zeigen'], items: [
+      'Unter „Ich“ öffnest du GuitarPal per QR-Code oder AirDrop auf einem anderen Gerät. Dort beginnt der Kurs bei null, hier bleibt dein Fortschritt.',
+      'Auf jedem Gerät kannst du den Kurs auch von vorn beginnen. Einstellungen und eigene Songs bleiben.'] },
+    { id: '0.12', title: 'Neu: Hank Williams Jr.', btn: ['hank', 'music', 'Hank-Songs ansehen'], items: [
       'Zehn Songs von Hank Williams Jr., jeder in Stufen von Einstieg bis Original.',
       'Whiskey Bent and Hell Bound, Old Habits und Family Tradition sind Meilensteine im Lernpfad.'] },
     { id: '0.11', title: 'Neu: Genauere Erkennung und Timing', items: [
-      'Griffe und Töne werden zuverlässiger erkannt. Fehlt ein Ton, sagt die App, auf welcher Saite.',
-      'Beim Mitspielen zeigt eine Leiste nach jedem Anschlag: zu früh, genau oder zu spät.',
+      'Griffe und Töne werden zuverlässiger erkannt, und beim Mitspielen zeigt eine Leiste nach jedem Anschlag: zu früh, genau oder zu spät.',
+      'Fehlt ein Ton, sagt die App, auf welcher Saite.',
       'Im Ergebnis siehst du, wie viele Anschläge genau waren, mit einem Tipp dazu.'] }
   ];
   const vnum = x => String(x || '0').split('.').reduce((a, n) => a * 1000 + (+n || 0), 0);
@@ -749,10 +755,10 @@
     if (!fresh.length) return '';
     // Ohne gemessene Latenz liegt die Timing-Leiste oft gleichmäßig daneben: dann direkt zum Messen
     const lat = !st.settings.latencyMeasured && fresh.some(n => n.id === '0.11');
-    const hank = fresh.some(n => n.id === '0.12');
-    const items = fresh.flatMap(n => n.items).concat(lat ? ['Miss einmal die Latenz, dann zeigt die Timing-Leiste genau an.'] : []);
+    const items = fresh.flatMap((n, i) => i ? n.items.slice(0, 1) : n.items).concat(lat ? ['Miss einmal die Latenz, dann zeigt die Timing-Leiste genau an.'] : []);
+    const btns = fresh.filter(n => n.btn).map(n => n.btn).concat(lat ? [['lat', 'headphones', 'Latenz messen']] : []);
     return `<article class="card news"><div class="newsh"><span class="kicker">${esc(fresh.length > 1 ? 'Neu in GuitarPal' : fresh[0].title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
-      <ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${hank || lat ? `<div class="btnrow">${hank ? `<button class="btn" data-newsgo="hank">${icon('music')}Hank-Songs ansehen</button>` : ''}${lat ? `<button class="btn" data-newsgo="lat">${icon('headphones')}Latenz messen</button>` : ''}</div>` : ''}</article>`;
+      <ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${btns.length ? `<div class="btnrow">${btns.map(([k, ic, l]) => `<button class="btn" data-newsgo="${k}">${icon(ic)}${esc(l)}</button>`).join('')}</div>` : ''}</article>`;
   }
   VIEWS.heute = () => {
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
@@ -814,7 +820,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'handoff') openHandoff(); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -1030,10 +1036,12 @@
         <label class="tg"><input type="checkbox" data-set="sfx" ${s.sfx !== false ? 'checked' : ''}><span>Klänge und Konfetti <small>Kurze Gitarrenmelodie und Konfetti bei Sternen und geschafften Lektionen</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
-      <h3 class="sec">Daten</h3>
-      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät. Zum Übertragen aufs iPad: hier kopieren, dort einfügen.</p>
+      <h3 class="sec">Geräte und Daten</h3>
+      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät.</p>
+      <button class="tool handoffbtn" data-handoff>${icon('qr')}<span><b>Auf anderem Gerät öffnen</b><small>Per QR-Code oder AirDrop. Dort beginnt der Kurs bei null, hier bleibt alles.</small></span></button>
+      <p class="note">Lieber mit deinem Stand weitermachen? Hier kopieren, auf dem anderen Gerät einfügen.</p>
       <div class="btnrow"><button class="btn" data-export>${icon('copy')}Fortschritt kopieren</button><button class="btn" data-importdata>Fortschritt einfügen</button></div>
-      <button class="btn ghost danger" data-reset>Alles zurücksetzen</button>
+      <button class="btn ghost danger" data-restart>${icon('restart')}Kurs von vorn beginnen</button>
       <p class="ver">GuitarPal v${VERSION}</p>
     </section>`;
   };
@@ -1053,17 +1061,15 @@
       if (dg) { st.settings.diag = dg.dataset.dg; U.style = dg.dataset.dg; save(); render(); return; }
       if (e.target.closest('[data-mychords]')) return openMyChords();
       if (e.target.closest('[data-tool]')) return openTool('latency');
-      if (e.target.closest('[data-export]')) {
-        const txt = JSON.stringify(st);
-        navigator.clipboard.writeText(txt).then(() => U.toast('Kopiert. Auf dem iPad unter „Ich“ einfügen.'), () => textSheet('Fortschritt', 'Markiere den Text und kopiere ihn.', txt));
-      }
+      if (e.target.closest('[data-handoff]')) return openHandoff();
+      if (e.target.closest('[data-restart]')) return openRestart();
+      if (e.target.closest('[data-export]')) copyProgress();
       if (e.target.closest('[data-importdata]')) {
         textSheet('Fortschritt einfügen', 'Füg den kopierten Text ein. Er ersetzt den Stand auf diesem Gerät.', '', txt => {
-          try { st = merge(DEFAULTS, JSON.parse(txt)); save(true); U.toast('Übernommen'); render(); }
+          try { st = merge(blank(), JSON.parse(txt)); save(true); U.toast('Übernommen'); render(); }
           catch (err) { U.toast('Das war kein gültiger Fortschritt.', 'bad'); }
         });
       }
-      if (e.target.closest('[data-reset]')) confirmSheet('Alles zurücksetzen?', 'Fortschritt, Streak und eigene Songs werden gelöscht.', 'Zurücksetzen', () => { st = merge(DEFAULTS, {}); save(true); render(); });
     });
   };
 
@@ -1080,6 +1086,76 @@
     const ta = $('textarea', o.el);
     if (value) setTimeout(() => ta.select(), 50);
     if (onOk) $('[data-ok]', o.el).addEventListener('click', () => { const v = ta.value; o.close(); onOk(v); });
+  }
+
+  /* ================= Gerätewechsel und Neustart ================= */
+  function copyProgress() {
+    const txt = JSON.stringify(st);
+    const fallback = () => textSheet('Fortschritt', 'Markiere den Text und kopiere ihn.', txt);
+    try { navigator.clipboard.writeText(txt).then(() => U.toast('Kopiert. Auf dem anderen Gerät unter „Ich“ einfügen.'), fallback); } catch (e) { fallback(); }
+  }
+  const hasProgress = () => !!(Object.keys(st.lessons).length || Object.keys(st.stages).length || Object.keys(st.known).length || st.xp > 0);
+  // Adresse der App; mit „?start=neu“ beginnt der Kurs auf dem Gerät, das sie öffnet, bei null
+  const appUrl = fresh => location.origin + location.pathname.replace(/index\.html$/, '') + (fresh ? '?start=neu' : '');
+  // Kurs von vorn: Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen auf diesem Gerät löschen.
+  // Einstellungen und eigene Songs (mit YouTube-Verknüpfungen) bleiben, wenn nichts anderes gewünscht ist.
+  function startFresh(opt = {}) {
+    stack.slice().reverse().forEach(o => o.close());
+    const next = blank();
+    if (opt.keepSettings !== false) next.settings = merge(next.settings, st.settings);
+    if (opt.keepSongs !== false) { next.songs = st.songs.slice(); next.yt = Object.assign({}, st.yt); }
+    next.news = NEWS[0].id;
+    st = next;
+    checkBadges(true); st.badgesInit = true;
+    revSeed(); st.revInit = true;
+    U.style = st.settings.diag || 'neck';
+    A.latency = st.settings.latency;
+    A.setSens(st.settings.sens);
+    save(true);
+    songGroup = 'Alle'; songQuery = '';
+    go('heute');
+    setTimeout(onboarding, 350);
+  }
+  function openRestart() {
+    const o = overlay('sheet', `<div class="sheet-card restart"><h3>Kurs von vorn beginnen?</h3>
+      <p>Auf diesem Gerät werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen gelöscht. Danach geht es bei Lektion 1 los. Das lässt sich nicht rückgängig machen.</p>
+      <label class="tg"><input type="checkbox" data-keep="settings" checked><span>Einstellungen behalten <small>Latenz, Erkennung, Ansicht und Tagesziel</small></span></label>
+      <label class="tg"><input type="checkbox" data-keep="songs" checked><span>Eigene Songs behalten <small>Mit ihren YouTube-Verknüpfungen</small></span></label>
+      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
+    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-ok]', o.el).addEventListener('click', () => {
+      const keepSettings = $('[data-keep="settings"]', o.el).checked, keepSongs = $('[data-keep="songs"]', o.el).checked;
+      startFresh({ keepSettings, keepSongs });
+      U.toast('Neuer Start: Lektion 1 wartet.');
+    });
+  }
+  function openHandoff() {
+    const url = appUrl(true);
+    const o = overlay('sheet', `<div class="sheet-card handoff"><h3>Auf anderem Gerät öffnen</h3>
+      <div class="hofl">
+        <p class="hot">Scanne den Code mit der Kamera des iPads oder des anderen Handys. Dort beginnt der Kurs bei null, bei Lektion 1.</p>
+        <div class="qrcol"><div class="qrbox">${QR.svg(url, { label: 'QR-Code zum Öffnen von GuitarPal auf einem anderen Gerät' })}</div><p class="qrurl">${esc(url)}</p></div>
+        <div class="qract">${navigator.share ? `<button class="btn primary" data-share>${icon('share')}Link senden</button>` : ''}<button class="btn" data-copylink>${icon('copy')}Link kopieren</button></div>
+        <ul class="hlist"><li>Dein Fortschritt hier bleibt, wie er ist.</li><li>Liegt auf dem anderen Gerät schon ein alter Stand, fragt die App vorher nach.</li><li>Dort danach in Safari auf Teilen › Zum Home-Bildschirm, dann startet GuitarPal wie eine App.</li></ul>
+      </div>
+      <div class="btnrow"><button class="btn" data-close>Fertig</button></div></div>`);
+    const share = $('[data-share]', o.el);
+    if (share) share.addEventListener('click', () => { navigator.share({ title: 'GuitarPal', text: 'GuitarPal: Country-Gitarre von Anfang an', url }).catch(() => {}); });
+    $('[data-copylink]', o.el).addEventListener('click', () => {
+      const fallback = () => textSheet('Link', 'Markiere den Link und kopiere ihn.', url);
+      try { navigator.clipboard.writeText(url).then(() => U.toast('Link kopiert'), fallback); } catch (e) { fallback(); }
+    });
+  }
+  // Über den Link mit „?start=neu“ geöffnet, aber hier liegt schon ein Stand: erst fragen
+  function freshLinkPrompt() {
+    const n = Object.keys(st.lessons).length;
+    const o = overlay('sheet', `<div class="sheet-card"><h3>Kurs von vorn beginnen?</h3>
+      <p>Du hast GuitarPal über den Link zum Neustart geöffnet. Auf diesem Gerät gibt es schon einen Stand: ${n} ${n === 1 ? 'Lektion' : 'Lektionen'}, Stufe ${levelOf(st.xp)}. Von vorn heißt: Lektion 1, keine Sterne, nichts freigeschaltet. Einstellungen und eigene Songs bleiben.</p>
+      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <div class="btnrow"><button class="btn" data-close>Weitermachen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
+    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-ok]', o.el).addEventListener('click', () => { startFresh(); U.toast('Neuer Start: Lektion 1 wartet.'); });
   }
 
   /* ================= Werkzeuge ================= */
@@ -3083,8 +3159,13 @@
   if (!st.revInit) { revSeed(); save(); }
   // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)
   if (st.news !== NEWS[0].id && !Object.keys(st.lessons).length) { st.news = NEWS[0].id; save(); }
+  // Über QR-Code oder Link „?start=neu“ geöffnet: Kurs hier von null beginnen, Parameter gleich wieder entfernen
+  // (sonst landet er im Lesezeichen auf dem Home-Bildschirm und fragt bei jedem Start)
+  const startNew = /[?&]start=neu(&|$)/.test(location.search);
+  if (startNew) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* */ } }
   shell();
-  if (!st.onboarded) setTimeout(onboarding, 300);
+  if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
+  else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();

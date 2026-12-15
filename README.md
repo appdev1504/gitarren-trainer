@@ -6,6 +6,15 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.13: Auf anderem Gerät von vorn beginnen
+
+- **Auf anderem Gerät öffnen** (unter „Ich“ › Geräte und Daten): Die App zeigt einen QR-Code und den Link dazu. Mit der Kamera des iPads scannen, oder auf dem iPhone „Link senden“ und per AirDrop schicken. Auf dem anderen Gerät beginnt der Kurs bei null: Lektion 1, keine Sterne, nichts freigeschaltet, mit der Einführung samt Mikrofon-Freigabe. Der Fortschritt auf dem ersten Gerät bleibt, wie er ist.
+- **Alter Stand auf dem anderen Gerät:** Öffnet der Link ein Gerät, auf dem schon geübt wurde, fragt die App: „Kurs von vorn beginnen?“ oder „Weitermachen“. Vorher lässt sich der alte Stand sichern (kopieren). Der Zusatz `?start=neu` verschwindet sofort aus der Adresse, damit er nicht im Lesezeichen auf dem Home-Bildschirm landet und bei jedem Start fragt.
+- **Kurs von vorn beginnen** geht auch direkt auf jedem Gerät, ebenfalls unter „Ich“. Gelöscht werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak, Statistik und Abzeichen. Einstellungen (Latenz, Erkennung, Ansicht, Tagesziel) und eigene Songs mit ihren YouTube-Verknüpfungen bleiben, beides lässt sich abwählen. Das ersetzt „Alles zurücksetzen“.
+- **Den eigenen Stand mitnehmen** statt neu anfangen geht wie bisher mit „Fortschritt kopieren“ und „Fortschritt einfügen“.
+- **Behoben:** Ein Neustart konnte alten Fortschritt zurückbringen, weil der Speicher Grundeinstellungen mit dem laufenden Stand teilte. Jetzt beginnt jeder Neustart mit einer frischen Kopie.
+- Den QR-Code erzeugt die App selbst (`src/qr.js`, ohne fremde Bibliothek). Getestet ist er mit dem QR-Leser von OpenCV, für Adressen bis 213 Zeichen.
+
 ## Neu in v0.12: Hank Williams Jr.
 
 - **Zehn Songs von Hank Williams Jr.** in einer eigenen Gruppe: Family Tradition, Whiskey Bent and Hell Bound, A Country Boy Can Survive, Old Habits, Texas Women, Dixie on My Mind, If Heaven Ain't a Lot Like Dixie, All My Rowdy Friends Are Coming Over Tonight, Born to Boogie und There's a Tear in My Beer, das Duett mit Hank Williams senior. Gespeichert sind wie bei allen Songs nur Akkorde, Teile, Tonart, Kapo und Tempo, kein Text. Die Abläufe sind aus mehreren Akkordseiten zusammengestellt und als ungefähr markiert, Tonart und Tempo entsprechen dem Original.
@@ -169,6 +178,7 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 | `src/arrange.js` | Stufen pro Song: Einstieg, Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Mini-Griffe, Akkorde pro Takt) |
 | `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Takt-Uhr aus den Mittipp-Zeiten |
 | `src/parser.js` | Akkord-Sheet-Import |
+| `src/qr.js` | QR-Code als SVG (Byte-Modus, Fehlerkorrektur M, Version 1–10) für „Auf anderem Gerät öffnen“ |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
 `node tools/build.mjs` baut daraus `index.html` (alles inline) plus Service Worker. GitHub Pages liefert das Repo-Wurzelverzeichnis aus.
@@ -184,6 +194,7 @@ python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeuge
 node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
 python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
+python3 test/e2e.py neustart           # QR-Code (mit OpenCV gelesen), Link mit ?start=neu, Kurs von vorn beginnen
 node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
 node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen
 ```

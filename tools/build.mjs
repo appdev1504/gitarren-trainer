@@ -4,7 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const src = f => fs.readFileSync(path.join(root, 'src', f), 'utf8');
-const order = ['theory.js', 'dsp.js', 'recog.js', 'data.js', 'arrange.js', 'parser.js', 'synth.js', 'audio.js', 'ui.js', 'yt.js', 'app.js'];
+const order = ['theory.js', 'dsp.js', 'recog.js', 'data.js', 'arrange.js', 'parser.js', 'synth.js', 'audio.js', 'ui.js', 'yt.js', 'qr.js', 'app.js'];
 const worklet = src('tap-worklet.js');
 const js = order.map(f => `/* ---- ${f} ---- */\n` + (f === 'audio.js' ? src(f).replace("/*WORKLET*/''", () => JSON.stringify(worklet)) : src(f))).join('\n');
 const css = src('style.css');
