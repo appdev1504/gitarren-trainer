@@ -108,7 +108,8 @@
     let mx = 0;
     for (const p of I.P) if (chroma[p] > mx) mx = chroma[p];
     const missing = I.color.find(p => chroma[p] < th.ct * mx);
-    const swapped = I.pairs.find(([a, b]) => chroma[a] < chroma[b]);
+    // Terz vertauscht nur, wenn die andere Terz wirklich hörbar ist (sonst ist es einfach „fehlt“)
+    const swapped = I.pairs.find(([a, b]) => chroma[a] < chroma[b] && chroma[b] >= th.ct * mx);
     const top = sO > sC ? bestO : best;
     const m = { sT, sC, best, sO, bestO, top, sTop: Math.max(sC, sO), missing: missing === undefined ? null : missing, swapped: swapped || null };
     m.colorOk = m.missing === null && !swapped;
@@ -159,7 +160,9 @@
         if (this.badRun >= 6 && age > 0.6) {
           if (m.top && m.sTop > m.sT + 0.02) this.hint = m.top;
           // Griff stimmt fast, nur ein Farbton fehlt (Finger drückt nicht) oder klingt verkehrt (Moll statt Dur …)
-          this.missing = m.sT >= thresholds(this.sens).abs - 0.04 ? (m.swapped ? m.swapped[0] : m.missing) : null;
+          // Ton-Hinweis nur, wenn der Griff fast passt und nicht klar ein anderer Akkord klingt (dann sagt der Hinweis, welcher)
+          const near = m.sT >= thresholds(this.sens).abs - 0.04 && !(m.best && m.sC > m.sT + 0.06);
+          this.missing = near ? (m.swapped ? m.swapped[0] : m.missing) : null;
           this.swapped = m.swapped;
           return 'wrong';
         }

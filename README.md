@@ -6,6 +6,14 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.12: Hank Williams Jr.
+
+- **Zehn Songs von Hank Williams Jr.** in einer eigenen Gruppe: Family Tradition, Whiskey Bent and Hell Bound, A Country Boy Can Survive, Old Habits, Texas Women, Dixie on My Mind, If Heaven Ain't a Lot Like Dixie, All My Rowdy Friends Are Coming Over Tonight, Born to Boogie und There's a Tear in My Beer, das Duett mit Hank Williams senior. Gespeichert sind wie bei allen Songs nur Akkorde, Teile, Tonart, Kapo und Tempo, kein Text. Die Abläufe sind aus mehreren Akkordseiten zusammengestellt und als ungefähr markiert, Tonart und Tempo entsprechen dem Original.
+- **Jeder Song in Stufen von Einstieg bis Original.** If Heaven Ain't a Lot Like Dixie steht im Original in F mit Bb, in Leicht spielst du mit Kapo 3 D, G und A. There's a Tear in My Beer klingt mit Kapo 1 und C-Griffen wie das Original (dort einen Halbton tiefer gestimmt). Born to Boogie ist im halben Tempo gezählt.
+- **Im Lernpfad:** Whiskey Bent and Hell Bound geht nach „G – C – D“ in Level 1 auf, Old Habits nach den Septakkorden und Family Tradition nach „B7 und die Tonart E“ in Level 2.
+- **Neuigkeiten:** Der Hinweis auf „Heute“ fasst alles zusammen, was seit dem letzten Wegklicken neu ist, mit Knöpfen zu den Hank-Songs und zum Latenz-Messen.
+- **Genauere Hinweise:** Klingt ein Griff klar nach einem anderen Akkord, nennt die App diesen Akkord, statt einen einzelnen Ton zu bemängeln. „Klingt nach Moll statt Dur“ kommt nur noch, wenn die falsche Terz wirklich zu hören ist.
+
 ## Neu in v0.11: Genauere Erkennung und Timing-Anzeige
 
 - **Mit echten Gitarren gemessen:** Bisher wurde die Erkennung nur mit Klängen aus dem Rechner geprüft. Jetzt laufen zwei öffentliche Datensätze mit echten Aufnahmen durch genau den Code der App:
@@ -184,5 +192,11 @@ Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 
 
 ## Fahrplan
 
-- **v1.0**: Test mit echter Nylon-Gitarre und eine Diagnose-Aufnahme in der App, Level 4 bis 6 (Fingerpicking und Travis mit Basston-Erkennung, Licks, volle Barrés), eigener Song-Editor, bessere Kontraste und Bedienungshilfen, Schriften lokal statt von Google, Backup als Datei
-- **Später**: AirPods-Kalibrierung, Sync zwischen iPhone und iPad, weitere Songs aus dem Country Mix
+- **v1.0, was noch fehlt:**
+  - **Test mit echter Nylon-Gitarre und Diagnose-Aufnahme:** In der App einmal alle Griffe, Einzeltöne und Anschläge aufnehmen und als Datei teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen.
+  - **Level 4 „Fingerpicking & Travis“** mit Basston-Erkennung (Wechselbass, Pinch), dazu gezupfte Fassungen wie bei Lady May.
+  - **Backup als Datei** zum Sichern und Wiederherstellen, mit Erinnerung. Bisher gibt es nur Kopieren und Einfügen als Text.
+  - **Schriften lokal** statt von Google: läuft dann komplett offline und lädt nichts von fremden Servern.
+  - **Bedienungshilfen:** VoiceOver-Beschriftungen überall, Kontraste nach WCAG AA, größere Schrift aus den iOS-Einstellungen.
+  - **Song-Editor:** eigene und mitgelieferte Songs korrigieren (Takte, Teile, Tempo, Kapo) und mit dem Original von YouTube abgleichen. Die mitgelieferten Abläufe sind bisher als ungefähr markiert.
+- **Danach (1.x):** Level 5 „Licks & Intros“ und Level 6 „Volle Barrés“, AirPods-Kalibrierung, Sync zwischen iPhone und iPad, weitere Songs.

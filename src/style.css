@@ -792,6 +792,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .newsh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px -6px 0 0}
 .news ul{margin:6px 0 12px;padding-left:18px}
 .news li{margin:3px 0;font-size:14.5px;line-height:1.4}
+.news .btnrow{margin:0}
 /* Tagestraining */
 .card.workout{margin-bottom:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--primary) 10%,var(--card)),var(--card) 60%);border-color:color-mix(in srgb,var(--primary) 30%,var(--line))}
 .wkhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}

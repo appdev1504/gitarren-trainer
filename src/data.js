@@ -172,7 +172,7 @@
         }
       ],
       // Meilensteine: Song-Wege, die nach einer Lektion auf dem Lernpfad freigeschaltet werden
-      milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }]
+      milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }, { after: 'l1-gcd', song: 'whiskey-bent-and-hell-bound' }]
     },
     {
       id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Basstöne, Boom-Chick, A, E, Am, Septakkorde',
@@ -256,7 +256,8 @@
           ]
         }
       ],
-      milestones: [{ after: 'l2-am', song: 'deeper-than-the-holler' }, { after: 'l2-b7', song: 'diggin-up-bones' }, { after: 'l2-songs', song: 'folsom-prison-blues' }]
+      milestones: [{ after: 'l2-am', song: 'deeper-than-the-holler' }, { after: 'l2-b7', song: 'diggin-up-bones' }, { after: 'l2-songs', song: 'folsom-prison-blues' },
+        { after: 'l2-sept', song: 'old-habits' }, { after: 'l2-b7', song: 'family-tradition' }]
     },
     {
       id: 'l3', title: 'Level 3 · Griffe für deine Songs', sub: 'Cadd9, F, Kapo, G/B und Bm. Damit gehen Childers, Strait und Travis',
@@ -484,6 +485,148 @@
         { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
         { name: 'Solo', lines: ['E:2', 'E B7', 'E A E', 'E B7 E'] },
         { name: 'Refrain', lines: ['E:2', 'E B7', 'E A E', 'E B7 E:2'] }
+      ]
+    },
+    // ---------- Hank Williams Jr. (nur Akkorde, ohne Text) ----------
+    {
+      id: 'family-tradition', title: 'Family Tradition', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1979', key: 'E', capo: 0,
+      bpm: 127, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Nur drei Griffe: E, A und B7. Ein guter erster Hank-Song.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:2 A:2', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Strophe 2', lines: ['E:2 A:2', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Refrain', lines: ['E:4', 'A:4', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Strophe 3', lines: ['E:2 A:2', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Refrain', lines: ['E:4', 'A:4', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Solo', lines: ['E:2 A:2', 'B7:2 E:2', 'A:4', 'B7:2 E:2'] },
+        { name: 'Refrain', lines: ['E:4', 'A:4', 'B7:2 E:2', 'A:4', 'B7:2 E:4'] }
+      ]
+    },
+    {
+      id: 'whiskey-bent-and-hell-bound', title: 'Whiskey Bent and Hell Bound', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1979', key: 'G', capo: 0,
+      bpm: 104, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Drei Griffe: G, C und D. Passt gut nach der Lektion „G – C – D“.',
+      sections: [
+        { name: 'Intro', lines: ['G:2 D:2'] },
+        { name: 'Strophe 1', lines: ['G:2 C G', 'G:2 D:2', 'G:2 C G', 'G:2 D G'] },
+        { name: 'Refrain', lines: ['G:2 C G', 'G:2 D:2', 'G:2 C G', 'D:2 G:2', 'G:2 D G'] },
+        { name: 'Strophe 2', lines: ['G:2 C G', 'G:2 D:2', 'G:2 C G', 'G:2 D G'] },
+        { name: 'Refrain', lines: ['G:2 C G', 'G:2 D:2', 'G:2 C G', 'D:2 G:2', 'G:2 D G:2'] }
+      ]
+    },
+    {
+      id: 'country-boy-can-survive', title: 'A Country Boy Can Survive', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1982', key: 'D', capo: 0,
+      bpm: 75, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Im Original in Drop-D-Stimmung (tiefe E-Saite auf D). Hier in Normalstimmung, beim D bleibt die tiefe E-Saite still.',
+      sections: [
+        { name: 'Intro', lines: ['D Am7 F D'] },
+        { name: 'Strophe 1', lines: ['D Am7 G D', 'D Am7 G D'] },
+        { name: 'Strophe 2', lines: ['D Am7 G D', 'D Am7 G D', 'G A7 D', 'C G D'] },
+        { name: 'Refrain', lines: ['G F C G', 'G F C G'] },
+        { name: 'Strophe 3', lines: ['D Am7 G D', 'D Am7 G D', 'G A7 D', 'C G D'] },
+        { name: 'Strophe 4', lines: ['D Am7 G D', 'D Am7 G D', 'G A7 D', 'C G D'] },
+        { name: 'Refrain', lines: ['G F C G', 'G F C G'] },
+        { name: 'Outro', lines: ['C G D', 'Am7 G D'] }
+      ]
+    },
+    {
+      id: 'old-habits', title: 'Old Habits', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1980', key: 'D', capo: 0,
+      bpm: 106, beats: 4, groove: 'ballad', pattern: 'h', approx: true,
+      tip: 'Das D7 führt jedes Mal zum G. Gut, um Septakkorde zu üben.',
+      sections: [
+        { name: 'Intro', lines: ['D G A7 D'] },
+        { name: 'Strophe 1', lines: ['D D7 G:2', 'A7:2 D:2', 'D D7 G:2', 'A7:2 D:2'] },
+        { name: 'Strophe 2', lines: ['D D7 G:2', 'A7:2 D:2', 'D D7 G:2', 'A7:2 D:2'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'A7:2 D D7', 'G:2 D:2', 'A7:2 D:2'] },
+        { name: 'Zwischenspiel', lines: ['D D7 G:2', 'A7:2 D:2'] },
+        { name: 'Refrain', lines: ['G:2 D:2', 'A7:2 D D7', 'G:2 D:2', 'A7:2 D:2'] },
+        { name: 'Schluss', lines: ['A7:2 D:2'] }
+      ]
+    },
+    {
+      id: 'texas-women', title: 'Texas Women', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1981', key: 'D → E', capo: 0,
+      bpm: 74, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Vor der dritten Strophe geht es einen Ganzton hoch nach E, wie bei Amarillo by Morning.',
+      sections: [
+        { name: 'Intro', lines: ['D:2'] },
+        { name: 'Strophe 1', lines: ['D A', 'D:1', 'G:1', 'D:h A:h D'] },
+        { name: 'Refrain', lines: ['G:h D:h A:h D:h', 'G:h D:h E:h A:h', 'G:h D:h A:h D:h', 'G:h D:h C:h A:h D'] },
+        { name: 'Strophe 2', lines: ['D A', 'D:1', 'G:1', 'D:h A:h D'] },
+        { name: 'Refrain', lines: ['G:h D:h A:h D:h', 'G:h D:h E:h A:h', 'G:h D:h A:h D:h', 'G:h D:h C:h A:h D'] },
+        { name: 'Tonartwechsel', lines: ['D:h E:h'] },
+        { name: 'Strophe 3 (in E)', lines: ['E B', 'E:1', 'A:1', 'E:h B:h E'] },
+        { name: 'Refrain (in E)', lines: ['A:h E:h B:h E:h', 'A:h E:h F#:h B:h', 'A:h E:h B:h E:h', 'A:h E:h G:h B:h E'] },
+        { name: 'Outro', lines: ['A:h E:h B:h E:h', 'A:h E:h F#:h B:h', 'A:h E:h B:h E:h', 'A:h E:h D:h B:h E:2'] }
+      ]
+    },
+    {
+      id: 'dixie-on-my-mind', title: 'Dixie on My Mind', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1981', key: 'D', capo: 0,
+      bpm: 104, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Der Refrain endet mit F – G – D. Das F klingt fremd, genau das gibt den Southern-Rock-Sound.',
+      sections: [
+        { name: 'Intro', lines: ['D G D A'] },
+        { name: 'Strophe 1', lines: ['D G D A', 'D G D:h A:h D', 'D G D A', 'D G D:h A:h D'] },
+        { name: 'Refrain', lines: ['G D A:2', 'G D F:h G:h D', 'F:h G:h D'] },
+        { name: 'Strophe 2', lines: ['D G D A', 'D G D:h A:h D', 'D G D A', 'D G D:h A:h D'] },
+        { name: 'Refrain', lines: ['G D A:2', 'G D F:h G:h D', 'F:h G:h D'] },
+        { name: 'Refrain', lines: ['G D A:2', 'G D F:h G:h D', 'F:h G:h D:2'] }
+      ]
+    },
+    {
+      id: 'if-heaven-aint-a-lot-like-dixie', title: "If Heaven Ain't a Lot Like Dixie", artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1982', key: 'F', capo: 0,
+      bpm: 78, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Bb ist ein Barré-Griff. In den leichteren Stufen setzt der Trainer einen Kapo, dann geht es ohne Barré.',
+      sections: [
+        { name: 'Intro', lines: ['Bb C7 F:2'] },
+        { name: 'Refrain', lines: ['F Bb C7 F', 'Bb C7 F:2', 'Bb:4', 'F C7 F:2'] },
+        { name: 'Strophe', lines: ['F Bb C7 F', 'Bb C7 F:2', 'Bb:4', 'F C7 F:2'] },
+        { name: 'Refrain', lines: ['F Bb C7 F', 'Bb C7 F:2', 'Bb:4', 'F C7 F:2'] },
+        { name: 'Schluss', lines: ['Bb C7 F:2'] }
+      ]
+    },
+    {
+      id: 'all-my-rowdy-friends', title: 'All My Rowdy Friends Are Coming Over Tonight', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1984', key: 'A', capo: 0,
+      bpm: 145, beats: 4, groove: 'train', pattern: 'h', approx: true,
+      tip: 'Ein Rock-’n’-Roll-Shuffle mit A7, D7 und E7. Im Original treibt dazu ein Riff, Bläser spielen die Einwürfe.',
+      sections: [
+        { name: 'Intro', lines: ['A7:4'] },
+        { name: 'Strophe 1', lines: ['A7:4', 'A7:4', 'D7:2 A7:2', 'E7 D7 A7:2'] },
+        { name: 'Refrain', lines: ['A7:4', 'D7:2 A7:2', 'E7:2 D7:2', 'A7:4'] },
+        { name: 'Strophe 2', lines: ['A7:4', 'A7:4', 'D7:2 A7:2', 'E7 D7 A7:2'] },
+        { name: 'Refrain', lines: ['A7:4', 'D7:2 A7:2', 'E7:2 D7:2', 'A7:4'] },
+        { name: 'Solo', lines: ['A7:4', 'A7:4', 'D7:2 A7:2', 'E7 D7 A7:2'] },
+        { name: 'Refrain', lines: ['A7:4', 'D7:2 A7:2', 'E7:2 D7:2', 'A7:4'] },
+        { name: 'Schluss', lines: ['A7:2'] }
+      ]
+    },
+    {
+      id: 'born-to-boogie', title: 'Born to Boogie', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1987', key: 'E', capo: 0,
+      bpm: 89, beats: 4, groove: 'train', pattern: 'q', approx: true,
+      tip: 'Ein schneller Boogie, hier im halben Tempo gezählt: Ein Takt hier sind zwei im Original. Strophe 5 steht einen Ganzton höher in F#.',
+      sections: [
+        { name: 'Intro', lines: ['E:2'] },
+        { name: 'Strophe 1', lines: ['E:2', 'A E', 'B:h A:h E'] },
+        { name: 'Strophe 2', lines: ['E:2', 'A E', 'B:h A:h E'] },
+        { name: 'Strophe 3', lines: ['E:2', 'A E', 'B:h A:h E'] },
+        { name: 'Strophe 4', lines: ['E:2', 'A E', 'B:h A:h F#'] },
+        { name: 'Strophe 5 (in F#)', lines: ['F#:2', 'B F#', 'C#:h B:h C#:h B:h'] },
+        { name: 'Solo (wieder in E)', lines: ['E:2', 'A E', 'F#:h B:h E'] },
+        { name: 'Strophe 6', lines: ['E:2', 'A E', 'B:h A:h E'] },
+        { name: 'Strophe 7', lines: ['E:2', 'A E', 'B:h A:h E'] },
+        { name: 'Outro', lines: ['E A', 'E A', 'E F#:h B:h', 'E:2'] }
+      ]
+    },
+    {
+      id: 'tear-in-my-beer', title: "There's a Tear in My Beer", artist: 'Hank Williams Jr. & Hank Williams', group: 'Hank Williams Jr.', year: '1989', key: 'Db', capo: 1,
+      bpm: 143, beats: 4, groove: 'two', pattern: 'bc', approx: true,
+      tip: 'Ein Song von Hank Williams senior, 1989 als Duett mit seinem Sohn. Gleiche Tonart wie das Original (dort einen Halbton tiefer gestimmt, mit D-Griffen).',
+      sections: [
+        { name: 'Intro', lines: ['D7 G7 C:2'] },
+        { name: 'Strophe 1', lines: ['C:4', 'G7:4', 'C:4', 'C:2 C7:2', 'F:2 C:2', 'D7:2 G7:2', 'C:4', 'D7 G7 C:2'] },
+        { name: 'Strophe 2', lines: ['C:4', 'G7:4', 'C:4', 'C:2 C7:2', 'F:2 C:2', 'D7:2 G7:2', 'C:4', 'D7 G7 C:2'] },
+        { name: 'Strophe 3', lines: ['C:4', 'G7:4', 'C:4', 'C:2 C7:2', 'F:2 C:2', 'D7:2 G7:2', 'C:4', 'D7 G7 C:2'] },
+        { name: 'Schluss', lines: ['D7 G7 C:2'] }
       ]
     },
     // ---------- Klassiker ----------
@@ -940,7 +1083,7 @@
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
-  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Klassiker', 'Traditionals', 'Übungen'];
+  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {

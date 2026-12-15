@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.11.0';
+  const VERSION = '0.12.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -426,7 +426,7 @@
     return p;
   }
   // Welcher Song als Nächstes dran ist
-  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis'];
+  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.'];
   function nextSong() {
     if (st.goal) { const g = findSong(st.goal); if (g && !isMastered(g.id)) return { song: g, goal: true, reason: 'Hier warst du dran' }; }
     for (const L of DATA.LEVELS) for (const m of (L.milestones || [])) {
@@ -733,18 +733,26 @@
   /* ================= Ansichten ================= */
   const VIEWS = {}, BIND = {};
 
-  // Einmaliger Hinweis auf „Heute“, was die neue Version bringt
-  const NEWS = { id: '0.11', title: 'Neu: Genauere Erkennung und Timing', items: [
-    'Griffe und Töne werden zuverlässiger erkannt, getestet mit echten Gitarrenaufnahmen.',
-    'Klingt ein Ton im Griff kaum, sagt dir die App, auf welcher Saite und mit welchem Finger.',
-    'Beim Mitspielen zeigt eine Leiste nach jedem Anschlag: zu früh, genau oder zu spät.',
-    'Im Ergebnis siehst du, wie viele Anschläge genau waren, mit einem Tipp dazu.'] };
+  // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst
+  const NEWS = [
+    { id: '0.12', title: 'Neu: Hank Williams Jr.', items: [
+      'Zehn Songs von Hank Williams Jr., jeder in Stufen von Einstieg bis Original.',
+      'Whiskey Bent and Hell Bound, Old Habits und Family Tradition sind Meilensteine im Lernpfad.'] },
+    { id: '0.11', title: 'Neu: Genauere Erkennung und Timing', items: [
+      'Griffe und Töne werden zuverlässiger erkannt. Fehlt ein Ton, sagt die App, auf welcher Saite.',
+      'Beim Mitspielen zeigt eine Leiste nach jedem Anschlag: zu früh, genau oder zu spät.',
+      'Im Ergebnis siehst du, wie viele Anschläge genau waren, mit einem Tipp dazu.'] }
+  ];
+  const vnum = x => String(x || '0').split('.').reduce((a, n) => a * 1000 + (+n || 0), 0);
   function newsCard() {
-    if (st.news === NEWS.id) return '';
+    const fresh = NEWS.filter(n => vnum(n.id) > vnum(st.news));
+    if (!fresh.length) return '';
     // Ohne gemessene Latenz liegt die Timing-Leiste oft gleichmäßig daneben: dann direkt zum Messen
-    const lat = !st.settings.latencyMeasured;
-    return `<article class="card news"><div class="newsh"><span class="kicker">${esc(NEWS.title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
-      <ul>${NEWS.items.map(x => `<li>${esc(x)}</li>`).join('')}${lat ? '<li>Miss einmal die Latenz, dann zeigt die Leiste genau an.</li>' : ''}</ul>${lat ? `<button class="btn" data-newsgo>${icon('headphones')}Latenz messen</button>` : ''}</article>`;
+    const lat = !st.settings.latencyMeasured && fresh.some(n => n.id === '0.11');
+    const hank = fresh.some(n => n.id === '0.12');
+    const items = fresh.flatMap(n => n.items).concat(lat ? ['Miss einmal die Latenz, dann zeigt die Timing-Leiste genau an.'] : []);
+    return `<article class="card news"><div class="newsh"><span class="kicker">${esc(fresh.length > 1 ? 'Neu in GuitarPal' : fresh[0].title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
+      <ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${hank || lat ? `<div class="btnrow">${hank ? `<button class="btn" data-newsgo="hank">${icon('music')}Hank-Songs ansehen</button>` : ''}${lat ? `<button class="btn" data-newsgo="lat">${icon('headphones')}Latenz messen</button>` : ''}</div>` : ''}</article>`;
   }
   VIEWS.heute = () => {
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
@@ -806,7 +814,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS.id; save(); render(); if (nw.matches('[data-newsgo]')) openTool('latency'); return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -3071,7 +3079,7 @@
   if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); }
   if (!st.revInit) { revSeed(); save(); }
   // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)
-  if (st.news !== NEWS.id && !Object.keys(st.lessons).length) { st.news = NEWS.id; save(); }
+  if (st.news !== NEWS[0].id && !Object.keys(st.lessons).length) { st.news = NEWS[0].id; save(); }
   shell();
   if (!st.onboarded) setTimeout(onboarding, 300);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
