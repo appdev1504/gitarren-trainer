@@ -1,7 +1,8 @@
 """Mikro-Ersatz für die Ende-zu-Ende-Tests von Level 0 und v0.10: python3 test/gen_e2e_mini.py
 g_mini.wav: Mini-G angeschlagen · em_strings.wav: Em Saite für Saite · open_w60.wav: Leersaiten alle 2 s
 c_am.wav: C und Am im Wechsel · open_du60.wav: Leersaiten ab und auf in Achteln (60 BPM)
-open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)"""
+open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)
+open_d60_off.wav: Abschläge bewusst zu früh und zu spät (Timing-Anzeige)"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_audio import strum, pluck, seq, write, SHAPES, STRINGS, SR
@@ -63,4 +64,9 @@ if __name__ == '__main__':
         ev.append((t, click(2900 if k % 4 == 0 else 2000)))
         t += 1.0
     write(f'{OUT}/clicks60.wav', seq(ev, t + 0.5))
+
+    # Timing-Anzeige: 16 Abschläge auf den Schlägen (60 BPM), bewusst früh oder spät (Millisekunden)
+    OFF = [0, 30, -40, 90, -110, 150, 10, -20, 60, -80, 120, -60, 0, 40, -30, 220]
+    ev = [(0.4 + k * 1.0 + OFF[k] / 1000, strum(SHAPES['OPEN'], 0.9, 'down', amp=0.5)) for k in range(16)]
+    write(f'{OUT}/open_d60_off.wav', seq(ev, 0.4 + 16 + 0.5))
     print('ok')

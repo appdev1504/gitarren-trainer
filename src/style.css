@@ -251,6 +251,21 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .pcount{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fhead);font-size:110px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .hw{width:100%;display:block;margin-top:6px;flex:1 1 0;min-height:200px;max-height:min(70vh,680px)}
 .pstat{display:flex;justify-content:space-between;gap:10px;padding:0 16px;max-width:820px;width:100%;margin:0 auto;min-height:2.6em;align-items:center}
+/* Timing-Anzeige im Spiel-Modus: Mitte = genau auf dem Schlag, links zu früh, rechts zu spät (±200 ms).
+   Grün bis ±75 ms (zählt voll), gelb bis ±170 ms (zählt 70 %), rot darüber. Punkte: die letzten acht Anschläge. */
+.ptime{padding:4px 16px 0;max-width:820px;width:100%;margin:0 auto}
+.tgl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted)}
+.tgl>span{white-space:nowrap}
+.tgl .tgv{flex:1;text-align:center;font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgv.ok{color:var(--ok)}.tgv.mid{color:var(--straw)}
+.tgbar{position:relative;height:16px;border-radius:8px;overflow:hidden;margin-top:3px;background:color-mix(in srgb,var(--bad) 26%,var(--card))}
+.tgbar i{position:absolute;top:0;bottom:0}
+.tgbar .z1{left:7.5%;right:7.5%;background:color-mix(in srgb,var(--straw) 34%,var(--card))}
+.tgbar .z0{left:31.25%;right:31.25%;background:color-mix(in srgb,var(--ok) 38%,var(--card))}
+.tgbar s{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.45}
+.tgd em{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 1.5px var(--card);transition:left .15s}
+.tgd em.ok{background:var(--ok)}.tgd em.mid{background:var(--straw)}
+.tgd em.new{width:14px;height:14px;margin:-7px 0 0 -7px;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
 .pstat .msg{margin:0;font-size:17px}.pstat .score{color:var(--muted);font-weight:650;white-space:nowrap}
 .pmic{padding:0 16px}
 .pctrl{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 16px calc(14px + var(--sb));margin-top:auto}
@@ -621,6 +636,14 @@ textarea{font-size:16px}
   .player>.pstat{grid-column:2;grid-row:4;padding:4px max(12px,var(--sr)) 0 0;min-height:2.2em}
   .player>.pmic{grid-column:1;grid-row:4;align-self:center;padding:0 0 0 max(16px,var(--sl))}
   .player>.pctrl{grid-column:1/-1;grid-row:5;padding-top:8px}
+  /* Timing-Leiste quer: einzeilig unter dem Laufband, das Urteil steht links davor (ersetzt dort die Meldungszeile) */
+  .player>.ptime{grid-column:2;grid-row:4;align-self:center;display:flex;align-items:center;gap:10px;padding:2px 128px 0 0;margin:0;max-width:none}
+  .player>.ptime .tgl{flex:0 0 auto;width:9.6em}
+  .player>.ptime .tgl>span{display:none}
+  .player>.ptime .tgv{text-align:left;font-size:14px}
+  .player>.ptime .tgbar{flex:1;margin:0}
+  .player.tplay>.pstat{justify-content:flex-end}
+  .player.tplay>.pstat .msg,.player.tplay>.pstat .combo{display:none}
   .ex .player{height:max(300px,calc(100dvh - 128px - var(--st) - var(--sb)));min-height:0}
   .lesson .step:has(.player){max-width:1100px}
   .lesson .step.ex:has(.player)>h2{font-size:19px;margin:0 0 2px}
@@ -938,6 +961,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .reveal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
 /* Beim Drücken nicht verrutschen (sonst landet der Klick neben dem Knopf) */
 .reveal:active{transform:translate(-50%,-50%) scale(.98)}
+/* Timing im Ergebnis: Anteile zu früh / genau / zu spät */
+.rtime{margin:10px auto 2px;max-width:380px;text-align:center}
+.rtbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line)}
+.rtbar i{display:block;min-width:0}
+.rtbar .f{background:var(--primary)}.rtbar .g{background:var(--ok)}.rtbar .s{background:var(--straw)}
+.rtime p{display:flex;justify-content:space-between;gap:8px;margin:4px 0 0;font-size:13px;color:var(--muted)}
+.rtime p b{color:var(--ok)}
+.rtime small{display:block;margin-top:4px;font-size:13.5px;color:var(--muted);line-height:1.4}
+.lnk{background:none;border:0;padding:0;color:var(--primary);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .rups{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;margin:6px 0 0;font-size:14px;color:var(--muted)}
 .rups svg{width:16px;height:16px}
 .rups b{color:var(--ink)}
@@ -957,6 +989,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   .psheet.result .sheet-card,.wkdone{padding-top:14px}
   .psheet.result .stars .ic,.wkdone .stars .ic{width:30px;height:30px}
   .psheet.result h3,.wkdone h3{font-size:24px;margin:2px 0 4px}
+  .psheet.result .stars{vertical-align:middle}
+  .psheet.result h3{display:inline-block;vertical-align:middle;margin:0 0 2px 10px}
   .psheet.result .rbars{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;margin:8px 0}
   .psheet.result .rbars div{grid-template-columns:auto minmax(0,1fr) auto}
   .psheet.result .rcombo{margin:2px 0}
@@ -989,4 +1023,16 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   .swhero{padding:14px}
   .swhero h1{font-size:28px}
   .swhero .seg button{padding-inline:6px}
+}
+
+/* Sehr flache Handys quer (iPhone SE): Startseite noch kompakter, Trainingsblöcke in einer Reihe */
+@media (orientation:landscape) and (max-height:400px){
+  .hero{padding-top:calc(var(--st) + 8px);padding-bottom:8px;row-gap:6px}
+  .hero h1{font-size:24px}
+  .ring{width:44px;height:44px}
+  .goal{gap:10px}
+  .goal b{font-size:16px}
+  .goal span{font-size:13px}
+  .wklist{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wkic{display:none}
 }

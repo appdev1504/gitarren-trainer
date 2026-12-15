@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -734,15 +734,17 @@
   const VIEWS = {}, BIND = {};
 
   // Einmaliger Hinweis auf „Heute“, was die neue Version bringt
-  const NEWS = { id: '0.10', title: 'Neu: Effektiver üben', items: [
-    'Wiederholen mit System: Was hakt, kommt morgen wieder, was sitzt, seltener.',
-    'Tipps für jeden Griffwechsel: welche Finger liegen bleiben.',
-    'Ab- und Aufschläge mit Pfeilen und die Lektion „Ab und Auf“.',
-    'Jeder Song-Weg beginnt mit Anhören.'] };
+  const NEWS = { id: '0.11', title: 'Neu: Genauere Erkennung und Timing', items: [
+    'Griffe und Töne werden zuverlässiger erkannt, getestet mit echten Gitarrenaufnahmen.',
+    'Klingt ein Ton im Griff kaum, sagt dir die App, auf welcher Saite und mit welchem Finger.',
+    'Beim Mitspielen zeigt eine Leiste nach jedem Anschlag: zu früh, genau oder zu spät.',
+    'Im Ergebnis siehst du, wie viele Anschläge genau waren, mit einem Tipp dazu.'] };
   function newsCard() {
     if (st.news === NEWS.id) return '';
+    // Ohne gemessene Latenz liegt die Timing-Leiste oft gleichmäßig daneben: dann direkt zum Messen
+    const lat = !st.settings.latencyMeasured;
     return `<article class="card news"><div class="newsh"><span class="kicker">${esc(NEWS.title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
-      <ul>${NEWS.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button class="btn" data-newsgo>${icon('star')}Meine Griffe ansehen</button></article>`;
+      <ul>${NEWS.items.map(x => `<li>${esc(x)}</li>`).join('')}${lat ? '<li>Miss einmal die Latenz, dann zeigt die Leiste genau an.</li>' : ''}</ul>${lat ? `<button class="btn" data-newsgo>${icon('headphones')}Latenz messen</button>` : ''}</article>`;
   }
   VIEWS.heute = () => {
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
@@ -804,7 +806,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS.id; save(); render(); if (nw.matches('[data-newsgo]')) openMyChords(); return; }
+      if (nw) { st.news = NEWS.id; save(); render(); if (nw.matches('[data-newsgo]')) openTool('latency'); return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -1168,7 +1170,7 @@
         $('.sim i', box).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
         const msg = $('.msg', box);
         if (s === 'ok') { msg.textContent = 'Sauber gegriffen!'; box.classList.add('ok'); okUntil = performance.now() + 1500; chk.rearm(0.3); }
-        else if (s === 'wrong' && chk.hint) { msg.textContent = `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
+        else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
         else if (performance.now() > okUntil) { box.classList.remove('ok'); if (s === 'idle') msg.textContent = 'Schlag den Akkord an'; }
       }, 50);
       o.add(() => clearInterval(id));
@@ -1209,8 +1211,27 @@
   /* ================= Griff-Check: Saite für Saite ================= */
   const FNOM = { 1: 'Der Zeigefinger', 2: 'Der Mittelfinger', 3: 'Der Ringfinger', 4: 'Der kleine Finger', 5: 'Der Daumen' };
   const FDAT = { 1: 'dem Zeigefinger', 2: 'dem Mittelfinger', 3: 'dem Ringfinger', 4: 'dem kleinen Finger', 5: 'dem Daumen' };
+  // Der Griff stimmt fast, nur ein Ton fehlt oder klingt falsch (z. B. Moll statt Dur): Welche Saite trägt ihn?
+  // (Griffbild ohne Kapo-Verschiebung; der Kapo ändert nur die Tonhöhe, nicht welche Saite welchen Griff-Ton hat.)
+  function toneHint(chk, target, capo = 0) {
+    if (chk.missing === null || chk.missing === undefined) return '';
+    const sh = T.shapeFor(target), pc = T.parseChord(T.isMini(target) ? T.fullOf(target) : target);
+    if (!sh || !pc) return '';
+    const ivl = (chk.missing - (pc.root + capo) + 24) % 12;
+    let i = -1;
+    for (let k = 5; k >= 0; k--) if (sh.f[k] >= 0 && (T.STRING_MIDI[k] + capo + sh.f[k]) % 12 === chk.missing) { i = k; break; }
+    if (i < 0) return '';
+    const sn = U.SN[i], open = sh.f[i] === 0;
+    const FACC = { 1: 'Zeigefinger', 2: 'Mittelfinger', 3: 'Ringfinger', 4: 'kleinen Finger', 5: 'Daumen' };
+    const fix = open ? 'Stell die Finger steiler, damit sie frei klingt.'
+      : `Drück den ${FACC[(sh.g || [])[i]] || 'Finger'} im ${sh.f[i]}. Bund fester, direkt hinter dem Bundstäbchen.`;
+    if (chk.swapped && (ivl === 3 || ivl === 4)) return `Klingt nach ${ivl === 4 ? 'Moll statt Dur' : 'Dur statt Moll'}. Prüf ${open ? `die leere ${sn}` : `den Ton auf der ${sn}`}: ${fix}`;
+    return `Fast! Nur ${open ? `die leere ${sn}` : `der Ton auf der ${sn}`} klingt kaum. ${fix}`;
+  }
   // Hinweis bei falschem Griff (Übungen ohne Kapo-Sonderfälle)
   function wrongHint(chk, target) {
+    const th = toneHint(chk, target);
+    if (th) return th;
     const h = chk.hint, sh = T.shapeFor(target), fromD = !!(sh && sh.f[0] < 0 && sh.f[1] < 0);
     const four = 'Nur die vier dünnen Saiten anschlagen, ab der D-Saite.';
     if (h && h.kind === 'noise') return 'Nicht klar erkannt. Alle Saiten des Griffs sauber anschlagen.';
@@ -1545,6 +1566,8 @@
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0, fbK = '';
+    // Gehörte Anschläge: Schlagzeit b (Taktschläge), Abweichung dt (s, null = keinem Schlag zuzuordnen)
+    let strums = [], tg = null;
     let wIdx = 0, wList = [], wChk = null, wT0 = 0, wTimes = [], wPairs = [], wOff = 0, curEv = null, combo = 0, bestCombo = 0;
     const bpm = () => Math.round(song.bpm * P.tempo);
 
@@ -1566,6 +1589,10 @@
         <div class="pmain">
           <canvas class="hw" aria-hidden="true"></canvas>
           ${opts.rhythm ? '' : `<div class="sheetv" hidden><p class="shmeta"></p>${chordStrip(song, P.capo)}<div class="shbody">${sheetHTML(song)}</div></div>`}
+        </div>
+        <div class="ptime" hidden aria-live="polite">
+          <div class="tgl"><span>zu früh</span><b class="tgv">Schlag mit dem Klick</b><span>zu spät</span></div>
+          <div class="tgbar"><i class="z1"></i><i class="z0"></i><s></s><span class="tgd"></span></div>
         </div>
         <div class="pstat"><span class="msg"></span><span class="score"></span></div>
         <div class="pmic"></div>
@@ -1600,6 +1627,7 @@
       wList = [];
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
+      strums = []; gaugeReset();
       metaText();
       $$('.shbody .shs', box).forEach(el => el.classList.toggle('outloop', !!P.loop && !(+el.dataset.fi >= P.loop.a && +el.dataset.fi <= P.loop.b)));
       const lb = $('[data-loop]', box);
@@ -1610,6 +1638,8 @@
       curRef = null; lastEvI = -1;
       setView(P.view);
       $$('[data-mode]', box).forEach(b => b.classList.toggle('on', b.dataset.mode === P.mode));
+      // Timing-Anzeige nur, wenn im Takt gespielt wird (nicht beim Warten oder Anhören, nicht beim YouTube-Video ohne Mikro)
+      { const pt = $('.ptime', box); if (pt) pt.hidden = P.mode !== 'play'; const pl = $('.player', box); if (pl) pl.classList.toggle('tplay', P.mode === 'play'); }
       wIdx = 0; wTimes = []; wPairs = []; pauseBeat = 0; curEv = null; combo = 0; bestCombo = 0;
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
@@ -1795,6 +1825,18 @@
           else { g2.beginPath(); g2.moveTo(x - z, hy - z); g2.lineTo(x + z, hy - z); g2.lineTo(x, hy + z); g2.closePath(); g2.fill(); }
         }
         g2.globalAlpha = 1;
+        // Wo du wirklich angeschlagen hast: heller Strich, verbunden mit dem Schlag, zu dem er zählt
+        // (links davon = zu früh, rechts = zu spät). Anschläge ohne Schlag in der Nähe bleiben grau.
+        if (P.mode === 'play') {
+          for (const t of strums) {
+            const x = X(t.b);
+            if (x < -10 || x > W + 10) continue;
+            const c = t.dt === null ? colors['--muted'] : Math.abs(t.dt) <= 0.075 ? colors['--ok'] : '#e9a23b';
+            if (t.h) { g2.strokeStyle = c; g2.lineWidth = 2; g2.beginPath(); g2.moveTo(X(t.h.at), hy - hitH / 2 + 2); g2.lineTo(x, hy - hitH / 2 + 2); g2.stroke(); }
+            g2.fillStyle = '#fff8ec'; g2.fillRect(x - 2.5, hy - hitH / 2, 5, hitH - 2);
+            g2.fillStyle = c; g2.fillRect(x - 1.5, hy - hitH / 2 + 1, 3, hitH - 4);
+          }
+        }
       }
       // Jetzt-Linie mit Schein
       g2.globalAlpha = 0.2; g2.fillStyle = colors['--accent']; g2.fillRect(x0 - 8, wy, 16, wh); g2.globalAlpha = 1;
@@ -1864,10 +1906,14 @@
       if (performance.now() - lastAna > 48) {
         lastAna = performance.now();
         const a = det.analyze();
-        const bEnd = tr.beatAt(A.playedAt(det.total));
+        const bEnd = tr.beatAt(A.playedAt(det.total)), w0 = det.total - det.chromaN;
         const e = eventAt(tl, bEnd);
-        // Nur Frames zählen, in denen etwas klingt: Bei einem Schlag pro Takt verklingt der Akkord, das ist kein Fehlgriff
-        if (e && e.tgt && (bEnd - e.start) * spb > 0.16 && a.db > -60) {
+        // Nur Fenster werten, die ganz in diesem Akkord liegen und hinter dem letzten Anschlag beginnen: Davor klingt
+        // noch der alte Akkord, im Anschlag selbst die Obertöne. Und nur, solange etwas klingt (ein Schlag pro Takt
+        // verklingt, das ist kein Fehlgriff).
+        let lastOn = -1e12;
+        for (const o of det.onsets) if (o.frame <= det.total && o.frame > lastOn) lastOn = o.frame;
+        if (e && e.tgt && tr.beatAt(A.playedAt(w0)) >= e.start && w0 >= lastOn + 0.03 * det.sr && a.db > -60) {
           e.frames++;
           const m = R.judge(a.chroma, e.tgt, st.settings.sens);
           if (m.ok) e.ok++;
@@ -1875,8 +1921,10 @@
       }
       // Anschläge
       for (const on of det.onsets) if (!seen.has(on.frame)) { seen.add(on.frame); pend.push(on); }
+      // Ein Anschlag braucht 9 Saiten-Teiltöne (Schlagzeug und Klicks aus dem Lautsprecher haben bis zu 8),
+      // oder 6 bis 8, wenn die neue Energie fast ganz tonal ist (Klicks und Schlagzeug sind das nicht).
       pend = pend.filter(on => {
-        const real = R.strumIsReal(det, on, 9);
+        const real = R.strumIsReal(det, on, 9, true);
         if (real === null) return true;
         if (!real) return false;
         const b = tr.beatAt(A.playedAt(on.frame));
@@ -1887,14 +1935,18 @@
           best.dt = bd;
           combo++;
           if (combo > bestCombo) bestCombo = combo;
+          strums.push({ b, dt: bd, h: best });
+          gaugeAdd(bd);
           if ([8, 16, 32, 64, 128].includes(combo)) feedback(`Serie ${combo}!`, 'good');
-          else feedback(best.res === 'perfect' ? 'Perfekt' : bd < 0 ? 'Etwas früh' : 'Etwas spät', best.res === 'perfect' ? 'good' : 'mid');
-        }
+          else feedback(timingWord(bd), best.res === 'perfect' ? 'good' : 'mid');
+        } else strums.push({ b, dt: null });
         return false;
       });
       scanUps(beatNow);
       // Abschläge, die nicht kamen, sind Fehler. Ein überhörter Aufschlag zählt nicht als Fehler und reißt keine Serie.
-      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > (h.dir === 'up' ? 0.6 : 0.3)) {
+      // Erst aufgeben, wenn auch ein später Anschlag (170 ms) samt Mikro-Latenz und Prüfzeit (gut 100 ms) da wäre.
+      const giveUp = 0.17 + A.latency + 0.16;
+      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > (h.dir === 'up' ? Math.max(0.6, giveUp) : giveUp)) {
         if (h.dir === 'up') { h.res = 'quiet'; continue; }
         h.res = 'miss'; if (combo >= 4) feedback('Serie gerissen', 'bad'); combo = 0;
       }
@@ -1903,10 +1955,16 @@
     }
     // Timing: Abschläge zählen voll. Ein überhörter Aufschlag ist kein Fehler und reißt keine Serie. In Rhythmus-Übungen
     // gibt er aber nur Teilpunkte, damit die Hand wirklich pendelt (wer alle Aufschläge auslässt, bekommt höchstens zwei Sterne).
-    const hitVal = h => h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : h.res === 'quiet' ? 0.3 : 0;
+    // Teilpunkte für einen überhörten Aufschlag nur, wenn der Abschlag davor saß: Wer gar nicht spielt, bekommt 0 %.
+    const hitVal = (h, dn) => h.res === 'perfect' ? 1 : h.res === 'good' ? 0.7 : h.res === 'quiet' && dn && (dn.res === 'perfect' || dn.res === 'good') ? 0.3 : 0;
     function timingOf(list) {
-      const c = list.filter(h => h.res && (h.res !== 'quiet' || opts.rhythm));
-      return c.length ? c.reduce((a, h) => a + hitVal(h), 0) / c.length : null;
+      let sum = 0, n = 0, dn = null;
+      for (const h of list) {
+        if (h.dir !== 'up') dn = h;
+        if (!h.res || (h.res === 'quiet' && !opts.rhythm)) continue;
+        sum += hitVal(h, dn); n++;
+      }
+      return n ? sum / n : null;
     }
     // Aufschläge gezielt an der erwarteten Stelle nachhören, sobald genug Audio da ist
     function scanUps(beatNow) {
@@ -1920,11 +1978,38 @@
         if (!u) { h.res = 'quiet'; continue; }
         h.dt = (u.frame - fr) / det.sr;
         h.res = Math.abs(h.dt) <= 0.075 ? 'perfect' : 'good';
+        strums.push({ b: h.at + h.dt / spb, dt: h.dt, h });
         combo++;
         if (combo > bestCombo) bestCombo = combo;
       }
     }
     function feedback(t, k) { fb = t; fbK = k; fbT = performance.now() + 750; msg(t, k); }
+    // Timing in Worten: bis 75 ms gilt als genau (zählt voll), bis 170 ms als früh/spät (zählt 70 %)
+    function timingWord(dt) {
+      const ms = Math.round(Math.abs(dt) * 1000);
+      return Math.abs(dt) <= 0.075 ? 'Genau!' : `${dt < 0 ? 'Zu früh' : 'Zu spät'} · ${ms} ms`;
+    }
+    // Messleiste: Mitte = genau auf dem Schlag, links zu früh, rechts zu spät (±200 ms). Die letzten acht Anschläge
+    // bleiben als Punkte stehen, der neueste groß. So sieht man auch eine Tendenz (alle etwas rechts = immer spät).
+    function gaugeReset() {
+      if (!tg) tg = { el: $('.ptime', box), dots: [], sum: 0, n: 0 };
+      tg.dots = []; tg.sum = 0; tg.n = 0;
+      if (!tg.el) return;
+      $('.tgd', tg.el).innerHTML = '';
+      const v = $('.tgv', tg.el); v.textContent = 'Schlag mit dem Klick'; v.className = 'tgv';
+    }
+    function gaugeAdd(dt) {
+      if (!tg) gaugeReset();
+      if (!tg.el) return;
+      tg.n++; tg.sum += dt;
+      const x = Math.max(-1, Math.min(1, dt / 0.2)), cls = Math.abs(dt) <= 0.075 ? 'ok' : 'mid';
+      tg.dots.push({ x, cls });
+      if (tg.dots.length > 8) tg.dots.shift();
+      $('.tgd', tg.el).innerHTML = tg.dots.map((d, i) => `<em class="${d.cls}${i === tg.dots.length - 1 ? ' new' : ''}" style="left:${(50 + 50 * d.x).toFixed(1)}%;opacity:${(0.25 + 0.75 * (i + 1) / tg.dots.length).toFixed(2)}"></em>`).join('');
+      const v = $('.tgv', tg.el);
+      v.textContent = timingWord(dt);
+      v.className = 'tgv ' + cls;
+    }
     /* ----- Original von YouTube ----- */
     let vid = null, ytClk = null, ytTick = 0;
     function ytFrame() {
@@ -2005,6 +2090,7 @@
       const ups = upL.length && dnOk >= dnL.length * 0.5 ? { heard: upL.filter(h => h.res !== 'quiet').length, n: upL.length } : null;
       const score = 0.55 * chordAcc + 0.45 * timing;
       const stars = starsFor(score);
+      const tstats = timingStats(hits);
       if (!opts.rhythm && hits.length >= 8) st.rhythm = st.rhythm == null ? timing : st.rhythm * 0.7 + timing * 0.3;
       if (bestCombo > st.bestCombo) st.bestCombo = bestCombo;
       if (bestCombo) track('serie', bestCombo);
@@ -2023,8 +2109,8 @@
       for (const e of evs) { if (e.frames < 3) continue; (per[e.c] = per[e.c] || []).push(Math.min(1, e.ok / Math.max(1, e.frames * 0.5))); }
       const byChord = Object.entries(per).map(([c, rs]) => ({ c, acc: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length })).sort((a, b) => a.acc - b.acc);
       if (!opts.rhythm && !P.loop) for (const x of byChord) if (x.n >= 2) revChord(x.c, x.acc >= 0.75 ? 'good' : x.acc >= 0.4 ? 'ok' : 'bad');
-      if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups });
-      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups });
+      if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups, tstats });
+      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups, tstats });
     }
 
     function secOf(ev) { for (let j = tl.events.indexOf(ev); j >= 0; j--) if (tl.events[j].sec) return tl.events[j].sec; return ''; }
@@ -2062,8 +2148,8 @@
           $('.score', box).textContent = `${Math.min(wIdx, wList.length)} / ${wList.length}`;
           if (wIdx >= wList.length) { clearInterval(id); return finishWait(); }
           armWait();
-        } else if (s === 'wrong' && wChk.hint) {
-          msg(hintText(wChk.hint, wList[wIdx].c), 'bad');
+        } else if (s === 'wrong' && (wChk.hint || wChk.missing !== null)) {
+          msg(toneHint(wChk, wList[wIdx].c, P.capo) || hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
       }, 50);
       o.add(() => clearInterval(id));
@@ -2120,6 +2206,31 @@
       };
     }
     let lastScore = null;
+    // Timing-Auswertung: Anteile genau / zu früh / zu spät und die typische Abweichung (Median, Streuung)
+    function timingStats(list) {
+      const d = list.filter(h => h.dt !== undefined && h.dt !== null && (h.res === 'perfect' || h.res === 'good')).map(h => h.dt).sort((a, b) => a - b);
+      if (d.length < 6) return null;
+      const q = p => d[Math.min(d.length - 1, Math.max(0, Math.round(p * (d.length - 1))))];
+      return { n: d.length, early: d.filter(x => x < -0.075).length / d.length, late: d.filter(x => x > 0.075).length / d.length,
+        ok: d.filter(x => Math.abs(x) <= 0.075).length / d.length, med: q(0.5), iqr: q(0.75) - q(0.25) };
+    }
+    function timingLine(t) {
+      if (!t) return '';
+      const ms = Math.round(Math.abs(t.med) * 1000);
+      let tip;
+      if (Math.abs(t.med) <= 0.03) tip = 'Im Schnitt genau auf dem Schlag. Stark!';
+      else if (t.med > 0) tip = `Im Schnitt ${ms} ms zu spät. Schlag mit dem Klick, nicht hinterher: Die Hand schon vor dem Schlag in Bewegung bringen.`;
+      else tip = `Im Schnitt ${ms} ms zu früh. Nicht hetzen: Lass den Klick kommen und schlag mit ihm.`;
+      // Immer gleich viel daneben (kleine Streuung): eher Verzögerung von Lautsprecher, Kopfhörer oder Mikro als die Hand
+      const sys = Math.abs(t.med) >= 0.06 && t.iqr <= 0.07;
+      if (sys) tip = `Fast immer gleich viel ${t.med > 0 ? 'zu spät' : 'zu früh'} (${ms} ms). Das kann an der Verzögerung von Lautsprecher, Kopfhörer oder Mikrofon liegen.`;
+      const lat = sys || !st.settings.latencyMeasured;
+      // Anzahl statt Prozent: sonst stehen zwei verschiedene Prozentwerte (Timing-Punkte und „genau“) direkt untereinander
+      const nE = Math.round(t.early * t.n), nL = Math.round(t.late * t.n), nO = t.n - nE - nL;
+      return `<div class="rtime"><div class="rtbar" role="img" aria-label="Von ${t.n} Anschlägen ${nE} zu früh, ${nO} genau, ${nL} zu spät"><i class="f" style="flex:${t.early}"></i><i class="g" style="flex:${t.ok}"></i><i class="s" style="flex:${t.late}"></i></div>
+        <p><span>${nE} zu früh</span><b>${nO} von ${t.n} genau</b><span>${nL} zu spät</span></p>
+        <small>${esc(tip)}${lat ? ` <button class="lnk" data-lat>Latenz messen</button>` : ''}</small></div>`;
+    }
     // Aufschläge: Rückmeldung, ohne zu bestrafen (überhörte zählen nicht als Fehler)
     function upsLine(u) {
       if (!u || u.n < 4) return '';
@@ -2146,7 +2257,7 @@
         ${U.stars(r.stars)}
         <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Dranbleiben'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
-          : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}${upsLine(r.ups)}`}
+          : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${timingLine(r.tstats)}${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}${upsLine(r.ups)}`}
         ${r.byChord && r.byChord.length >= 2 ? `<div class="cacc" aria-label="Treffer pro Griff">${r.byChord.slice(0, 6).map(x => `<button class="cac ${x.acc < 0.5 ? 'bad' : x.acc < 0.75 ? 'mid' : 'good'}" data-ctest="${esc(x.c)}">${U.cnH(x.c)}<b>${Math.round(x.acc * 100)} %</b></button>`).join('')}</div>` : ''}
         ${r.stars === 0 && opts.onDone ? '<p class="note">Jeder Durchgang zählt. Du kannst auch weitermachen und später zurückkommen.</p>' : ''}
         ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(U.cn(r.spot.a))} → ${esc(U.cn(r.spot.b))}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span>${changeTip(r.spot.a, r.spot.b, 1) ? `<small class="stip">${esc(changeTip(r.spot.a, r.spot.b, 1))}</small>` : ''}</div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
@@ -2166,6 +2277,7 @@
         if (e.target.closest('[data-drill]') && r.spot) openDrill(r.spot.a, r.spot.b, P.capo);
         const ct = e.target.closest('[data-ctest]');
         if (ct) openChordTest(ct.dataset.ctest, P.capo);
+        if (e.target.closest('[data-lat]')) openTool('latency');
         if (e.target.closest('[data-spotloop]') && r.spot) { sheet.hidden = true; startLoop(r.spot.fi, r.spot.fi, r.mode === 'play', Math.min(P.tempo, 0.75)); }
       };
     }

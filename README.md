@@ -6,6 +6,25 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
+## Neu in v0.11: Genauere Erkennung und Timing-Anzeige
+
+- **Mit echten Gitarren gemessen:** Bisher wurde die Erkennung nur mit Klängen aus dem Rechner geprüft. Jetzt laufen zwei öffentliche Datensätze mit echten Aufnahmen durch genau den Code der App:
+  - 2.000 Akkorde (A, Am, Bm, C, D, Dm, E, Em, F, G; vier Gitarren, je zur Hälfte im schalltoten und im lauten Raum): erkannt 94,4 % statt 88,2 %, im Spiel-Modus stimmt das Urteil in 86,6 % statt 72,4 % der Momente. Fehlalarme (falscher Griff als richtig gezählt) bleiben bei 0,2 %. Auch mit 30 Cent verstimmter Gitarre (94,5 %, vorher 87,3 %) und mit Metronom-Klicks im Mikro (94,2 %, vorher 87,7 %) bleibt die Erkennung auf diesem Niveau.
+  - 1.685 Einzeltöne einer Konzertgitarre: 96,9 % erkannt, 0,8 % Fehlalarme. Auch schnarrende oder gedämpfte Töne werden zu 93,4 % erkannt.
+  - Echte Anschläge zählt die App jetzt zu 94 % statt 86,5 %. Metronom-Klicks und Schlagzeug lösen weiterhin keinen Anschlag aus.
+- **Was sich an der Erkennung geändert hat:**
+  - Der Griff-Check wertet erst aus, wenn der harte Anschlag vorbei ist (etwa 0,2 s). Dessen Obertöne klangen sonst wie eine falsche Terz. Erkannt ist ein Griff trotzdem im Mittel nach 0,3 s.
+  - Ein Griff zählt nur, wenn seine prägenden Töne hörbar mitklingen: die Terz, bei G7 auch die Septime. Grundton und Quinte allein reichen nicht. Dafür verdrängt ein Teilgriff wie der Powerchord den vollen Griff nicht mehr, nur weil die Terz etwas leiser ist.
+  - Einzeltöne werden seltener eine Oktave zu hoch oder zu tief gehört. Die App prüft dafür, welche Obertöne wirklich klingen.
+- **Hinweis auf die Saite:** Fehlt ein Ton im Griff, sagt die App, wo: „Fast! Nur der Ton auf der G-Saite klingt kaum. Drück den Zeigefinger im 1. Bund fester, direkt hinter dem Bundstäbchen.“ Bei einer leeren Saite heißt es, die Finger steiler zu stellen. Klingt ein Dur-Griff nach Moll, sagt die App auch das.
+- **Timing-Anzeige beim Mitspielen:**
+  - Unter dem Laufband zeigt eine Leiste nach jedem Anschlag, wo er lag: links zu früh, in der Mitte genau, rechts zu spät. Grün heißt genau (bis 75 ms daneben), gelb knapp daneben (bis 170 ms), rot verpasst. Die letzten acht Anschläge bleiben als Punkte stehen, der neueste ist größer.
+  - Darüber steht „Genau!“ oder zum Beispiel „Zu spät · 90 ms“.
+  - Im Laufband markiert ein Strich jeden gehörten Anschlag, verbunden mit dem Pfeil, der gemeint war.
+  - Im Ergebnis steht, wie viele Anschläge zu früh, genau und zu spät waren, dazu ein Tipp, ob du eher hetzt oder schleppst. Liegen die Anschläge fast immer gleich weit daneben, liegt es meist an der Verzögerung von Lautsprecher oder Mikrofon. Dann führt ein Knopf direkt zu „Latenz messen“, ebenso solange die Latenz noch nie gemessen wurde.
+  - Knapp verspätete Anschläge (bis 170 ms) zählen jetzt zuverlässig, statt als verpasst zu gelten.
+- **Kleinigkeiten:** Auf dem iPhone SE quer passt das Tagestraining samt Startknopf auf den Schirm. Im Querformat steht der Ergebnis-Titel neben den Sternen, damit die Timing-Auswertung ohne Scrollen sichtbar ist.
+
 ## Neu in v0.10: Effektiver üben
 
 - **Wiederholen mit System:** Jeder Griff und jeder Wechsel, den du übst, steht auf einer von fünf Stufen: Wackelt, Klappt oft, Wird sicher, Sitzt, Sicher. Was sitzt, kommt seltener dran (nach 1, 2, 4, 7 und 14 Tagen), was hakt, schon morgen wieder. Fällige Wiederholungen sind der erste Block im Tagestraining. Die App bewertet selbst: bei Wechseln das Tempo gegen ein Ziel pro Stufe (von 4 s bis 1,6 s), bei Griffen, wie schnell sie sauber klangen. Was du schon geübt hast, wird übernommen.
@@ -157,7 +176,11 @@ python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeuge
 node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
 python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
+node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
+node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen
 ```
+
+Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 2012), zum Beispiel unter github.com/maoz-grossman/Chord-recognition im Ordner `jim2012Chords/Guitar_Only`, und der Datensatz zum Poor-Tone-Detector (WASPAA 2023) unter github.com/dkentaogawa/poor-tone-detector-for-classical-guitar, Ordner `dataset`.
 
 ## Fahrplan
 

@@ -1401,12 +1401,50 @@ def quer10(p):
         snap(pg, 'gut_zugehoert', '.lesson .psheet [data-next]', '.lesson .psheet [data-again]')
         pg.locator('.lesson .psheet [data-next]').click(); pg.wait_for_timeout(700)
         pg.locator('.lesson .player [data-go]').click(); pg.wait_for_timeout(6500)
-        snap(pg, 'ab_auf', '.lesson .player .hw', '.lesson .player [data-go]')
+        snap(pg, 'ab_auf', '.lesson .player .hw', '.lesson .player [data-go]', '.lesson .ptime .tgbar', '.lesson .ptime .tgv')
         b.close()
         out[tag] = {'m': m, 'errors': errs[:10]}
     results['quer10'] = out
 
-SCEN = {'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+
+def timing(p):
+    # Timing-Anzeige: Messleiste, Anschlagsmarken im Laufband, Auswertung früh/genau/spät (Audio taktgenau eingespeist)
+    out = {}
+    for (tag, w, h) in [('h', 390, 844), ('q', 844, 390)]:
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, settings:{latencyMeasured:true, latency:0.06}}))")
+        pg.add_init_script(MIC_PATCH)
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+        r = {}
+        pg.evaluate("GTApp.openLesson('l1-auf')"); pg.wait_for_timeout(500)
+        pg.locator('.lesson [data-next]').click(); pg.wait_for_timeout(500)
+        start_mic(pg)
+        pg.locator('.lesson [data-skip]').click(); pg.wait_for_timeout(600)
+        r['step'] = pg.locator('.lesson .step h2').first.inner_text()
+        r['gauge_hidden_before'] = pg.evaluate("document.querySelector('.lesson .ptime').hidden")
+        pg.locator('.lesson .player [data-go]').click(); pg.wait_for_timeout(150)
+        r['feed'] = pg.evaluate(FEED, [LESSON_PB, '/test/e2e/open_d60_off.wav', 0.4])
+        snaps = []
+        for k in range(150):
+            pg.wait_for_timeout(250)
+            if k in (26, 34) and tag == 'h' or k == 30 and tag == 'q':
+                snaps.append({'label': pg.locator('.lesson .tgv').inner_text(), 'dots': pg.locator('.lesson .tgd em').count(), 'msg': pg.locator('.lesson .pstat .msg').inner_text()})
+                shot(pg, f't_{tag}_spielen_{k}')
+            if pg.locator('.lesson .psheet.result:not([hidden])').count(): break
+        r['snaps'] = snaps
+        r['hits'] = pg.evaluate(LESSON_PB + ".hits.filter(h => h.dir !== 'up').map(h => (h.res || '-') + (h.dt !== undefined && h.dt !== null ? ':' + Math.round(h.dt * 1000) : ''))")
+        r['result'] = pg.locator('.lesson .psheet .rtime').inner_text().replace('\n', ' | ') if pg.locator('.lesson .psheet .rtime').count() else 'fehlt'
+        r['vis'] = {s_: pg.evaluate(VIS + f"('{s_}')") for s_ in ['.lesson .psheet .rtime', '.lesson .psheet [data-next]']}
+        shot(pg, f't_{tag}_ergebnis')
+        out[tag] = {'r': r, 'errors': errs[:8]}
+        ctx.close(); b.close()
+    results['timing'] = out
+
+SCEN = {'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

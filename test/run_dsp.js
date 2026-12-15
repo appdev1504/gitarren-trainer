@@ -78,7 +78,9 @@ function evalChordFile(name, expectFor) {
 }
 
 // Welche Ziele dürfen/müssen akzeptiert werden?
-const SAME = { 'G/B': ['G'], 'G': ['G/B'], 'Em7': ['G'], 'Cadd9': ['C'], 'Asus2': [], 'Dsus4': [] };
+// Em und Em7 unterscheiden sich nur im D, das die Obertöne des Em-Akkords ohnehin mitbringen: Wer Em7 üben soll und
+// Em greift, bekommt das durchgehen (Einsteiger-freundlich). Umgekehrt (Em7 gespielt, Em gefragt) zählt es nicht.
+const SAME = { 'G/B': ['G'], 'G': ['G/B'], 'Em': ['Em7'], 'Em7': ['G'], 'Cadd9': ['C'], 'Asus2': [], 'Dsus4': [] };
 function expectClean(label) {
   return { must: [label], allow: SAME[label] || [] };
 }
@@ -93,7 +95,7 @@ function expectHard(label) {
     D_treble: { must: ['D'], allow: [] },
     G_muted5: { must: ['G'], allow: ['G/B'] },
     C_mutedB: { must: ['C'], allow: [] },
-    Em_detuned: { must: ['Em'], allow: [] },
+    Em_detuned: { must: ['Em'], allow: ['Em7'] },
     G_detuned: { must: ['G'], allow: ['G/B'] },
     D_detuned: { must: ['D'], allow: [] },
     Am_detuned: { must: ['Am'], allow: [] },

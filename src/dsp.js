@@ -181,6 +181,7 @@
       for (let k = 0; k < m; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
       fft(re, im); // re[t]/m = Autokorrelation
       const tmin = Math.max(2, Math.floor(sr / fmax)), tmax = Math.min(n - 2, Math.ceil(sr / fmin));
+      this.tmax = tmax;
       for (let t = 0; t <= tmax + 1; t++) {
         const mt = cs[n - t] + (cs[n] - cs[t]);
         nsdf[t] = mt > 0 ? 2 * (re[t] / m) / mt : 0;
@@ -208,6 +209,14 @@
         return { freq: sr / tau, clarity: b - 0.25 * (a - d) * sh, rms: Math.sqrt(e / n) };
       }
       return null;
+    }
+    // Periodizität (NSDF) der letzten Analyse bei einer Periodendauer in Samples (größter Wert ±2 Samples)
+    at(lag) {
+      const c = Math.round(lag);
+      if (!this.tmax || c < 2 || c > this.tmax) return 0;
+      let m = -1;
+      for (let t = Math.max(1, c - 2); t <= Math.min(this.tmax, c + 2); t++) if (this.nsdf[t] > m) m = this.nsdf[t];
+      return m;
     }
   }
 
@@ -332,6 +341,19 @@
     detectPitch(end, fmin, fmax) {
       const buf = this.copy(this.bufP, end);
       return this.pitch.detect(buf, this.sr, fmin, fmax);
+    }
+    // Periodizität der letzten Tonhöhenanalyse bei der Frequenz f (nach detectPitch auf demselben Fenster)
+    nsdfAt(f) { return this.pitch.at(this.sr / f); }
+    // Ist der Grundton f0 wirklich da (oder nur seine Oktave)? Verhältnis der ungeraden Teiltöne (f0, 3f0, 5f0)
+    // zu den geraden (2f0, 4f0, 6f0). Ein Ton eine Oktave höher hat an den ungeraden Stellen nichts.
+    oddEvidence(f0, end) {
+      const n = this.pitchN, sr = this.sr;
+      if (!this.specP) this.specP = new Spectrum(n);
+      const mag = this.specP.run(this.copy(this.bufP, end));
+      const at = f => { const k = f * n / sr, w = Math.max(1, Math.round(k * 0.012)); let m = 0; for (let j = Math.floor(k) - w; j <= Math.ceil(k) + w; j++) if (j > 0 && j < mag.length && mag[j] > m) m = mag[j]; return m; };
+      let odd = 0, even = 0;
+      for (let h = 1; h <= 6; h++) { if (f0 * h > sr / 2 - 200) break; const v = at(f0 * h); if (h % 2) odd += v * v; else even += v * v; }
+      return even > 0 ? Math.sqrt(odd / even) : (odd > 0 ? 9 : 0);
     }
     // Prüft nach einem Anschlag: Ist das Neue tonal (Saiten) und deutlich lauter als vorher an denselben Peaks?
     // Unabhängig vom Zielakkord, damit auch falsche Griffe als Anschlag zählen (Timing getrennt vom Griff).
