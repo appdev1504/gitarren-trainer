@@ -5517,6 +5517,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return hits.length ? `<div class="list">${hits.map(songRow).join('')}</div>` : `<div class="empty"><p>Kein Song gefunden. Eigene Songs fügst du unter „Meine Songs“ als Akkord-Sheet ein.</p></div>`;
   }
   BIND.songs = v => {
+    // Gewählte Gruppe sichtbar machen (z. B. „Hank Williams Jr.“ ganz rechts in der Chip-Leiste)
+    const chip = v.querySelector('.chiprow button.on'), row = chip && chip.parentElement;
+    if (row && chip.offsetLeft + chip.offsetWidth > row.clientWidth) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
     v.addEventListener('input', e => {
       if (!e.target.matches('.ssearch input')) return;
       songQuery = e.target.value;
