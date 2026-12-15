@@ -1439,6 +1439,7 @@ def timing(p):
         r['hits'] = pg.evaluate(LESSON_PB + ".hits.filter(h => h.dir !== 'up').map(h => (h.res || '-') + (h.dt !== undefined && h.dt !== null ? ':' + Math.round(h.dt * 1000) : ''))")
         r['result'] = pg.locator('.lesson .psheet .rtime').inner_text().replace('\n', ' | ') if pg.locator('.lesson .psheet .rtime').count() else 'fehlt'
         r['vis'] = {s_: pg.evaluate(VIS + f"('{s_}')") for s_ in ['.lesson .psheet .rtime', '.lesson .psheet [data-next]']}
+        pg.wait_for_timeout(900)  # Sterne-Animation abwarten
         shot(pg, f't_{tag}_ergebnis')
         out[tag] = {'r': r, 'errors': errs[:8]}
         ctx.close(); b.close()
