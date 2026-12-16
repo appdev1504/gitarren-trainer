@@ -424,9 +424,10 @@
     return nnls(cols, S);
   }
   // Ergebnis: dead = Saiten (0 = tiefe E … 5 = hohe e), die kaum klingen; a/rel = geschätzte Lautstärke je Saite;
-  // unsure = Saiten, zu denen der Check nichts sagt. Eine Saite gilt als stumm, wenn sie unter 6 % des Mittels liegt.
-  // Gemessen an echten sauberen Griffen (10 Akkorde, 600 Anschläge): einzeln 7,6 % Fehlalarm, dieselbe Saite zweimal
-  // hintereinander 0,3 %. Deshalb meldet KlangWatch eine Saite erst beim zweiten Mal.
+  // unsure = Saiten, zu denen der Check nichts sagt. Eine Saite gilt als stumm, wenn sie unter 10 % des Mittels liegt.
+  // Gemessen an echten sauberen Griffen (10 Akkorde, 590 Anschläge): einzeln 9,3 % Fehlalarm, dieselbe Saite zweimal
+  // hintereinander 0,5 %. Deshalb meldet KlangWatch eine Saite erst beim zweiten Mal. Erzeugte Griffe mit stummer,
+  // prüfbarer Saite: 95,6 % erkannt.
   const KLANG_T1 = 0.30;
   function klang(det, onsetFrame, sym, capo = 0, opt = {}) {
     const sr = det.sr, end = onsetFrame + Math.round(KLANG_T1 * sr);
@@ -449,7 +450,7 @@
       // Zu beiden Saiten sagt der Check nichts.
       const dup = notes.some(o => o.m < nt.m && HM.slice(1, 4).includes(nt.m - o.m));
       if (dup || nt.m < (opt.lowM || 50)) { out.unsure.push(nt.s); return; }
-      if (a[i] < (opt.thr || 0.06) * med) out.dead.push(nt.s);
+      if (a[i] < (opt.thr || 0.1) * med) out.dead.push(nt.s);
     });
     return out;
   }

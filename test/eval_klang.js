@@ -8,7 +8,7 @@ const D = require('../src/dsp.js'), R = require('../src/recog.js');
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const NAMES = ['tiefe E', 'A', 'D', 'G', 'B', 'hohe e'];
-const KOPT = { thr: +(opt('--thr') || 0.06), lowM: +(opt('--lowm') || 50) };
+const KOPT = { thr: +(opt('--thr') || 0.1), lowM: +(opt('--lowm') || 50) };
 
 function readWav(file) {
   const b = fs.readFileSync(file);

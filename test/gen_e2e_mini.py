@@ -4,7 +4,7 @@ c_am.wav: C und Am im Wechsel · open_du60.wav: Leersaiten ab und auf in Achteln
 open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)
 open_d60_off.wav: Abschläge bewusst zu früh und zu spät (Timing-Anzeige)
 c_am_long.wav: C und Am im Wechsel, lang genug für drei Runden Griffwechsel
-c_klang.wav: C dreimal sauber, dann viermal mit gedämpfter G-Saite (Klang-Check)
+d_klang.wav: D dreimal sauber, dann viermal mit gedämpfter hoher e-Saite (Klang-Check)
 calib.wav: Einmessen: 3 s Ruhe, jede leere Saite zweimal, dann C und Am je viermal"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,17 +61,17 @@ if __name__ == '__main__':
     ev, t = [], 0.4
     rng = np.random.default_rng(5)
     for k in range(7):
-        dead = 3 if k >= 3 else None
-        body = strum(SHAPES['C'], 1.8, 'down', amp=0.5, mute=[dead] if dead is not None else None)
+        dead = 5 if k >= 3 else None
+        body = strum(SHAPES['D'], 1.8, 'down', amp=0.5, mute=[dead] if dead is not None else None)
         if dead is not None:
             # Finger berührt die Saite: kurzer Klopfer statt Ton
             n = int(0.05 * SR)
             th = rng.normal(0, 1, n) * np.exp(-np.arange(n) / (0.006 * SR))
-            pos = int(dead * 0.016 * SR)
+            pos = int((dead - 2) * 0.016 * SR)
             body = body.copy(); body[pos:pos + n] += 0.25 * th / (np.max(np.abs(th)) + 1e-9)
         ev.append((t, body))
         t += 2.3
-    write(f'{OUT}/c_klang.wav', seq(ev, t + 0.5))
+    write(f'{OUT}/d_klang.wav', seq(ev, t + 0.5))
 
     ev, t = [], 0.4
     for k in range(48):

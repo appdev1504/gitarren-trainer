@@ -1550,11 +1550,11 @@ def runden(p):
     results['runden'] = r
 
 def klang(p):
-    # v0.14: Klang-Check im Griff-Test: C erst sauber, dann mit gedämpfter G-Saite
+    # v0.14: Klang-Check im Griff-Test: D erst sauber, dann mit gedämpfter hoher e-Saite
     r = {}
-    b = browser(p, os.path.join(ROOT, 'test/e2e/c_klang.wav'))
+    b = browser(p, os.path.join(ROOT, 'test/e2e/d_klang.wav'))
     pg, errs = page_for(b)
-    pg.evaluate("GTApp.openChordTest ? GTApp.openChordTest('C') : null")
+    pg.evaluate("GTApp.openChordTest('D')")
     pg.wait_for_timeout(500)
     start_mic(pg)
     seen, msgs, dead_svg = [], [], False

@@ -1,4 +1,4 @@
-const CACHE = 'gp-9306ba75df';
+const CACHE = 'gp-1787d7d738';
 const SHELL = ['./', './index.html', './tap-worklet.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'gp-fonts' && k !== 'gt-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
