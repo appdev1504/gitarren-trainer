@@ -1515,7 +1515,41 @@ def neustart(p):
         out[tag] = r
     results['neustart'] = out
 
-SCEN = {'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+
+def runden(p):
+    # v0.14: Griffwechsel in drei Runden (ruhig, zügiger mit Ziel, aus dem Kopf), Mikro wechselt C und Am
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/c_am_long.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openDrill('C', 'Am')"); pg.wait_for_timeout(600)
+    start_mic(pg)
+    heads, pauses, blind, peek = [], [], False, False
+    t0 = time.time()
+    for k in range(400):
+        pg.wait_for_timeout(250)
+        if pg.locator('.lesson .step.done').count(): break
+        h = pg.locator('.lesson .chg-round .rn').inner_text() if pg.locator('.lesson .chg-round .rn').count() else ''
+        if h and (not heads or heads[-1] != h): heads.append(h)
+        pz = pg.locator('.lesson .chg-pause:not([hidden])')
+        if pz.count():
+            t = pz.inner_text().replace('\n', ' | ')
+            if not pauses or pauses[-1] != t.split(' | Weiter')[0]:
+                pauses.append(t.split(' | Weiter')[0])
+                if len(pauses) == 1: shot(pg, 'runden_pause')
+        if pg.evaluate("!!document.querySelector('.lesson .chg.blind')"):
+            if not blind: shot(pg, 'runden_blind')
+            blind = True
+        if pg.evaluate("!!document.querySelector('.lesson .chg.blind.peek')"): peek = True
+    r['secs'] = round(time.time() - t0, 1)
+    r['heads'] = heads; r['pauses'] = pauses; r['blind'] = blind; r['peek'] = peek
+    r['done'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:200] if pg.locator('.lesson .step.done').count() else 'nicht fertig'
+    r['chg'] = pg.evaluate("GTApp.st().chg['Am|C'] || null")
+    r['errors'] = errs[:6]
+    shot(pg, 'runden_fertig')
+    b.close()
+    results['runden'] = r
+
+SCEN = {'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

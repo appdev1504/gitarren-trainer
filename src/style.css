@@ -1071,3 +1071,27 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .tstep .btn{min-width:66px;padding:8px 10px}
 .tsheet .tpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:8px 0 6px}
 .tsheet .tpre button{padding-left:2px;padding-right:2px;white-space:nowrap}
+
+/* ---------- v0.14: Griffwechsel in Runden ---------- */
+.chg{position:relative}
+.chg-round{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;text-align:center}
+.chg-round .rn{font-size:15px}
+.chg-round .rdots{display:inline-flex;gap:5px}
+.chg-round .rdots i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.chg-round .rdots i.done{background:var(--ok)}.chg-round .rdots i.now{background:var(--primary)}
+.chg-round .rg{flex-basis:100%;color:var(--muted);font-size:13px}
+.chg .msg.good{color:var(--ok);font-weight:600}
+.chg.blind .chg-now .cdiag{visibility:hidden}
+.chg.blind.peek .chg-now .cdiag{visibility:visible;animation:peekin .3s ease}
+@keyframes peekin{from{opacity:0}to{opacity:1}}
+.chg-pause{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;text-align:center;background:color-mix(in srgb,var(--card) 94%,transparent);border-radius:18px}
+.chg-pause[hidden]{display:none}
+.chg-pause h3{font-family:var(--fhead);font-size:24px;margin:0}
+.chg-pause p{margin:0;max-width:420px;line-height:1.4}
+.chg-pause .nxr{color:var(--muted)}
+.chg-pause .btn{margin-top:8px;min-width:150px}
+@media (orientation:landscape) and (max-height:540px){
+  .chg.rounds .chg-round{grid-column:1/-1;grid-row:1}
+  .chg.rounds .chg-now,.chg.rounds .chg-next{grid-row:2}
+  .chg.rounds .chg-stat{grid-row:2}
+}

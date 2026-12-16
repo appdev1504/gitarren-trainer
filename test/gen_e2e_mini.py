@@ -2,7 +2,8 @@
 g_mini.wav: Mini-G angeschlagen · em_strings.wav: Em Saite für Saite · open_w60.wav: Leersaiten alle 2 s
 c_am.wav: C und Am im Wechsel · open_du60.wav: Leersaiten ab und auf in Achteln (60 BPM)
 open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)
-open_d60_off.wav: Abschläge bewusst zu früh und zu spät (Timing-Anzeige)"""
+open_d60_off.wav: Abschläge bewusst zu früh und zu spät (Timing-Anzeige)
+c_am_long.wav: C und Am im Wechsel, lang genug für drei Runden Griffwechsel"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_audio import strum, pluck, seq, write, SHAPES, STRINGS, SR
@@ -44,6 +45,12 @@ if __name__ == '__main__':
         ev.append((t, strum(SHAPES['C'] if k % 2 == 0 else SHAPES['Am'], 1.4, 'down', amp=0.5)))
         t += 1.5
     write(f'{OUT}/c_am.wav', seq(ev, t + 0.5))
+
+    ev, t = [], 0.4
+    for k in range(48):
+        ev.append((t, strum(SHAPES['C'] if k % 2 == 0 else SHAPES['Am'], 1.3, 'down', amp=0.5)))
+        t += 1.4
+    write(f'{OUT}/c_am_long.wav', seq(ev, t + 0.5))
 
     ev, t = [], 0.4
     for k in range(40):

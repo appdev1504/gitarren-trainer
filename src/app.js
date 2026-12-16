@@ -1507,18 +1507,33 @@
     return { keep: new Set(m.keep.map(k => k.s)), glide: new Set([...m.slide.map(x => x.s), ...m.hop.map(h => h.to)]) };
   }
 
-  function runChange(box, o, chords, reps, secs, cb, capo = 0) {
+  // Griffwechsel üben. rounds > 1: mehrere Runden, damit der Wechsel wirklich sitzt:
+  // Runde 1 in Ruhe mit Griffbild, Runde 2 zügiger mit Ziel-Zeit, Runde 3 aus dem Kopf (Griffbild erst, wenn du hängst)
+  function runChange(box, o, chords, reps, secs, cb, capo = 0, rounds = 1) {
     let i = 0, n = 0, chk = null, t0 = performance.now(), lastOk = 0, times = [];
+    let round = 1, paused = false, goal = 0, peek = false;
+    const all = [], RN = ['In Ruhe', 'Zügiger', 'Aus dem Kopf'];
     const tgt = k => chords[k % chords.length];
-    box.innerHTML = `<div class="chg">
+    const avgOf = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 9);
+    box.innerHTML = `<div class="chg${rounds > 1 ? ' rounds' : ''}">
+      ${rounds > 1 ? `<div class="chg-round"><b class="rn"></b><span class="rdots">${Array.from({ length: rounds }, () => '<i></i>').join('')}</span><small class="rg"></small></div>` : ''}
       <div class="chg-now"><span class="lbl">Greif</span><div class="cname"></div><div class="cdiag"></div></div>
       <div class="chg-next"><span class="lbl">Danach</span><div class="cname sm"></div></div>
       <div class="chg-stat"><b class="cnt">0</b><span>${reps ? 'von ' + reps + ' Wechseln' : 'Wechsel'}</span>${secs ? '<b class="tm">' + secs + '</b><span>Sekunden</span>' : ''}</div>
       <p class="ctip" aria-live="polite"></p>
-      <p class="msg">Schlag den Akkord an</p>${meterHTML()}</div>`;
+      <p class="msg">Schlag den Akkord an</p>${meterHTML()}
+      <div class="chg-pause" hidden></div></div>`;
+    const root = $('.chg', box);
     let since = performance.now(), tipped = false;
+    const roundHead = () => {
+      if (rounds < 2) return;
+      $('.rn', box).textContent = `Runde ${round} von ${rounds} · ${RN[Math.min(round, 3) - 1]}`;
+      $$('.rdots i', box).forEach((d, k) => { d.classList.toggle('done', k < round - 1); d.classList.toggle('now', k === round - 1); });
+      $('.rg', box).textContent = round === 2 && goal ? `Ziel: unter ${fmt1(goal)} s pro Wechsel` : round >= 3 ? 'Ohne Griffbild. Hängst du, erscheint es.' : 'Lass dir Zeit, sauber vor schnell.';
+      root.classList.toggle('blind', round >= 3);
+    };
     const show = () => {
-      const prev = i > 0 ? tgt(i - 1) : null, tip = prev ? changeTip(prev, tgt(i)) : '';
+      const prev = i > 0 ? tgt(i - 1) : null, tip = prev && round < 3 ? changeTip(prev, tgt(i)) : '';
       $('.chg-now .cname', box).innerHTML = U.cnH(tgt(i));
       $('.chg-now .cdiag', box).innerHTML = U.diagram(tgt(i), Object.assign({ lefty: st.settings.lefty }, changeMarks(prev, tgt(i))));
       $('.chg-next .cname', box).innerHTML = U.cnH(tgt(i + 1));
@@ -1526,19 +1541,46 @@
       ct.textContent = tip;
       ct.hidden = !tip;
       chk = new R.ChordCheck(A.det, tgt(i), capo, st.settings.sens, i > 0 ? 0.25 : 0);
-      since = performance.now(); tipped = false;
+      since = performance.now(); tipped = false; peek = false;
+      root.classList.remove('peek');
     };
+    roundHead();
     show();
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearInterval(id);
-      const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 9;
-      cb(n, avg);
+      // Gewertet wird die letzte Runde: so zählt, wie gut der Wechsel am Ende sitzt
+      cb(n + all.length, avgOf(times.length ? times : all), { rounds: round, all });
+    };
+    const nextRound = () => {
+      const avg = avgOf(times), best = times.length ? Math.min(...times) : 0;
+      all.push(...times);
+      if (round === 1) goal = Math.max(1.2, Math.min(3, Math.round(avg * 0.8 * 10) / 10));
+      paused = true;
+      const nextName = RN[Math.min(round + 1, 3) - 1];
+      const nextTxt = round + 1 === 2 ? `Runde 2: zügiger. Ziel: unter ${fmt1(goal)} s.` : `Runde ${round + 1}: ${nextName.toLowerCase()}. Das Griffbild kommt nur, wenn du hängst.`;
+      const pz = $('.chg-pause', box);
+      pz.innerHTML = `<h3>Runde ${round} geschafft</h3><p>Ø ${fmt1(avg)} s pro Wechsel${best ? `, schnellster ${fmt1(best)} s` : ''}.${round === 2 && goal ? (avg <= goal ? ' Ziel erreicht!' : ' Fast, das Ziel bleibt.') : ''}</p><p class="nxr">${esc(nextTxt)}</p><button class="btn primary" data-goon>Weiter <span class="cd">4</span></button>`;
+      pz.hidden = false;
+      let left = 4;
+      const go = () => {
+        if (!paused) return;
+        clearInterval(cdI);
+        pz.hidden = true;
+        round++; i = 0; n = 0; times = []; paused = false;
+        $('.cnt', box).textContent = 0;
+        roundHead(); show();
+        $('.msg', box).textContent = 'Schlag den ersten Akkord an';
+      };
+      const cdI = setInterval(() => { left--; const c = $('.cd', pz); if (c) c.textContent = left; if (left <= 0) go(); }, 1000);
+      o.add(() => clearInterval(cdI));
+      $('[data-goon]', pz).addEventListener('click', go);
     };
     const id = setInterval(() => {
       updMeter(box);
+      if (paused) return;
       if (secs) {
         const left = Math.max(0, secs - (performance.now() - t0) / 1000);
         $('.tm', box).textContent = Math.ceil(left);
@@ -1548,16 +1590,21 @@
       const msg = $('.msg', box);
       if (s === 'ok') {
         const now = performance.now();
-        if (i > 0) { n++; const dt = (now - lastOk) / 1000; times.push(dt); recordChange(tgt(i - 1), tgt(i), dt); }
+        let dt = 0;
+        if (i > 0) { n++; dt = (now - lastOk) / 1000; times.push(dt); recordChange(tgt(i - 1), tgt(i), dt); }
         lastOk = now;
         $('.cnt', box).textContent = n;
         box.classList.add('flash'); setTimeout(() => box.classList.remove('flash'), 250);
         i++;
-        if (reps && n >= reps) return finish();
+        if (reps && n >= reps) { if (round < rounds) return nextRound(); return finish(); }
         show();
-        msg.textContent = i === 1 ? 'Gut! Jetzt wechseln.' : times.length ? `${times[times.length - 1].toFixed(1).replace('.', ',')} s` : '';
+        msg.textContent = i === 1 ? 'Gut! Jetzt wechseln.' : dt ? `${fmt1(dt)} s${round === 2 && goal ? (dt <= goal ? ' · unter dem Ziel' : '') : ''}` : '';
+        msg.classList.toggle('good', !!(round === 2 && goal && dt && dt <= goal));
       } else if (s === 'wrong') msg.textContent = wrongHint(chk, tgt(i));
-      else if (!tipped && !secs && performance.now() - since > 12000) {
+      else if (!peek && round >= 3 && performance.now() - since > 5000) {
+        // Aus dem Kopf, aber hängst du: Griffbild als Hilfe einblenden
+        peek = true; root.classList.add('peek');
+      } else if (!tipped && !secs && performance.now() - since > 12000) {
         // Hängt ein Wechsel lange: ruhig bleiben, kleiner Trick statt Druck
         tipped = true;
         msg.textContent = 'Lass dir Zeit. Forme den Griff kurz in der Luft und setz dann alle Finger zusammen auf.';
@@ -2790,7 +2837,11 @@
         sub.add(() => clearInterval(id));
         return;
       }
-      if (s.t === 'change') return runChange(ex, sub, s.chords, s.reps, 0, (n, avg) => { if (n >= 2) revChange(s.chords[0], s.chords[1], avg); nx(avg <= 1.8 ? 1 : avg <= 3.5 ? 0.8 : 0.6); }, s.capo || 0);
+      if (s.t === 'change') {
+        // Wechsel wirklich mehrfach üben: in Lektionen und im Drill drei Runden, im Song-Weg zwei, beim Wiederholen eine
+        const rounds = s.rounds || (cfg.kind === 'lesson' || cfg.kind === 'drill' ? 3 : cfg.kind === 'stage' ? 2 : 1);
+        return runChange(ex, sub, s.chords, s.reps, 0, (n, avg) => { if (n >= 2) revChange(s.chords[0], s.chords[1], avg); nx(avg <= 1.8 ? 1 : avg <= 3.5 ? 0.8 : 0.6); }, s.capo || 0, rounds);
+      }
       if (s.t === 'rhythm') {
         const song = { id: 'rhythm', title: 'Im Takt', bpm: s.bpm, beats: 4, groove: 'click', pattern: s.pattern, capo: s.capo || 0, sections: [{ name: '', bars: s.chords }], form: [0] };
         const pb = document.createElement('div');
