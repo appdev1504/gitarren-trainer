@@ -93,7 +93,13 @@
           ]
         }
       ],
-      milestones: [{ after: 'l0-song1', song: 'tom-dooley' }, { after: 'l0-gcd', song: 'something-in-the-orange' }]
+      // Song-Stationen gehören fest zum Pfad: geschafft, wenn der Song langsam im Takt sitzt (Song-Weg bis „Langsam im Takt“)
+      milestones: [
+        { after: 'l0-song1', song: 'lady-may', lv: 'einstieg', why: 'Dein erster Country-Song: Tyler Childers mit Mini-G und Mini-D' },
+        { after: 'l0-c', song: 'broken-window-serenade', lv: 'einstieg', why: 'Nur zwei Griffe: Mini-C und Em' },
+        { after: 'l0-gcd', song: 'whiskey-bent-and-hell-bound', lv: 'einstieg', why: 'Hank Williams Jr. mit drei Mini-Griffen' },
+        { after: 'l0-gcd', song: 'something-in-the-orange', lv: 'einstieg', why: 'Zach Bryan: Em, Mini-C, Mini-G, Mini-D' }
+      ]
     },
     {
       id: 'l1', title: 'Level 1 · Volle Griffe', sub: 'Aus Mini-G, Mini-C und Mini-D werden volle Griffe. Dazu zwei und vier Schläge pro Takt',
@@ -109,23 +115,25 @@
           ]
         },
         {
-          id: 'l1-c', title: 'Volles C: Finger für Finger', min: 5,
-          steps: [
-            { t: 'info', title: 'Vom Mini-C zum vollen C', chord: 'C', text: 'Der **Zeigefinger** bleibt auf der B-Saite im 1. Bund. Dazu kommt der **Mittelfinger** auf die D-Saite im 2. Bund und der **Ringfinger** auf die A-Saite im 3. Bund, wie eine Treppe. Ab der A-Saite anschlagen.' },
-            { t: 'chord', chord: 'C', reps: 3 },
-            { t: 'check', chord: 'C', text: 'Saite für Saite. Klingt die hohe e-Saite dumpf, liegt der Zeigefinger zu flach.' },
-            { t: 'change', chords: ['G', 'C'], reps: 6 },
-            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'C', 'C'], bpm: 60, pattern: 'w', title: 'G und C im Takt' }
-          ]
-        },
-        {
           id: 'l1-d', title: 'Volles D: Finger für Finger', min: 5,
           steps: [
             { t: 'info', title: 'Vom Mini-D zum vollen D', chord: 'D', text: '**Zeigefinger** (G-Saite, 2. Bund) und **Ringfinger** (B-Saite, 3. Bund) bleiben wie beim Mini-D. Dazu kommt der **Mittelfinger** auf die hohe e-Saite im 2. Bund, es entsteht ein kleines Dreieck. Nur die vier dünnen Saiten anschlagen.' },
             { t: 'chord', chord: 'D', reps: 3 },
             { t: 'check', chord: 'D' },
             { t: 'change', chords: ['G', 'D'], reps: 6 },
-            { t: 'change', chords: ['C', 'D'], reps: 6, text: 'Von C nach D wandern alle Finger. Tipp: Zeigefinger zuerst, dann die beiden anderen.' }
+            { t: 'change', chords: ['Em', 'D'], reps: 6, text: 'Von Em nach D wandern alle Finger. Tipp: Zeigefinger zuerst, dann die beiden anderen.' },
+            { t: 'rhythm', chords: ['G', 'G', 'D', 'D', 'G', 'G', 'D', 'D'], bpm: 60, pattern: 'w', title: 'G und D im Takt' }
+          ]
+        },
+        {
+          id: 'l1-c', title: 'Volles C: Finger für Finger', min: 5,
+          steps: [
+            { t: 'info', title: 'Vom Mini-C zum vollen C', chord: 'C', text: 'Der **Zeigefinger** bleibt auf der B-Saite im 1. Bund. Dazu kommt der **Mittelfinger** auf die D-Saite im 2. Bund und der **Ringfinger** auf die A-Saite im 3. Bund, wie eine Treppe. Ab der A-Saite anschlagen.' },
+            { t: 'chord', chord: 'C', reps: 3 },
+            { t: 'check', chord: 'C', text: 'Saite für Saite. Klingt die hohe e-Saite dumpf, liegt der Zeigefinger zu flach.' },
+            { t: 'change', chords: ['G', 'C'], reps: 6 },
+            { t: 'change', chords: ['C', 'D'], reps: 6, text: 'Von C nach D wandern alle Finger. Tipp: Zeigefinger zuerst, dann die beiden anderen.' },
+            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'G', 'G', 'C', 'C'], bpm: 60, pattern: 'w', title: 'G und C im Takt' }
           ]
         },
         {
@@ -171,12 +179,25 @@
           ]
         }
       ],
-      // Meilensteine: Song-Wege, die nach einer Lektion auf dem Lernpfad freigeschaltet werden
-      milestones: [{ after: 'l1-song2', song: 'wagon-wheel' }, { after: 'l1-gcd', song: 'whiskey-bent-and-hell-bound' }]
+      // Song-Stationen (siehe Level 0): Songs mit genau den Griffen, die gerade dran sind
+      milestones: [
+        { after: 'l1-d', song: 'lady-may', lv: 'leicht', why: 'Lady May jetzt mit vollem G und D' },
+        { after: 'l1-c', song: 'whiskey-bent-and-hell-bound', lv: 'leicht', why: 'G, D und C, alle voll gegriffen' },
+        { after: 'l1-gcd', song: 'wagon-wheel', lv: 'leicht', why: 'Der Lagerfeuer-Klassiker mit G, D, Em und C' },
+        { after: 'l1-song2', song: 'feathered-indians', lv: 'leicht', why: 'Tyler Childers mit G, D, C und Em' }
+      ]
     },
     {
-      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Basstöne, Boom-Chick, A, E, Am, Septakkorde',
+      id: 'l2', title: 'Level 2 · Country-Rhythmus', sub: 'Am, Basstöne, Boom-Chick, A, E und Septakkorde, ein neuer Griff pro Lektion',
       lessons: [
+        {
+          id: 'l2-am', title: 'A-Moll', min: 4,
+          steps: [
+            { t: 'info', title: 'Die E-Form, eine Saite versetzt', chord: 'Am', text: 'Gleiche Griffform wie E-Dur, nur um eine Saite Richtung Boden versetzt: Zeigefinger B-Saite 1. Bund, Mittelfinger D-Saite 2. Bund, Ringfinger G-Saite 2. Bund. Ab der A-Saite anschlagen.' },
+            { t: 'chord', chord: 'Am', reps: 3 },
+            { t: 'change', chords: ['Am', 'C'], reps: 8 }
+          ]
+        },
         {
           id: 'l2-bass', title: 'Einzelne Basstöne', min: 4,
           steps: [
@@ -210,22 +231,23 @@
           ]
         },
         {
-          id: 'l2-am', title: 'A-Moll', min: 4,
+          id: 'l2-sept', title: 'D7: dein erster Septakkord', min: 4,
           steps: [
-            { t: 'info', title: 'Die E-Form, eine Saite versetzt', chord: 'Am', text: 'Gleiche Griffform wie E-Dur, nur um eine Saite Richtung Boden versetzt: Zeigefinger B-Saite 1. Bund, Mittelfinger D-Saite 2. Bund, Ringfinger G-Saite 2. Bund. Ab der A-Saite anschlagen.' },
-            { t: 'chord', chord: 'Am', reps: 3 },
-            { t: 'change', chords: ['Am', 'C'], reps: 8 }
+            { t: 'info', title: 'Der Country-Sound', chord: 'D7', text: 'Septakkorde ziehen zum nächsten Akkord hin, typisch für Klassiker und Western Swing. D7: Zeigefinger B-Saite 1. Bund, Mittelfinger G-Saite 2. Bund, Ringfinger hohe e-Saite 2. Bund. Nur die vier dünnen Saiten anschlagen.' },
+            { t: 'chord', chord: 'D7', reps: 3 },
+            { t: 'change', chords: ['G', 'D7'], reps: 6 },
+            { t: 'rhythm', chords: ['G', 'G', 'D7', 'D7', 'G', 'G', 'D7', 'G'], bpm: 66, pattern: 'h', title: 'G und D7 im Takt' }
           ]
         },
         {
-          id: 'l2-sept', title: 'Septakkorde: D7, A7, E7', min: 6,
+          id: 'l2-a7', title: 'A7 und E7', min: 5,
           steps: [
-            { t: 'info', title: 'Der Country-Sound', chord: 'D7', text: 'Septakkorde ziehen zum nächsten Akkord hin, typisch für Klassiker und Western Swing. D7: Zeigefinger B-Saite 1. Bund, Mittelfinger G-Saite 2. Bund, Ringfinger hohe e-Saite 2. Bund.' },
-            { t: 'chord', chord: 'D7', reps: 2 },
-            { t: 'info', title: 'A7 und E7', chord: 'A7', text: 'A7 ist A ohne Mittelfinger. Bei E7 lässt du den Ringfinger von E weg.' },
-            { t: 'chord', chord: 'A7', reps: 2 },
-            { t: 'chord', chord: 'E7', reps: 2 },
-            { t: 'change', chords: ['G', 'D7'], reps: 6 }
+            { t: 'info', title: 'Weniger Finger als A und E', chord: 'A7', text: 'A7 ist A ohne Mittelfinger: Zeigefinger D-Saite 2. Bund, Ringfinger B-Saite 2. Bund, die G-Saite klingt leer. Ab der A-Saite anschlagen.' },
+            { t: 'chord', chord: 'A7', reps: 3 },
+            { t: 'change', chords: ['D', 'A7'], reps: 6 },
+            { t: 'info', title: 'E7', chord: 'E7', text: 'Bei E7 lässt du den Ringfinger von E weg: Mittelfinger A-Saite 2. Bund, Zeigefinger G-Saite 1. Bund. Alle sechs Saiten.' },
+            { t: 'chord', chord: 'E7', reps: 3 },
+            { t: 'change', chords: ['A', 'E7'], reps: 6 }
           ]
         },
         {
@@ -256,8 +278,16 @@
           ]
         }
       ],
-      milestones: [{ after: 'l2-am', song: 'deeper-than-the-holler' }, { after: 'l2-b7', song: 'diggin-up-bones' }, { after: 'l2-songs', song: 'folsom-prison-blues' },
-        { after: 'l2-sept', song: 'old-habits' }, { after: 'l2-b7', song: 'family-tradition' }]
+      milestones: [
+        { after: 'l2-am', song: 'heartache-medication', lv: 'leicht', why: 'Jon Pardi mit G, Am und D' },
+        { after: 'l2-boom', song: 'deeper-than-the-holler', lv: 'leicht', why: 'Randy Travis mit G, C, Am, D und Em' },
+        { after: 'l2-a', song: 'old-habits', lv: 'leicht', why: 'Hank Williams Jr. mit D, G und A' },
+        { after: 'l2-e', song: 'all-my-rowdy-friends', lv: 'leicht', why: 'Hank Williams Jr. mit A, D und E' },
+        { after: 'l2-a7', song: 'old-habits', lv: 'orig', why: 'Old Habits im Original mit A7 und D7' },
+        { after: 'l2-b7', song: 'family-tradition', lv: 'leicht', why: 'Hank Williams Jr. mit E, A und B7' },
+        { after: 'l2-songs', song: 'folsom-prison-blues', lv: 'leicht', why: 'Johnny Cash mit E, A und B7' },
+        { after: 'l2-songs', song: 'diggin-up-bones', lv: 'leicht', why: 'Randy Travis mit E, A und B7' }
+      ]
     },
     {
       id: 'l3', title: 'Level 3 · Griffe für deine Songs', sub: 'Cadd9, F, Kapo, G/B und Bm. Damit gehen Childers, Strait und Travis',
@@ -274,10 +304,17 @@
           ]
         },
         {
-          id: 'l3-f', title: 'F ohne Angst: erst Fmaj7, dann F', min: 6,
+          id: 'l3-fmaj7', title: 'Fmaj7: F ohne Barré', min: 4,
           steps: [
             { t: 'info', title: 'Fmaj7 als Einstieg', chord: 'Fmaj7', text: 'Wie C, nur rutschen Ring- und Mittelfinger je eine Saite weiter Richtung Boden: Ringfinger D-Saite 3. Bund, Mittelfinger G-Saite 2. Bund. Der Zeigefinger bleibt auf der B-Saite im 1. Bund. Ab der D-Saite anschlagen. Klingt weich und passt fast überall, wo F steht.' },
-            { t: 'chord', chord: 'Fmaj7', reps: 2 },
+            { t: 'chord', chord: 'Fmaj7', reps: 3 },
+            { t: 'change', chords: ['C', 'Fmaj7'], reps: 8, text: 'Ring- und Mittelfinger behalten ihre Form und wandern nur eine Saite weiter. Der Zeigefinger bleibt, wo er ist.' },
+            { t: 'rhythm', chords: ['G', 'G', 'Fmaj7', 'Fmaj7', 'C', 'C', 'G', 'G'], bpm: 66, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l3-f', title: 'F mit kleinem Barré', min: 5,
+          steps: [
             { t: 'info', title: 'Das kleine Barré', chord: 'F', text: 'Jetzt legt sich der Zeigefinger flach über B- und hohe e-Saite im 1. Bund. Roll ihn leicht auf die Daumenseite, dann drückt die harte Kante. Ringfinger D-Saite 3. Bund, Mittelfinger G-Saite 2. Bund. Ab der D-Saite anschlagen.' },
             { t: 'chord', chord: 'F', reps: 3 },
             { t: 'change', chords: ['C', 'F'], reps: 8, text: 'Ring- und Mittelfinger behalten ihre Form und wandern nur eine Saite weiter. Der Zeigefinger bleibt im 1. Bund und legt sich flach.' },
@@ -306,10 +343,18 @@
           ]
         },
         {
-          id: 'l3-bm', title: 'Bm: erst leicht, dann mit Barré', min: 6,
+          id: 'l3-bm7', title: 'Bm7: Moll ohne Barré', min: 4,
           steps: [
             { t: 'info', title: 'Bm7 als Brücke', chord: 'Bm7', text: 'Bm7 ist die leichte Schwester von Bm: Zeigefinger A-Saite 2. Bund, Mittelfinger G-Saite 2. Bund, Ringfinger hohe e-Saite 2. Bund. Ab der A-Saite anschlagen. Passt fast überall, wo Bm steht.' },
-            { t: 'chord', chord: 'Bm7', reps: 2 },
+            { t: 'chord', chord: 'Bm7', reps: 3 },
+            { t: 'change', chords: ['D', 'Bm7'], reps: 6 },
+            { t: 'change', chords: ['G', 'Bm7'], reps: 6 },
+            { t: 'rhythm', chords: ['D', 'D', 'Bm7', 'Bm7', 'G', 'G', 'A', 'A'], bpm: 66, pattern: 'h' }
+          ]
+        },
+        {
+          id: 'l3-bm', title: 'Bm mit Barré', min: 5,
+          steps: [
             { t: 'info', title: 'Das Barré im 2. Bund', chord: 'Bm', text: 'Der Zeigefinger liegt flach von der A-Saite bis zur hohen e-Saite im 2. Bund. Ringfinger D-Saite 4. Bund, kleiner Finger G-Saite 4. Bund, Mittelfinger B-Saite 3. Bund. Das ist die Am-Form, zwei Bünde höher, mit dem Zeigefinger als Kapo. Nylonsaiten sind weich, das hilft.' },
             { t: 'chord', chord: 'Bm', reps: 3 },
             { t: 'change', chords: ['D', 'Bm'], reps: 6 },
@@ -319,8 +364,13 @@
         }
       ],
       milestones: [
-        { after: 'l3-cadd9', song: 'feathered-indians' }, { after: 'l3-f', song: 'whitehouse-road' }, { after: 'l3-kapo', song: 'country-roads' },
-        { after: 'l3-gb', song: 'lady-may' }, { after: 'l3-bm', song: 'forever-and-ever-amen' }, { after: 'l3-bm', song: 'check-yes-or-no' }
+        { after: 'l3-cadd9', song: 'feathered-indians', lv: 'orig', why: 'Feathered Indians im Original mit Cadd9' },
+        { after: 'l3-fmaj7', song: 'whitehouse-road', lv: 'leicht', why: 'Tyler Childers mit G, Fmaj7 und C' },
+        { after: 'l3-f', song: 'white-horse', lv: 'orig', why: 'Chris Stapleton mit Am, F, C und G' },
+        { after: 'l3-kapo', song: 'country-roads', lv: 'orig', why: 'John Denver mit Kapo' },
+        { after: 'l3-gb', song: 'lady-may', lv: 'orig', why: 'Lady May im Original mit Basslauf' },
+        { after: 'l3-bm7', song: 'check-yes-or-no', lv: 'leicht', why: 'George Strait mit D, A, G und Bm7' },
+        { after: 'l3-bm', song: 'forever-and-ever-amen', lv: 'orig', why: 'Randy Travis im Original' }
       ]
     },
     { id: 'l4', title: 'Level 4 · Fingerpicking & Travis', sub: 'Daumen-Wechselbass, Pinch, Lady-May-Feeling', soon: 'kommt bald', lessons: [] },

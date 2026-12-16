@@ -1131,8 +1131,19 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .cal-sum span { color: var(--muted); font-size: .92rem; }
 .gate-ic.ok { color: var(--ok); }
 .btnrow.left { justify-content: flex-start; }
-@media (orientation: landscape) and (max-height: 520px) {
-  .cal-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 18px; }
-  .cal-step > .cal-k, .cal-step > h3 { grid-column: 1 / -1; }
-  .cal-step .bigdiag { grid-row: span 4; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .ovb.center.calib, .ovb.center.calib:has(.bigdiag) { display: flex; max-width: 900px; }
+  .cal-step.dg { width: 100%; text-align: center; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: 24px; row-gap: 4px; }
+  .cal-step.dg > * { grid-column: 2; }
+  .cal-step.dg > .cal-k { grid-column: 1 / -1; }
+  .cal-step.dg > .bigdiag { grid-column: 1; grid-row: 2 / span 6; width: 100%; }
 }
+/* v0.14 Lernpfad: Song-Stationen, Festigen */
+.pn.song.cur .pc{box-shadow:0 4px 0 color-mix(in srgb,var(--straw) 45%,var(--line)),0 0 0 6px color-mix(in srgb,var(--straw) 25%,transparent)}
+.pn.song.done .pc .ic{fill:none;stroke:#fff}
+.pn.fest .pc{color:var(--ok);background:radial-gradient(circle,var(--card) 0 56%,transparent 57%),conic-gradient(var(--ok) var(--p),var(--line) 0);box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 45%,var(--line))}
+.pn.fest .pt em{color:var(--ok)}
+.pn.fest.open .pc::after{border-color:var(--ok)}
+.unlock.next{background:color-mix(in srgb,var(--primary) 10%,var(--card));border-color:color-mix(in srgb,var(--primary) 35%,transparent)}
+.unlock.next>.ic{color:var(--primary);fill:none}
+.cal-step .cname{font-family:var(--fhead);font-size:2rem;font-weight:700;line-height:1.1;margin:2px 0}

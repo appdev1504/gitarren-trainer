@@ -1,5 +1,5 @@
 """Ende-zu-Ende: echte Seite in Chrome, Mikrofon = WAV-Datei. python3 test/e2e.py [szenario]"""
-import os, sys, time, subprocess, json
+import os, json, sys, time, subprocess, json
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1603,7 +1603,128 @@ def einmessen(p):
     b.close()
     results['einmessen'] = r
 
-SCEN = {'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def pfad(p):
+    # v0.14: Lernpfad mit Song-Stationen und Festigen
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True)
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    done = ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d']
+    pg.add_init_script("""(() => { if (localStorage.getItem('guitarpal.v1')) return; const L = {}; %s.forEach(id => L[id] = { stars: 2, plays: 1, last: 1 });
+      localStorage.setItem('guitarpal.v1', JSON.stringify({ onboarded: true, lessons: L })); })()""" % json.dumps(done))
+    pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+    r['next0'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id; })()")
+    # Lektion „Dein erster Song“ durchklicken (Übungen überspringen), dann „Weiter“
+    pg.evaluate("GTApp.openLesson('l0-song1')"); pg.wait_for_timeout(500)
+    for k in range(12):
+        if pg.locator('.lesson .step.done').count(): break
+        if pg.locator('.lesson .lbody [data-next]').count() and pg.locator('.lesson .lbody [data-next]').first.is_visible(): pg.locator('.lesson .lbody [data-next]').first.click()
+        elif pg.locator('.lesson [data-skip]').count(): pg.locator('.lesson [data-skip]').first.click()
+        pg.wait_for_timeout(450)
+    r['ende'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:300] if pg.locator('.lesson .step.done').count() else 'kein Ende'
+    shot(pg, 'pfad_lektion_ende')
+    pg.locator('.lesson .step.done [data-nn]').click(); pg.wait_for_timeout(800)
+    r['danach'] = pg.evaluate("(() => { const o = [...document.querySelectorAll('.ov.in')].pop(); return o ? (o.querySelector('h2') || {}).textContent + ' | ' + ((o.querySelector('.swhead h3, .swb h3, .swb h2') || {}).textContent || '') : 'nichts'; })()")
+    shot(pg, 'pfad_songweg')
+    pg.evaluate("[...document.querySelectorAll('.ov.in [data-close]')].reverse().forEach(b => b.click())"); pg.wait_for_timeout(500)
+    pg.locator('#tabs [data-tab="kurs"]').click(); pg.wait_for_timeout(500)
+    r['kurs1'] = pg.evaluate("[...document.querySelectorAll('.lvl:first-of-type .pn')].map(n => n.className.replace('pn ', '') + ':' + n.querySelector('b').textContent).slice(4, 11)")
+    shot(pg, 'pfad_kurs_station')
+    # Station geschafft: Song-Weg bis „Langsam im Takt“ bestanden
+    pg.evaluate("""(() => { const s = GTApp.st(); ['anhoeren','griffe','wechsel','teile','langsam'].forEach(k => s.stages['lady-may~einstieg:' + k] = { stars: 2, plays: 1 }); })()""")
+    r['next1'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id + (n.festigen ? ' (festigen)' : ''); })()")
+    # Wackliger Wechsel: Mini-G ↔ Mini-D dauert 3,4 s → vor Mini-C erst ein Song mit bekannten Griffen
+    pg.evaluate("""(() => { const s = GTApp.st(); s.lessons['l0-song1'] = { stars: 2, plays: 1 }; s.chg['D*|G*'] = { n: 6, avg: 3.4 }; })()""")
+    r['next2'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id + (n.festigen ? ' (festigen: ' + n.why + ')' : ''); })()")
+    pg.evaluate("GTApp.go('heute')"); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.go('kurs')"); pg.wait_for_timeout(500)
+    r['kurs2'] = pg.evaluate("[...document.querySelectorAll('.lvl:first-of-type .pn')].map(n => n.className.replace('pn ', '') + ':' + n.querySelector('b').textContent).slice(6, 11)")
+    pg.evaluate("document.querySelector('.pn.fest') && document.querySelector('.pn.fest').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(300)
+    shot(pg, 'pfad_kurs_festigen')
+    pg.evaluate("GTApp.go('heute')"); pg.wait_for_timeout(500)
+    r['heute'] = pg.locator('.card.next').first.inner_text().replace('\n', ' | ')[:200]
+    shot(pg, 'pfad_heute_festigen')
+    r['onpath'] = pg.evaluate("[GTApp.onPath(GTApp.findSong('lady-may~einstieg')), GTApp.onPath(GTApp.findSong('amarillo-by-morning'))]")
+    # alle Stationen: Song da, Stufe vorhanden, Griffe nur aus Gelerntem?
+    r['stationen'] = pg.evaluate("""(() => GTApp.pathList().filter(n => n.kind === 'song').map(n => { const s = GTApp.findSong(n.id); return n.id + (s ? '' : ' FEHLT') + (s && s.lv !== (n.ms.lv === 'orig' ? undefined : n.ms.lv) && n.ms.lv !== 'orig' ? ' STUFE ' + s.lv : ''); }))()""")
+    r['errors'] = errs[:8]
+    b.close()
+    results['pfad'] = r
+
+def ctx_state(b, state):
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True)
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', " + json.dumps(json.dumps(state)) + "); }")
+    pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
+    return pg, errs
+
+
+def tempo(p):
+    # v0.14: Tempo-Knopf im Player und in einer Song-Weg-Etappe (langsamer = Übungsrunde)
+    r = {}
+    st = {'onboarded': True, 'news': '0.20', 'settings': {'latencyMeasured': True},
+          'lessons': {k: {'stars': 3} for k in ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d']},
+          'stages': {f'tom-dooley~einstieg:{k}': {'stars': 3, 'plays': 1, 'last': 1} for k in ['anhoeren', 'griffe', 'wechsel', 'teile']}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = ctx_state(b, st)
+    pg.evaluate("GTApp.openPlayer(GTApp.findSong('tom-dooley'))"); pg.wait_for_timeout(500)
+    r['chip'] = pg.locator('.player-ov .tchip').inner_text().replace('\n', ' ')
+    pg.locator('.player-ov .tchip').click(); pg.wait_for_timeout(300)
+    r['sheet'] = pg.locator('.player-ov .tsheet').inner_text().replace('\n', ' | ')[:200]
+    shot(pg, 'tempo_sheet')
+    pg.locator('.player-ov [data-tpre="0.6"]').click(); pg.wait_for_timeout(300)
+    pg.locator('.player-ov [data-tstep="-0.05"]').click(); pg.wait_for_timeout(300)
+    r['P_tempo'] = pg.evaluate("document.querySelector('.player-ov .pbox')._dbg.P.tempo")
+    r['remembered'] = pg.evaluate("GTApp.st().tempo['tom-dooley']")
+    pg.locator('.player-ov [data-shut]').click(); pg.wait_for_timeout(200)
+    pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.openSongWeg('tom-dooley~einstieg')"); pg.wait_for_timeout(500)
+    pg.locator('.sw [data-stage].primary').first.click(); pg.wait_for_timeout(700)
+    start_mic(pg)
+    r['stage_chip'] = pg.locator('.lesson .tchip').inner_text().replace('\n', ' ') if pg.locator('.lesson .tchip').count() else 'kein Knopf'
+    pg.locator('.lesson .tchip').click(); pg.wait_for_timeout(300)
+    pg.locator('.lesson [data-tpre="0.6"]').click(); pg.wait_for_timeout(300)
+    pg.locator('.lesson [data-shut]').click(); pg.wait_for_timeout(200)
+    r['stage_msg'] = pg.locator('.lesson .pstat .msg').inner_text()
+    pg.evaluate("document.querySelector('.lesson .exbox > div')._dbg.showResult({stars: 3, score: 0.92, mode: 'play', chordAcc: 0.9, timing: 0.9})"); pg.wait_for_timeout(400)
+    pg.locator('.lesson [data-next]').click(); pg.wait_for_timeout(900)
+    r['slowed'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:300]
+    r['stage_rec'] = pg.evaluate("GTApp.st().stages['tom-dooley~einstieg:langsam'] || null")
+    shot(pg, 'tempo_uebungsrunde')
+    r['errors'] = errs[:6]
+    b.close()
+    results['tempo'] = r
+
+
+def station(p):
+    # v0.14: Song-Station im Pfad: „Langsam im Takt“ geschafft → „Weiter im Lernpfad“ öffnet die nächste Lektion
+    r = {}
+    st = {'onboarded': True, 'news': '0.20', 'settings': {'latencyMeasured': True},
+          'lessons': {k: {'stars': 2} for k in ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d', 'l0-song1']},
+          'stages': {f'lady-may~einstieg:{k}': {'stars': 3, 'plays': 1, 'last': 1} for k in ['anhoeren', 'griffe', 'wechsel', 'teile']}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = ctx_state(b, st)
+    r['vorher'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id; })()")
+    pg.evaluate("GTApp.openSongWeg('lady-may~einstieg')"); pg.wait_for_timeout(500)
+    shot(pg, 'station_songweg')
+    pg.locator('.sw [data-stage].primary').first.click(); pg.wait_for_timeout(700)
+    start_mic(pg)
+    r['etappe'] = pg.locator('.lesson h2').first.inner_text()
+    pg.evaluate("document.querySelector('.lesson .exbox > div')._dbg.showResult({stars: 3, score: 0.92, mode: 'play', chordAcc: 0.9, timing: 0.9})"); pg.wait_for_timeout(400)
+    pg.locator('.lesson [data-next]').click(); pg.wait_for_timeout(900)
+    r['ende'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:400]
+    shot(pg, 'station_geschafft')
+    pg.locator('.lesson [data-pathnx]').click(); pg.wait_for_timeout(1200)
+    r['danach'] = pg.evaluate("[...document.querySelectorAll('.ov.in')].map(o => o.className.replace('ov ', '') + ':' + ((o.querySelector('.lbody h2, .ovh h2') || {}).textContent || ''))")
+    r['errors'] = errs[:6]
+    b.close()
+    results['station'] = r
+
+SCEN = {'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

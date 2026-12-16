@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.13.0';
+  const VERSION = '0.14.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -77,6 +77,115 @@
   }
   const allLessons = () => DATA.LEVELS.flatMap(l => l.lessons.map(x => Object.assign({ level: l }, x)));
   function nextLesson() { return allLessons().find(l => !(st.lessons[l.id] && st.lessons[l.id].stars > 0)) || null; }
+
+  /* ---------- Lernpfad: Lektionen und Song-Stationen in einer Reihe ----------
+     Eine Song-Station gehört fest zum Pfad. Geschafft ist sie, wenn der Song langsam im Takt sitzt (Song-Weg-Etappe
+     „Langsam im Takt“ bestanden), auf ihrer Stufe oder einer schwereren. */
+  const stationKey = ms => ms.song + (ms.lv && ms.lv !== 'orig' ? '~' + ms.lv : '');
+  function stationSong(ms) { const base = findSong(ms.song); return base ? lvSong(base, ms.lv || 'orig') : null; }
+  function stageOk(song, sid) {
+    const p = pathState(song), sg = p.stages.find(x => x.id === sid);
+    return sg ? !!sg.passed : !!p.mastered;
+  }
+  function stationDone(ms) {
+    const base = findSong(ms.song);
+    if (!base) return true;
+    const L = lvList(base);
+    let i = L.findIndex(x => x.lv === (ms.lv || 'orig'));
+    if (i < 0) i = L.length - 1;
+    return L.slice(i).some(x => isMastered(x.song.id) || stageOk(x.song, 'langsam'));
+  }
+  function pathList() {
+    const out = [];
+    for (const L of DATA.LEVELS) {
+      if (L.soon) continue;
+      for (const ls of L.lessons) {
+        out.push({ kind: 'lesson', id: ls.id, lesson: ls, L });
+        for (const ms of (L.milestones || [])) if (ms.after === ls.id) out.push({ kind: 'song', id: stationKey(ms), ms, L });
+      }
+    }
+    return out;
+  }
+  const nodeDone = n => (n.kind === 'lesson' ? lessonDone(n.id) : n.festigen ? stageOk(nodeSong(n), 'langsam') : stationDone(n.ms));
+  const nodeSong = n => (n.kind !== 'song' ? null : n.festigen ? findSong(n.id) : stationSong(n.ms));
+  // Nächster Schritt auf dem Pfad. Vor einer Lektion mit neuen Griffen kann ein Festigen-Song stehen.
+  function nextNode() {
+    const list = pathList(), i = list.findIndex(n => !nodeDone(n));
+    if (i < 0) return null;
+    const n = list[i];
+    return (n.kind === 'lesson' && festigen(n, list.slice(0, i))) || n;
+  }
+  function openNode(n, onClose) {
+    if (!n) return;
+    if (n.kind === 'lesson') return openLesson(n.id, onClose);
+    // Song-Station: gleich mit der nächsten offenen Etappe loslegen (der Song-Weg liegt darunter)
+    const id = n.festigen ? n.id : stationKey(n.ms), song = findSong(id), p = song ? pathState(song) : null;
+    return openSongWeg(id, p && p.cur >= 0 ? p.cur : undefined);
+  }
+  // Gehört der Song (diese Stufe) zum Lernpfad? Dann führt „Weiter“ nach der Etappe zurück auf den Pfad.
+  function onPath(song) {
+    if (!song) return false;
+    if (Object.values(st.festigen || {}).some(f => f.song === song.id)) return true;
+    const b = baseOf(song);
+    return pathList().some(n => n.kind === 'song' && n.ms.song === (b ? b.id : song.id));
+  }
+
+  /* ---------- Festigen ----------
+     Bevor eine Lektion neue Griffe bringt: Sitzen die bekannten? Wenn ein Wechsel im Schnitt länger als 2,5 s dauert
+     oder die letzte Song-Station weniger als zwei Sterne hatte, kommt erst ein Song nur mit bekannten Griffen.
+     Höchstens einer vor jeder Lektion; die Lektion bleibt offen, wer will, kann direkt weiter. */
+  function newChordsIn(lesson) {
+    const known = knownChords();
+    return [...new Set(lesson.steps.filter(x => (x.t === 'chord' || x.t === 'info') && x.chord).map(x => x.chord))].filter(c => !known.has(c));
+  }
+  function shakyPairs() {
+    const known = knownChords();
+    return Object.entries(st.chg || {}).filter(([k, v]) => v && v.n >= 4 && v.avg > 2.5 && k.split('|').every(c => known.has(c))).map(([k]) => k.split('|'));
+  }
+  function festigen(n, before) {
+    if (!newChordsIn(n.lesson).length) return null;
+    st.festigen = st.festigen || {};
+    const f = st.festigen[n.id];
+    if (f) {
+      if (f.done) return null;
+      const song = findSong(f.song);
+      if (!song) return null;
+      if (stageOk(song, 'langsam')) { f.done = true; save(); return null; }
+      return { kind: 'song', festigen: true, id: f.song, why: f.why, before: n.id, L: n.L };
+    }
+    const pairs = shakyPairs();
+    const lastSt = [...before].reverse().find(x => x.kind === 'song');
+    const lastSong = lastSt ? stationSong(lastSt.ms) : null, lastRec = lastSong && st.stages[lastSong.id + ':langsam'];
+    const weakSong = !!(lastRec && lastRec.stars < 2);
+    if (!pairs.length && !weakSong) return null;
+    const pick = festigenSong(pairs, lastSong);
+    if (!pick) return null;
+    const why = pairs.length ? `Der Wechsel ${U.cnList(pairs[0], ' ↔ ')} braucht noch Zeit. Erst üben, dann ${U.cnList(newChordsIn(n.lesson))}.` : `${lastSong.title} klappte noch nicht ganz rund. Ein Song mehr mit deinen Griffen, dann geht es weiter.`;
+    st.festigen[n.id] = { song: pick.id, why };
+    save();
+    return { kind: 'song', festigen: true, id: pick.id, why, before: n.id, L: n.L };
+  }
+  // Song nur mit bekannten Griffen, möglichst mit den wackligen Wechseln, Lieblingsinterpreten zuerst
+  function festigenSong(pairs, avoid) {
+    const known = knownChords(), want = new Set(pairs.flat()), cands = [];
+    // Songs aus Stationen und Lektionen kennt man schon: lieber einen neuen
+    const used = new Set(pathList().flatMap(x => (x.kind === 'song' ? [x.ms.song] : x.lesson.steps.filter(y => y.t === 'song').map(y => String(y.song).split('~')[0]))));
+    for (const base of DATA.SONGS) {
+      if (base.group === 'Übungen' || (avoid && baseOf(avoid) && baseOf(avoid).id === base.id)) continue;
+      const L = lvList(base);
+      // die schwerste Stufe, deren Griffe man schon kann
+      for (let k = L.length - 1; k >= 0; k--) {
+        const ch = songChords(L[k].song);
+        if (!ch.every(c => known.has(c))) continue;
+        const hit = ch.filter(c => want.has(c)).length;
+        cands.push({ song: L[k].song, score: hit * 3 + (FAV.includes(base.group) || base.mix ? 2 : 0) + (used.has(base.id) ? 0 : 1.5) - 0.3 * Math.max(0, ch.length - 3) - 0.01 * difficulty(L[k].song) });
+        break;
+      }
+    }
+    cands.sort((a, b) => b.score - a.score);
+    for (const c of cands.slice(0, 12)) if (!stageOk(c.song, 'langsam')) return c.song;
+    return null;
+  }
   function learnedChords() {
     const set = new Set();
     for (const l of allLessons()) {
@@ -432,15 +541,12 @@
   const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.'];
   function nextSong() {
     if (st.goal) { const g = findSong(st.goal); if (g && !isMastered(g.id)) return { song: g, goal: true, reason: 'Hier warst du dran' }; }
-    for (const L of DATA.LEVELS) for (const m of (L.milestones || [])) {
-      if (!lessonDone(m.after)) continue;
-      const b = findSong(m.song);
-      if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Meilenstein auf deinem Lernpfad' };
-    }
+    const nn = nextNode();
+    if (nn && nn.kind === 'song') { const s = nodeSong(nn); if (s) return { song: s, goal: false, reason: nn.festigen ? 'Erst festigen: nur Griffe, die du kannst' : 'Song-Station auf deinem Lernpfad', node: nn }; }
     const known = knownChords();
     if (knownChords(false).size < 2) {
-      const first = (DATA.LEVELS[0].milestones || [])[0], b = first && findSong(first.song);
-      if (b && !bestMastered(b)) return { song: curSong(b), goal: false, reason: 'Dein erster Song, sobald Mini-G und Mini-D sitzen' };
+      const first = (DATA.LEVELS[0].milestones || [])[0], s0 = first && stationSong(first);
+      if (s0 && !stationDone(first)) return { song: s0, goal: false, reason: 'Dein erster Song, sobald Mini-G und Mini-D sitzen' };
     }
     const c = DATA.SONGS.filter(x => x.group !== 'Übungen' && !bestMastered(x))
       .map(x => { const s = curSong(x); return { x: s, miss: songChords(s).filter(ch => !known.has(ch)), d: difficulty(s), fav: FAV.includes(x.group) || x.mix ? 1 : 0 }; })
@@ -627,6 +733,7 @@
   ];
   let tab = 'heute';
   const stack = [];
+  const closeAll = () => stack.slice().reverse().forEach(o => o.close());
 
   function shell() {
     document.body.innerHTML = `
@@ -778,6 +885,12 @@
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.14', title: 'Neu: Songs im Lernpfad, Tempo, Einmessen', btn: ['calib', 'wave', 'Gitarre einmessen'], items: [
+      'Der Lernpfad geht langsamer: ein neuer Griff pro Lektion und dazwischen echte Country-Songs mit genau diesen Griffen. „Weiter“ führt direkt zum Song.',
+      'Sitzen die Wechsel noch nicht, kommt vor neuen Griffen erst ein Song zum Festigen.',
+      'Griffwechsel üben in drei Runden: in Ruhe, zügiger, dann aus dem Kopf.',
+      'Nach jedem Anschlag sagt GuitarPal, ob der Griff sauber klingt oder welche Saite stumpf ist.',
+      'Tempo-Knopf oben rechts in jedem Song. Und unter Werkzeuge: Gitarre einmessen, damit die Erkennung deine Gitarre kennt.'] },
     { id: '0.13', title: 'Neu: Auf anderem Gerät von vorn beginnen', btn: ['handoff', 'qr', 'QR-Code zeigen'], items: [
       'Unter „Ich“ öffnest du GuitarPal per QR-Code oder AirDrop auf einem anderen Gerät. Dort beginnt der Kurs bei null, hier bleibt dein Fortschritt.',
       'Auf jedem Gerät kannst du den Kurs auch von vorn beginnen. Einstellungen und eigene Songs bleiben.'] },
@@ -802,7 +915,8 @@
   }
   VIEWS.heute = () => {
     const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
-    const nl = nextLesson(), stk = streak(), lv = levelOf(st.xp);
+    const nn = nextNode(), nl = nn && nn.kind === 'lesson' ? allLessons().find(l => l.id === nn.id) : null, stk = streak(), lv = levelOf(st.xp);
+    const nsong = nn && nn.kind === 'song' ? nodeSong(nn) : null, nsp = nsong ? pathState(nsong) : null;
     const known = knownChords();
     const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && !bestMastered(s) && songChords(curSong(s)).every(c => known.has(c))).slice(0, 3);
     const hour = new Date().getHours();
@@ -831,8 +945,15 @@
           <h2>${esc(nl.title)}</h2>
           <p>${nl.min} Minuten · ${nl.steps.length} Schritte</p>
           <button class="btn primary big" data-lesson="${nl.id}">${icon('play')}Weiter lernen</button>
+        </article>` : nsong && nsp ? `
+        <article class="card next swcard">
+          <span class="kicker">Lernpfad · ${nn.festigen ? 'Festigen' : 'Song-Station'}</span>
+          <h2>${esc(nsong.title)}${nsong.lvLabel ? ` <span class="lvchip">${esc(nsong.lvLabel)}</span>` : ''}</h2>
+          <p>${esc(nsong.artist || '')}${nsong.artist ? ' · ' : ''}${esc(nn.festigen ? nn.why : (nn.ms.why || 'Song-Station auf deinem Lernpfad'))}</p>
+          <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * nsp.done / nsp.total)}%"></i></div><b>${nsp.done}/${nsp.total}</b></div>
+          <button class="btn primary big wide" data-sw="${esc(nsong.id)}" data-st="${nsp.cur}">${icon('play')}${nsp.cur >= 0 ? `Etappe ${nsp.cur + 1}: ${esc(nsp.stages[nsp.cur].title)}` : 'Song-Weg öffnen'}</button>
         </article>` : `<article class="card next"><span class="kicker">Lernpfad</span><h2>Alle Lektionen geschafft</h2><p>Level 4 mit Fingerpicking kommt bald. Bis dahin: Song-Wege!</p></article>`}
-        ${ns && np ? `
+        ${ns && np && !(nsong && ns.song.id === nsong.id) ? `
         <article class="card swcard">
           <span class="kicker">${ns.goal ? 'Dein Song-Weg' : 'Dein nächster Song'}</span>
           <h2>${esc(ns.song.title)}${ns.song.lvLabel ? ` <span class="lvchip">${esc(ns.song.lvLabel)}</span>` : ''}</h2>
@@ -860,7 +981,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'handoff') openHandoff(); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -887,7 +1008,7 @@
       <span class="row-end"><span class="diff d${d}" title="Was das Original verlangt">${DIFF[d]}</span>${prog}</span></button>`;
   }
 
-  // Lernpfad: Lektionen und Song-Meilensteine als Weg mit Stationen
+  // Lernpfad: Lektionen und Song-Stationen als ein Weg
   function lessonIcon(ls) {
     const ts = ls.steps.map(x => x.t);
     if (ts.includes('song')) return 'music';
@@ -898,58 +1019,69 @@
   }
   const PX = [26, 40, 63, 76, 70, 58, 36, 22];
   VIEWS.kurs = () => {
-    const nl = nextLesson();
-    let prevDone = true, html = '', lessonsDone = 0, lessonsAll = 0;
+    const nn = nextNode(), all = pathList();
+    let prevDone = true, html = '', lessonsDone = 0, lessonsAll = 0, songsDone = 0, songsAll = 0;
     for (const L of DATA.LEVELS) {
       if (L.soon) { html += `<div class="lvl soon"><div class="lvh"><h2>${esc(L.title)}</h2><p>${esc(L.sub)}</p><span class="soonb">${esc(L.soon)}</span></div></div>`; continue; }
       const nodes = [];
-      for (const ls of L.lessons) {
-        const sl = st.lessons[ls.id], done = !!(sl && sl.stars > 0), locked = !done && !prevDone;
-        lessonsAll++; if (done) lessonsDone++;
-        nodes.push({ kind: 'lesson', id: ls.id, title: ls.title, meta: `${ls.min} Min`, stars: sl ? sl.stars : 0, done, locked, cur: !!(nl && nl.id === ls.id), ic: lessonIcon(ls) });
-        prevDone = done;
-        for (const ms of (L.milestones || []).filter(x => x.after === ls.id)) {
-          const song = findSong(ms.song);
+      for (const pn of all.filter(x => x.L === L)) {
+        if (pn.kind === 'lesson') {
+          // Festigen-Song steht direkt vor der Lektion, für die er gedacht ist
+          if (nn && nn.festigen && nn.before === pn.id) {
+            const fs = findSong(nn.id), fp = fs ? pathState(fs) : null;
+            if (fs) nodes.push({ kind: 'song', fest: true, id: nn.id, title: fs.title, meta: `${fs.artist || 'Song'} · ${fs.lvLabel || 'Original'}`, done: false, locked: false, cur: true, open: !!fp && fp.done > 0, prog: fp ? fp.done / Math.max(1, fp.total) : 0, ic: 'star' });
+          }
+          const ls = pn.lesson, sl = st.lessons[ls.id], done = !!(sl && sl.stars > 0), locked = !done && !prevDone;
+          lessonsAll++; if (done) lessonsDone++;
+          nodes.push({ kind: 'lesson', id: ls.id, title: ls.title, meta: `${ls.min} Min`, stars: sl ? sl.stars : 0, done, locked, cur: !!(nn && nn.kind === 'lesson' && nn.id === ls.id), ic: lessonIcon(ls) });
+          prevDone = done;
+        } else {
+          const song = stationSong(pn.ms);
           if (!song) continue;
-          const a = curSong(song), pr = done ? pathState(a) : null, bm = bestMastered(song);
-          nodes.push({ kind: 'song', id: song.id, title: song.title, meta: !pr ? (song.artist || 'Song-Weg') : bm ? 'Gemeistert' : `${pr.done} von ${pr.total} Etappen${a.lvLabel ? ' · ' + a.lvLabel : ''}`, done: !!(pr && bm), locked: !done, open: !!pr && !bm, prog: pr ? pr.done / pr.total : 0, ic: 'star' });
+          const done = stationDone(pn.ms), locked = !done && !prevDone, pr = pathState(song);
+          const li = pr.stages.findIndex(x => x.id === 'langsam'), goalN = li >= 0 ? li + 1 : pr.total;
+          const got = pr.stages.slice(0, goalN).filter(x => x.passed).length;
+          songsAll++; if (done) songsDone++;
+          nodes.push({ kind: 'song', id: stationKey(pn.ms), title: song.title, meta: done ? (bestMastered(baseOf(song)) ? 'Gemeistert' : `Geschafft · ${song.lvLabel || 'Original'}`) : `${song.artist || 'Song'} · ${song.lvLabel || 'Original'}${got ? ` · ${got} von ${goalN}` : ''}`, done, locked, cur: !!(nn && nn.kind === 'song' && !nn.festigen && nn.id === stationKey(pn.ms)), open: !done && got > 0, prog: got / goalN, ic: 'star', why: pn.ms.why });
+          prevDone = done;
         }
       }
       const doneN = L.lessons.filter(l => lessonDone(l.id)).length;
       const ROW = 92, H = nodes.length * ROW + 20;
       const pts = nodes.map((n, k) => [PX[k % PX.length], k * ROW + 46]);
       const curve = arr => arr.map((pt, k) => (k ? `C ${arr[k - 1][0]} ${arr[k - 1][1] + ROW / 2} ${pt[0]} ${pt[1] - ROW / 2} ${pt[0]} ${pt[1]}` : `M ${pt[0]} ${pt[1]}`)).join(' ');
-      let reach = nodes.findIndex(n => n.kind === 'lesson' && !n.done);
+      let reach = nodes.findIndex(n => !n.done);
       if (reach < 0) reach = nodes.length - 1;
+      const nS = nodes.filter(n => n.kind === 'song' && !n.fest).length;
       html += `<div class="lvl"><div class="lvh"><h2>${esc(L.title)}</h2><p>${esc(L.sub)}</p>
-          <div class="lvbar"><i style="width:${Math.round(100 * doneN / Math.max(1, L.lessons.length))}%"></i></div><small>${doneN} von ${L.lessons.length} Lektionen</small></div>
+          <div class="lvbar"><i style="width:${Math.round(100 * doneN / Math.max(1, L.lessons.length))}%"></i></div><small>${doneN} von ${L.lessons.length} Lektionen · ${nS} Songs</small></div>
         <div class="pathbox" style="height:${H}px">
           <svg class="pline" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${curve(pts)}" class="pl-all"/>${reach > 0 ? `<path d="${curve(pts.slice(0, reach + 1))}" class="pl-done"/>` : ''}</svg>
           ${nodes.map((n, k) => {
             const [x, y] = pts[k];
-            const cls = ['pn', n.kind, n.done ? 'done' : '', n.locked ? 'locked' : '', n.cur ? 'cur' : '', n.open ? 'open' : '', x >= 50 ? 'r' : ''].filter(Boolean).join(' ');
+            const cls = ['pn', n.kind, n.fest ? 'fest' : '', n.done ? 'done' : '', n.locked ? 'locked' : '', n.cur ? 'cur' : '', n.open ? 'open' : '', x >= 50 ? 'r' : ''].filter(Boolean).join(' ');
             return `<button class="${cls}" style="left:${x}%;top:${y}px;--p:${Math.round((n.prog || 0) * 100)}%" ${n.kind === 'lesson' ? `data-lesson="${esc(n.id)}"` : `data-sw="${esc(n.id)}"`}>
-              <span class="pc">${icon(n.locked ? 'lock' : n.done && n.kind === 'lesson' ? 'check' : n.ic)}</span>
-              <span class="pt">${n.kind === 'song' ? '<em>Meilenstein</em>' : ''}<b>${esc(n.title)}</b><small>${esc(n.meta)}</small>${n.kind === 'lesson' && n.done ? U.stars(n.stars) : ''}</span>
-              ${n.cur ? '<span class="pgo">Start</span>' : ''}</button>`;
+              <span class="pc">${icon(n.locked ? 'lock' : n.done ? 'check' : n.ic)}</span>
+              <span class="pt">${n.kind === 'song' ? `<em>${n.fest ? 'Festigen' : 'Song'}</em>` : ''}<b>${esc(n.title)}</b><small>${esc(n.meta)}</small>${n.kind === 'lesson' && n.done ? U.stars(n.stars) : ''}</span>
+              ${n.cur ? `<span class="pgo">${n.kind === 'song' ? 'Spielen' : 'Start'}</span>` : ''}</button>`;
           }).join('')}
         </div></div>`;
     }
     const sk = skills();
-    return `<header class="top"><h1>Lernpfad</h1><p>Lektionen bringen dir Griffe und Rhythmus bei. Die Sterne-Stationen sind Songs von Childers, Strait und Travis. ${lessonsDone} von ${lessonsAll} Lektionen geschafft.</p>
+    return `<header class="top"><h1>Lernpfad</h1><p>Zwischen den Lektionen spielst du echte Country-Songs mit den Griffen, die du gerade gelernt hast. Sitzt ein Song langsam im Takt, geht es weiter. ${lessonsDone} von ${lessonsAll} Lektionen, ${songsDone} von ${songsAll} Songs.</p>
       <div class="skrow">${sk.map(k => `<span><b>${k.lv}</b>${esc(k.name)}</span>`).join('')}</div></header>
       <section class="pad">${html}</section>`;
   };
   BIND.kurs = v => v.addEventListener('click', e => {
     const w = e.target.closest('[data-sw]');
     if (w) {
-      if (w.classList.contains('locked')) return confirmSheet('Meilenstein noch gesperrt', 'Dieser Song baut auf der Lektion davor auf. Du kannst seinen Song-Weg trotzdem öffnen.', 'Trotzdem öffnen', () => openSongWeg(w.dataset.sw));
+      if (w.classList.contains('locked')) return confirmSheet('Song noch gesperrt', 'Dieser Song braucht die Griffe aus der Lektion davor. Du kannst seinen Song-Weg trotzdem öffnen.', 'Trotzdem öffnen', () => openSongWeg(w.dataset.sw));
       return openSongWeg(w.dataset.sw);
     }
     const l = e.target.closest('[data-lesson]');
     if (!l) return;
     if (l.classList.contains('locked')) {
-      confirmSheet('Lektion überspringen?', 'Diese Lektion baut auf der vorherigen auf. Du kannst sie trotzdem starten.', 'Trotzdem starten', () => openLesson(l.dataset.lesson));
+      confirmSheet('Lektion überspringen?', 'Davor kommt noch eine Lektion oder ein Song. Mit den Songs dazwischen sitzen die Griffe besser. Du kannst die Lektion trotzdem starten.', 'Trotzdem starten', () => openLesson(l.dataset.lesson));
     } else openLesson(l.dataset.lesson);
   });
 
@@ -1142,9 +1274,9 @@
   // Kurs von vorn: Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen auf diesem Gerät löschen.
   // Einstellungen und eigene Songs (mit YouTube-Verknüpfungen) bleiben, wenn nichts anderes gewünscht ist.
   function startFresh(opt = {}) {
-    stack.slice().reverse().forEach(o => o.close());
+    closeAll();
     const next = blank();
-    if (opt.keepSettings !== false) next.settings = merge(next.settings, st.settings);
+    if (opt.keepSettings !== false) { next.settings = merge(next.settings, st.settings); if (st.calib) next.calib = st.calib; }
     if (opt.keepSongs !== false) { next.songs = st.songs.slice(); next.yt = Object.assign({}, st.yt); }
     next.news = NEWS[0].id;
     st = next;
@@ -1242,7 +1374,7 @@
         <button class="btn primary big" data-go>Los geht's</button></div>`;
     $('[data-go]', body).addEventListener('click', () => micGate(body, quiet));
     R.setPersonal(null); // beim Einmessen nur nach Lehrbuch prüfen
-    const frame = (title, inner) => { body.innerHTML = `<div class="cal-step"><p class="cal-k">${title}</p>${inner}<p class="msg"></p>${meterHTML()}<div class="btnrow cal-btns"></div></div>`; return $('.cal-step', body); };
+    const frame = (title, inner) => { body.innerHTML = `<div class="cal-step${inner.includes('bigdiag') ? ' dg' : ''}"><p class="cal-k">${title}</p>${inner}<p class="msg"></p>${meterHTML()}<div class="btnrow cal-btns"></div></div>`; return $('.cal-step', body); };
     const msg = (t, k = '') => { const m = $('.cal-step .msg', body); if (m) { m.textContent = t; m.className = 'msg ' + k; } };
     function quiet() {
       const box = frame('Schritt 1 von 3', `<h3>Einen Moment still</h3><p class="note">Ich höre, wie laut es bei dir ohne Gitarre ist.</p><div class="cal-bar"><i></i></div>`);
@@ -3081,16 +3213,17 @@
       const aw = award('lesson', lesson.id, stars);
       track('lektion');
       if (stars === 3) track('sterne');
-      const nl = cfg.workout ? null : nextLesson(), ms = cfg.workout ? [] : milestonesAfter(lesson.id).filter(x => !bestMastered(x));
+      const nn = cfg.workout ? null : nextNode(), ns = nn ? nodeSong(nn) : null;
+      const nxt = !nn ? '' : nn.kind === 'song' && ns
+        ? `<div class="unlock">${icon('star')}<div><b>${nn.festigen ? 'Erst festigen' : 'Jetzt kommt ein Song'}</b><span>${esc(ns.title)}${ns.artist ? ` · ${esc(ns.artist)}` : ''}${ns.lvLabel ? ` · ${esc(ns.lvLabel)}` : ''}. ${esc(nn.festigen ? nn.why : nn.ms.why || '')}</span></div></div>`
+        : `<div class="unlock next">${icon('path')}<div><b>Als Nächstes</b><span>${esc(nn.lesson.title)}</span></div></div>`;
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${esc(lesson.title)}</h2>
         <p class="lead">Lektion geschafft. +${aw.gain} XP${aw.levelUp ? ', neue Stufe!' : ''}</p>
-        ${ms.length ? `<div class="unlock">${icon('star')}<div><b>Meilenstein freigeschaltet</b><span>${ms.map(x => esc(x.title)).join(' und ')} als Song-Weg</span></div></div>` : ''}
-        <div class="btnrow">${ms.length ? `<button class="btn primary big" data-ms="${esc(ms[0].id)}">${icon('star')}Song-Weg starten</button>` : ''}${nl ? `<button class="btn${ms.length ? '' : ' primary'} big" data-nl="${nl.id}">${icon('play')}Nächste Lektion</button>` : ''}<button class="btn big${cfg.workout ? ' primary' : ''}" data-close>${cfg.workout ? 'Weiter im Training' : 'Fertig'}</button></div></div>`;
+        ${nxt}
+        <div class="btnrow">${nn ? `<button class="btn primary big" data-nn>${icon(nn.kind === 'song' ? 'music' : 'play')}${nn.kind === 'song' ? 'Weiter zum Song' : 'Weiter'}</button>` : ''}<button class="btn big${cfg.workout ? ' primary' : ''}" data-close>${cfg.workout ? 'Weiter im Training' : 'Fertig'}</button></div></div>`;
       celebrate(stars, stars === 3 || !prevL);
-      const b = $('[data-nl]', body);
-      if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openLesson(b.dataset.nl), 250); });
-      const m = $('[data-ms]', body);
-      if (m) m.addEventListener('click', () => { o.close(); setTimeout(() => openSongWeg(m.dataset.ms), 250); });
+      const b = $('[data-nn]', body);
+      if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openNode(nn), 250); });
     }
     function finishSlowed(avg) {
       const song = cfg.song, sg = cfg.stage, st0 = sg.steps[0] || {}, need = st0.tempo || 1, got = cfg.slowed;
@@ -3124,10 +3257,12 @@
       const master = sg.id === 'auftritt' && passed && !wasMastered;
       if (master) { addXP(50); checkBadges(); }
       const p = pathState(song), nx = p.stages[cfg.index + 1];
+      // Song-Station oder Festigen-Song: Mit „Langsam im Takt“ ist das Ziel erreicht, weiter geht es auf dem Pfad
+      const pathNx = passed && !cfg.workout && sg.id === 'langsam' && onPath(song) ? nextNode() : null;
       const close = stars > 0 && stars === sg.pass - 1;
       const head = master ? 'Song gemeistert!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
-        : passed ? `+${aw.gain} XP. ${nx ? `Als Nächstes: ${nx.title}.` : ''}`
+        : passed ? `+${aw.gain} XP. ${pathNx ? `${song.title} sitzt langsam im Takt.` : nx ? `Als Nächstes: ${nx.title}.` : ''}`
         : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Im Song-Weg findest du Hilfen dafür.' : ' Das hilft:'}`;
       // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
       const help = [], last = cfg.last, st0 = sg.steps[0] || {}, playStage = st0.t === 'song' && st0.mode === 'play';
@@ -3143,7 +3278,10 @@
         <p class="lead">${esc(txt)}</p>
         ${help.length ? `<div class="helplist">${help.join('')}</div>` : ''}
         <div class="pathmini">${p.stages.map(x => `<i class="${x.passed ? 'done' : ''}${x === sg ? ' now' : ''}"></i>`).join('')}</div>
-        <div class="btnrow">${cfg.workout ? `<button class="btn primary big" data-close>Weiter im Training</button>` : `${passed && nx ? `<button class="btn primary big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button>`}</div></div>`;
+        ${pathNx ? `<div class="unlock">${icon('path')}<div><b>Song-Station geschafft</b><span>Als Nächstes: ${esc(pathNx.kind === 'lesson' ? pathNx.lesson.title : (nodeSong(pathNx) || {}).title || '')}. ${esc(song.title)} kannst du jederzeit weiter üben.</span></div></div>` : ''}
+        <div class="btnrow">${cfg.workout ? `<button class="btn primary big" data-close>Weiter im Training</button>` : `${pathNx ? `<button class="btn primary big" data-pathnx>${icon('path')}Weiter im Lernpfad</button>` : ''}${passed && nx ? `<button class="btn${pathNx ? '' : ' primary'} big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button>`}</div></div>`;
+      const pb = $('[data-pathnx]', body);
+      if (pb) pb.addEventListener('click', () => { o.close(); setTimeout(() => { closeAll(); openNode(pathNx); }, 250); });
       celebrate(stars, master || (passed && stars === 3));
       const nb = $('[data-nextstage]', body);
       if (nb) nb.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index + 1, cfg.onClose, false, cfg.setLv), 250); });
@@ -3277,7 +3415,7 @@
     const out = [], weak = weakChanges(1)[0];
     const due = revDue(3);
     out.push({ id: 'warm', ic: 'flame', title: due.length ? 'Wiederholen' : 'Aufwärmen', sub: due.length ? due.map(d => U.cnList(d.chords, ' ↔ ')).join(' · ') : weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) });
-    const nl = nextLesson();
+    const nn = nextNode(), nl = nn && nn.kind === 'lesson' ? allLessons().find(l => l.id === nn.id) : null;
     if (nl) out.push({ id: 'learn', ic: 'path', title: nl.title, sub: `Lektion · ${nl.level.title}`, min: nl.min, run: cb => openLesson(nl.id, cb, true) });
     const ns = nextSong(), np = ns ? pathState(ns.song) : null;
     // Ganz am Anfang noch kein Song-Block: erst die ersten Griffe im Kurs
@@ -3494,5 +3632,5 @@
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();
