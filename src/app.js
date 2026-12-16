@@ -1663,7 +1663,7 @@
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
           <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
-          ${opts.rhythm ? '<span></span>' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}
+          <div class="phr"><button class="tchip" data-tempo aria-label="Tempo ändern"><b class="tcv"></b><small class="tcb"></small></button>${opts.rhythm ? '' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}</div>
         </header>
         <div class="pchords">
           <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div></div>
@@ -1739,6 +1739,7 @@
       $('.pmeta', box).textContent = P.loop ? `Schleife: ${loopName()} · ${P.loop.n + 1}. Durchgang${ytS ? '' : ` · ${Math.round(P.tempo * 100)} %`}`
         : ytS ? `Original von YouTube${P.capo ? ' · Kapo ' + P.capo : ''}${(P.ytRate || 1) !== 1 ? ` · ${Math.round(P.ytRate * 100)} % Tempo` : ''}`
         : `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+      tchip();
     }
     function setView(v) {
       P.view = v;
@@ -2325,6 +2326,7 @@
       return `<p class="rups">${icon('up')}Aufschläge gehört: <b>${u.heard} von ${u.n}</b>${q < 0.3 ? '<small>Lass die Hand auch nach oben durchschwingen. Zwei, drei dünne Saiten reichen.</small>' : q >= 0.8 ? '<small>Deine Hand pendelt sauber.</small>' : ''}</p>`;
     }
     function showResult(r) {
+      r.tempo = P.tempo;
       let aw = { gain: 0, levelUp: false };
       const prev = opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
       const best = r.stars >= 2 && r.stars > prev;
@@ -2478,6 +2480,61 @@
       rebuild();
     }
 
+    /* ----- Tempo: immer sichtbar oben rechts, auch in Etappen und Lektionen ----- */
+    const minT = opts.minTempo || 0;   // Etappe: darunter zählt der Durchgang als Übung
+    function tchip() {
+      const c = $('.tchip', box);
+      if (!c) return;
+      const pct = Math.round((ytS ? (P.ytRate || 1) : P.tempo) * 100);
+      $('.tcv', c).textContent = pct + ' %';
+      $('.tcb', c).textContent = ytS ? 'Video' : bpm() + ' BPM';
+      c.classList.toggle('slow', pct < 100);
+    }
+    function tempoSheet() {
+      const sh = $('.psheet', box);
+      sh.hidden = false;
+      sh.className = 'psheet';
+      const cur = ytS ? (P.ytRate || 1) : P.tempo;
+      const pre = ytS ? [0.5, 0.75, 1] : [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+      const note = ytS ? 'YouTube spielt das Original in diesen Stufen. Die Akkorde laufen mit.'
+        : minT ? `Diese Etappe verlangt ${Math.round(minT * 100)} %. Langsamer geht immer, dann zählt der Durchgang als Übung mit XP, die Etappe aber erst ab ${Math.round(minT * 100)} %.`
+        : opts.rhythm ? 'Langsamer ist völlig in Ordnung. Erst sauber, dann schneller.'
+        : 'Das Tempo merkt sich GuitarPal für diesen Song.';
+      sh.innerHTML = `<div class="sheet-card tsheet"><h3>Tempo</h3>
+        <div class="tbig"><b>${Math.round(cur * 100)} %</b><span>${ytS ? 'Originalvideo' : `${bpm()} BPM · Original ${song.bpm} BPM`}</span></div>
+        ${ytS ? '' : `<div class="tstep"><button class="btn" data-tstep="-0.05" aria-label="5 Prozent langsamer">−5 %</button><input type="range" min="0.4" max="1.2" step="0.05" value="${cur}" data-tval aria-label="Tempo"><button class="btn" data-tstep="0.05" aria-label="5 Prozent schneller">+5 %</button></div>`}
+        <div class="seg tpre">${pre.map(v => `<button data-tpre="${v}" class="${Math.abs(v - cur) < 1e-6 ? 'on' : ''}">${Math.round(v * 100)} %</button>`).join('')}</div>
+        <p class="note">${esc(note)}</p>
+        <button class="btn primary wide" data-shut>Fertig</button></div>`;
+      const setT = v => {
+        v = Math.round(Math.min(ytS ? 1 : 1.2, Math.max(ytS ? 0.5 : 0.4, v)) * 100) / 100;
+        if (ytS) {
+          P.ytRate = v;
+          if (st.yt[ytS.baseId]) { st.yt[ytS.baseId].rate = v; save(); }
+          if (vid) vid.setRate(v);
+          metaText();
+        } else {
+          if (Math.abs(v - P.tempo) < 1e-6) return;
+          P.tempo = v;
+          if (!opts.lock && !opts.rhythm) { st.tempo[song.id] = v; save(); }
+          reset();
+        }
+        tchip();
+        $('.tbig b', sh).textContent = Math.round(v * 100) + ' %';
+        if (!ytS) { $('.tbig span', sh).textContent = `${bpm()} BPM · Original ${song.bpm} BPM`; $('[data-tval]', sh).value = v; }
+        $$('[data-tpre]', sh).forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.tpre - v) < 1e-6));
+        if (minT && v < minT - 1e-6) msg(`${Math.round(v * 100)} %: Übungsrunde. Die Etappe zählt ab ${Math.round(minT * 100)} %.`);
+      };
+      sh.onclick = e => {
+        if (e.target.closest('[data-shut]')) { sh.hidden = true; return; }
+        const st1 = e.target.closest('[data-tstep]'), pr = e.target.closest('[data-tpre]');
+        if (st1) setT(P.tempo + +st1.dataset.tstep);
+        if (pr) setT(+pr.dataset.tpre);
+      };
+      sh.oninput = e => { if (e.target.matches('[data-tval]')) setT(+e.target.value); };
+      sh.onchange = null;
+    }
+
     /* ----- Einstellungen ----- */
     function settingsSheet() {
       const sh = $('.psheet', box);
@@ -2506,7 +2563,7 @@
         return;
       }
       sh.innerHTML = `<div class="sheet-card"><h3>Einstellungen</h3>
-        ${opts.lock ? `<p class="note">Tempo (${Math.round(P.tempo * 100)} %), Anschlag und Kapo gibt diese Etappe vor.</p>` : `<label class="fl">Tempo <output>${Math.round(P.tempo * 100)} % · ${bpm()} BPM</output><input type="range" min="0.5" max="1.2" step="0.05" value="${P.tempo}" data-k="tempo"></label>
+        ${opts.lock ? `<p class="note">Anschlag und Kapo gibt diese Etappe vor. Das Tempo stellst du oben rechts ein.</p>` : `<label class="fl">Tempo <output>${Math.round(P.tempo * 100)} % · ${bpm()} BPM</output><input type="range" min="0.4" max="1.2" step="0.05" value="${P.tempo}" data-k="tempo"></label>
         <label class="fl">Anschlag<select data-k="pattern">${Object.entries(DATA.PATTERNS).map(([k, v]) => `<option value="${k}" ${k === P.pattern ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
         ${isImport || song.capo ? `<label class="fl">Kapo<select data-k="capo">${[0, 1, 2, 3, 4, 5, 6, 7].map(c => `<option value="${c}" ${c === P.capo ? 'selected' : ''}>${c ? c + '. Bund' : 'ohne'}</option>`).join('')}</select></label>` : ''}`}
         <label class="tg"><input type="checkbox" data-k="drums" ${P.drums ? 'checked' : ''}><span>Drums</span></label>
@@ -2519,7 +2576,7 @@
         const k = e.target.dataset.k; if (!k) return;
         const v = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' && k !== 'pattern' ? +e.target.value : e.target.type === 'range' ? +e.target.value : e.target.value;
         P[k] = v;
-        if (k === 'tempo') { st.tempo[song.id] = v; save(); e.target.previousElementSibling.textContent = `${Math.round(v * 100)} % · ${bpm()} BPM`; }
+        if (k === 'tempo') { if (!opts.lock && !opts.rhythm) { st.tempo[song.id] = v; save(); } e.target.previousElementSibling.textContent = `${Math.round(v * 100)} % · ${bpm()} BPM`; tchip(); }
         if (['tempo', 'pattern', 'capo'].includes(k)) reset();
       };
       sh.onchange = sh.oninput;
@@ -2532,6 +2589,7 @@
       if (sc) return openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
       const m = e.target.closest('[data-mode]');
       if (m) { P.mode = m.dataset.mode; reset(); return; }
+      if (e.target.closest('[data-tempo]')) return tempoSheet();
       if (e.target.closest('[data-loop]')) return loopSheet();
       if (e.target.closest('[data-set]')) return settingsSheet();
       if (ytS && e.target.closest('[data-restart]')) { if (vid && vid.ready) vid.seek(P.loop ? ytClk.time(tl.off || 0) - 1 : 0); return; }
@@ -2747,9 +2805,17 @@
         const pb = document.createElement('div');
         ex.innerHTML = '';
         ex.appendChild(pb);
+        const stagePlay = cfg.kind === 'stage' && s.mode === 'play', need = s.tempo || 1;
         player(pb, sub, song, {
-          mode: s.mode, fixedMode: true, tempo: s.tempo, pattern: s.pattern, capo: s.capo, lock: !!s.songObj, ease: !s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
-          onDone: r => { cfg.last = r; if (r.mode !== 'listen' && (!s.songObj || s.award)) award('song', s.songObj ? cfg.song.id : song.id, r.stars); nx(r.score); }
+          mode: s.mode, fixedMode: true, tempo: stagePlay && cfg.tempoPick ? Math.min(cfg.tempoPick, need) : s.tempo, minTempo: stagePlay ? need : 0,
+          pattern: s.pattern, capo: s.capo, lock: !!s.songObj, ease: !s.songObj, autoStart: !!s.songObj && s.mode === 'wait',
+          onDone: r => {
+            cfg.last = r;
+            // Langsamer als die Etappe verlangt: zählt als Übung, nicht für die Etappe
+            cfg.slowed = stagePlay && r.tempo < need - 1e-6 ? r.tempo : 0;
+            if (r.mode !== 'listen' && !cfg.slowed && (!s.songObj || s.award)) award('song', s.songObj ? cfg.song.id : song.id, r.stars);
+            nx(r.score);
+          }
         });
         showPlayer(pb);
       }
@@ -2785,8 +2851,27 @@
       const m = $('[data-ms]', body);
       if (m) m.addEventListener('click', () => { o.close(); setTimeout(() => openSongWeg(m.dataset.ms), 250); });
     }
+    function finishSlowed(avg) {
+      const song = cfg.song, sg = cfg.stage, st0 = sg.steps[0] || {}, need = st0.tempo || 1, got = cfg.slowed;
+      const stars = starsFor(avg), up = Math.min(need, Math.round((got + 0.05) * 20) / 20);
+      addXP(5);
+      const head = stars >= 2 ? 'Gut geübt' : 'Weiter üben';
+      const txt = `${stars} ${stars === 1 ? 'Stern' : 'Sterne'} mit ${Math.round(got * 100)} % Tempo, +5 XP. Die Etappe zählt ab ${Math.round(need * 100)} %.${stars >= 2 && up < need ? ` Probier als Nächstes ${Math.round(up * 100)} %.` : ''}`;
+      body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
+        <p class="lead">${esc(txt)}</p>
+        <div class="btnrow">${stars >= 2 ? `<button class="btn primary big" data-tp="${need}">${icon('play')}Mit ${Math.round(need * 100)} % spielen</button>` : ''}
+          <button class="btn${stars >= 2 ? '' : ' primary'} big" data-tp="${stars >= 2 ? up : got}">${icon('restart')}${stars >= 2 && up > got ? `Mit ${Math.round(up * 100)} % üben` : `Nochmal mit ${Math.round(got * 100)} %`}</button>
+          <button class="btn big" data-close>Zum Song-Weg</button></div></div>`;
+      celebrate(stars, false);
+      $$('[data-tp]', body).forEach(b => b.addEventListener('click', () => {
+        const t = +b.dataset.tp;
+        o.close();
+        setTimeout(() => runStage(song, cfg.index, cfg.onClose, false, cfg.setLv, t < need - 1e-6 ? t : 0), 250);
+      }));
+    }
     function finishStage(avg) {
       const song = cfg.song, sg = cfg.stage;
+      if (cfg.slowed) return finishSlowed(avg);
       // Übungs-Etappen (Griffe, Wechsel, Teile) zählen schon durch Mitmachen; im Takt zählt die Wertung
       const scored = (sg.steps || []).some(x => x.t === 'song' && x.mode === 'play');
       const stars = Math.max(sg.pass === 1 && !scored ? 1 : 0, starsFor(avg));
@@ -2843,12 +2928,13 @@
     }
     step();
   }
-  function runStage(song, idx, onClose, workout, setLv) {
+  // tempoPick: mit diesem (niedrigeren) Tempo üben, z. B. aus der Übungsrunde heraus
+  function runStage(song, idx, onClose, workout, setLv, tempoPick) {
     const p = pathState(song), sg = p.stages[idx];
     if (!sg) return;
     st.goal = song.id;
     save();
-    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose, workout, setLv });
+    runLesson({ id: song.id + ':' + sg.id, title: sg.title, steps: sg.steps }, { kind: 'stage', song, stage: sg, index: idx, onClose, workout, setLv, tempoPick: tempoPick || 0 });
   }
   // Aufwärmen: die zuletzt langsamsten Wechsel, sonst die zuletzt gelernten Griffe
   function openWarmup(onClose, workout) {

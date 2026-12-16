@@ -1056,3 +1056,18 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   .hofl>.qract{justify-content:flex-start;margin-top:2px}
   .hofl>.qrcol .qrurl{max-width:160px}
 }
+
+/* ---------- v0.14: Tempo-Knopf im Player ---------- */
+.player .ovh{grid-template-columns:48px minmax(0,1fr) auto}
+.phr{display:flex;align-items:center;gap:2px}
+.tchip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:60px;height:42px;padding:0 9px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;line-height:1.08;cursor:pointer}
+.tchip b{font-size:14.5px}.tchip small{font-size:10.5px;color:var(--muted)}
+.tchip.slow{border-color:var(--primary)}.tchip.slow b{color:var(--primary)}
+.tsheet .tbig{text-align:center;margin:2px 0 8px}
+.tsheet .tbig b{display:block;font-family:var(--fhead);font-size:42px;line-height:1.05}
+.tsheet .tbig span{color:var(--muted);font-size:13.5px}
+.tstep{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
+.tstep input{flex:1;min-width:0}
+.tstep .btn{min-width:66px;padding:8px 10px}
+.tsheet .tpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:8px 0 6px}
+.tsheet .tpre button{padding-left:2px;padding-right:2px;white-space:nowrap}
