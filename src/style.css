@@ -1095,3 +1095,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   .chg.rounds .chg-now,.chg.rounds .chg-next{grid-row:2}
   .chg.rounds .chg-stat{grid-row:2}
 }
+
+/* v0.14 Klang-Check: stumpfe Saite im Griffbild, Hinweis unter dem Griff */
+.fd-dead, .diag .deadstr { stroke: #e5484d; stroke-width: 9; stroke-linecap: round; opacity: .7; animation: deadpulse 1s ease-in-out 3; }
+.diag .deadstr { stroke-width: 6; }
+@keyframes deadpulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .fd-dead, .diag .deadstr { animation: none; } }
+.klang { display: inline-flex; align-items: center; gap: 6px; margin: 6px auto 0; padding: 4px 11px; border-radius: 999px; font-size: .86rem; font-weight: 650; min-height: 1.6em; }
+.klang:empty { visibility: hidden; padding: 0; }
+.klang.clean { background: color-mix(in srgb, #23a26a 16%, transparent); color: #1c8a59; }
+.klang.dead { background: color-mix(in srgb, #e5484d 14%, transparent); color: #c9363b; }
+.klang .ic { width: 16px; height: 16px; }

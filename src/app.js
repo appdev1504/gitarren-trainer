@@ -725,6 +725,45 @@
     });
   }
   function meterHTML() { return '<div class="meter" aria-hidden="true"><i></i></div>'; }
+
+  /* ---------- Klang-Check: Klingt jede Saite des Griffs? ----------
+     Nach einem erkannten Griff 0,3 s Klang abwarten und die Saiten einzeln schätzen. Dieselbe Saite muss zweimal
+     hintereinander stumpf klingen, bevor GuitarPal sie meldet: Einzelne Anschläge täuschen zu oft. */
+  const KACC = { 1: 'Zeigefinger', 2: 'Mittelfinger', 3: 'Ringfinger', 4: 'kleinen Finger', 5: 'Daumen' };
+  function klangTip(sym, str) {
+    const sh = T.shapeFor(sym);
+    if (!sh) return '';
+    const f = sh.f[str], g = sh.g || [];
+    if (f > 0) return `Die ${U.SN[str]} klingt stumpf. Drück den ${KACC[g[str]] || 'Finger'} im ${f}. Bund fester, mit der Kuppe direkt hinter dem Bundstäbchen.`;
+    // Eine leere Saite dämpft meist der Finger, der auf der nächsttieferen Saite greift und flach daraufliegt
+    let nb = -1;
+    for (let k = str - 1; k >= 0; k--) if (sh.f[k] > 0) { nb = k; break; }
+    const who = nb >= 0 && g[nb] ? `Wahrscheinlich liegt dein ${U.FN[g[nb]]} von der ${U.SN[nb]} daran.` : 'Ein Finger liegt daran.';
+    return `Die leere ${U.SN[str]} klingt stumpf. ${who} Stell die Finger steiler, wie kleine Bögen.`;
+  }
+  // Prüft den Anschlag ab Sample frame; cb({state, strings}) einmal, sobald genug Klang da ist. Liefert eine Stopp-Funktion.
+  function klangAfter(frame, sym, capo, kw, cb) {
+    if (!A.det || frame === null || frame === undefined) return () => {};
+    const t0 = performance.now();
+    const id = setInterval(() => {
+      let r = null;
+      try { r = R.klang(A.det, frame, sym, capo); } catch (e) { clearInterval(id); return; }
+      if (r) { clearInterval(id); cb(kw.push(r)); }
+      else if (performance.now() - t0 > 1500) clearInterval(id);
+    }, 40);
+    return () => clearInterval(id);
+  }
+  // Plakette unter dem Griff und stumpfe Saite im Griffbild. Liefert den Tipp (oder '')
+  function klangShow(box, sym, v) {
+    const k = $('.klang', box), svg = $('.bigdiag svg', box);
+    const dead = v.state === 'dead' ? v.strings : [];
+    if (svg && (dead.length || svg.querySelector('.fd-dead, .deadstr'))) svg.outerHTML = U.diagram(sym, { lefty: st.settings.lefty, dead });
+    if (!k) return '';
+    if (v.state === 'clean') { k.className = 'klang clean'; k.innerHTML = `${icon('check')}Klingt sauber`; return ''; }
+    if (v.state === 'dead') { k.className = 'klang dead'; k.textContent = `Stumpf: ${dead.map(d => U.SN[d]).join(', ')}`; return klangTip(sym, dead[0]); }
+    k.className = 'klang'; k.textContent = '';
+    return '';
+  }
   function updMeter(box) {
     const m = $('.meter i', box);
     if (!m || !A.det) return;
@@ -1249,18 +1288,23 @@
     if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
     micGate(box, () => {
-      box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p></div>${meterHTML()}`;
-      let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0;
+      box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p><p class="klang" aria-live="polite"></p></div>${meterHTML()}`;
+      let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0, kStop = () => {};
+      const kw = new R.KlangWatch();
       const id = setInterval(() => {
         updMeter(box);
         const s = chk.update();
         $('.sim i', box).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
         const msg = $('.msg', box);
-        if (s === 'ok') { msg.textContent = 'Sauber gegriffen!'; box.classList.add('ok'); okUntil = performance.now() + 1500; chk.rearm(0.3); }
+        if (s === 'ok') {
+          msg.textContent = 'Richtig gegriffen!'; box.classList.add('ok'); okUntil = performance.now() + 1500;
+          kStop(); kStop = klangAfter(chk.onset && chk.onset.frame, sym, capo, kw, v => { if (o.closed) return; const tip = klangShow(o.el, sym, v); if (tip) { msg.textContent = tip; box.classList.remove('ok'); okUntil = performance.now() + 4000; } });
+          chk.rearm(0.3);
+        }
         else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
         else if (performance.now() > okUntil) { box.classList.remove('ok'); if (s === 'idle') msg.textContent = 'Schlag den Akkord an'; }
       }, 50);
-      o.add(() => clearInterval(id));
+      o.add(() => { clearInterval(id); kStop(); });
     });
   }
 
@@ -2778,10 +2822,12 @@
         ex.innerHTML = `<div class="chordex${s.recall ? ' recall' : ''}"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}${s.recall ? `<button class="btn reveal" data-reveal>${icon('grid')}Griffbild zeigen</button>` : ''}</div>${U.legend()}
           <div class="cname">${U.cnH(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}${capo ? ` · mit Kapo im ${capo}. Bund` : ''}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
-          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p>${meterHTML()}
+          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p><p class="klang" aria-live="polite"></p>${meterHTML()}
           <div class="btnrow"><button class="btn" data-hear>${icon('ear')}Anhören</button><button class="btn" data-gc>${icon('tuner')}Saite für Saite</button></div>
           <div class="help" hidden></div></div>`;
-        let chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens);
+        let chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens), kStop = () => {};
+        const kw = new R.KlangWatch();
+        sub.add(() => kStop());
         $('[data-hear]', ex).addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(s.chord, capo), 0, 'down', 0.6); });
         $('[data-gc]', ex).addEventListener('click', () => openStringCheck(s.chord, capo, () => chk.rearm(0.3)));
         const rv = $('[data-reveal]', ex);
@@ -2824,7 +2870,9 @@
             times.push((lastOk - tArm) / 1000);
             $$('.ndots i', ex).forEach((d, j) => d.classList.toggle('done', j < n));
             ex.classList.add('flash'); setTimeout(() => ex.classList.remove('flash'), 250);
-            if (n >= s.reps) { clearInterval(id); markKnown(s.chord); revChord(s.chord, verdict()); $('.msg', ex).textContent = 'Sauber!'; setTimeout(() => nx(1), 600); return; }
+            const last = n >= s.reps;
+            kStop(); kStop = klangAfter(chk.onset && chk.onset.frame, s.chord, capo, kw, v => { const tip = klangShow(ex, s.chord, v); if (tip && !last) $('.msg', ex).textContent = tip; });
+            if (last) { clearInterval(id); markKnown(s.chord); revChord(s.chord, verdict()); $('.msg', ex).textContent = 'Geschafft!'; setTimeout(() => nx(1), 700); return; }
             $('.msg', ex).textContent = 'Richtig! Finger lösen, neu greifen, nochmal.';
             hold = performance.now() + 700;
             setTimeout(() => { chk.rearm(0); tArm = performance.now(); }, 650);
@@ -3304,5 +3352,5 @@
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();

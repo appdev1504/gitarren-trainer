@@ -66,6 +66,8 @@
     let s = `<svg class="diag" viewBox="0 0 ${W} ${H}" role="img" aria-label="Griffbild ${U.esc(sym)}">`;
     for (let j = 0; j <= rows; j++) s += `<line x1="${L}" x2="${W - R}" y1="${top + j * sy}" y2="${top + j * sy}" class="fret${j === 0 && base === 1 ? ' nut' : ''}"/>`;
     for (let i = 0; i < 6; i++) s += `<line x1="${x(i)}" x2="${x(i)}" y1="${top}" y2="${top + rows * sy}" class="str"/>`;
+    // Klang-Check: Saite, die stumpf klingt
+    if (o.dead) for (const d of o.dead) { const i = lefty ? 5 - d : d; s += `<line x1="${x(i)}" x2="${x(i)}" y1="${top - 14}" y2="${top + rows * sy}" class="deadstr"/>`; }
     if (base > 1) s += `<text x="${L - 4}" y="${top + 0.5 * sy + 4}" class="fno" text-anchor="end">${base}</text>`;
     let bx = null;
     if (sh.b) {
@@ -130,6 +132,7 @@
     }
     for (let i = 0; i < 6; i++) {
       const y = yI(i);
+      if (o.dead && o.dead.includes(i)) s += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" class="fd-dead"/>`;
       s += `<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" class="fd-str" stroke-width="${(0.9 + (5 - i) * 0.32).toFixed(2)}"/>`;
       if (!C) s += `<text x="${X(labW / 2 + 1)}" y="${y + 3.6}" class="fd-lab" text-anchor="middle">${'EADGBe'[i]}</text>`;
       const mx = X(labW + markW / 2 + 1);

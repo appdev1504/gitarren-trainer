@@ -125,4 +125,14 @@ if (truth.updown) {
   console.log(`Ab und Auf: ${q.length + checked - bad}/${q.length + checked} korrekt (Abschläge, Aufschläge, Klicks, ${checked} ausgelassene Aufschläge)\n`);
   fails += bad;
 }
+// Klang-Check: Eine Saite wird erst gemeldet, wenn sie zweimal hintereinander stumpf klingt
+{
+  const kw = new R.KlangWatch(), mk = (dead, unsure = []) => ({ dead, unsure, notes: [{ s: 2, m: 52 }, { s: 3, m: 55 }] });
+  const got = [mk([]), mk([3]), mk([3]), mk([2]), mk([]), mk([], [2, 3]), null].map(r => kw.push(r).state).join(',');
+  const want = 'clean,maybe,dead,maybe,clean,unknown,unknown';
+  if (got !== want) { fails++; console.log(` FAIL KlangWatch ${got} statt ${want}`); } else console.log('KlangWatch: ok');
+  // NNLS: zwei Saiten, eine davon stumm
+  const x = R.nnls([Float64Array.from([1, 0.5, 0]), Float64Array.from([0, 1, 0.5])], Float64Array.from([2, 1, 0]));
+  if (Math.abs(x[0] - 2) > 1e-6 || x[1] > 1e-6) { fails++; console.log(` FAIL nnls ${Array.from(x)}`); } else console.log('NNLS: ok');
+}
 process.exit(fails ? 1 : 0);

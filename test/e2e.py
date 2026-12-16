@@ -1549,7 +1549,31 @@ def runden(p):
     b.close()
     results['runden'] = r
 
-SCEN = {'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def klang(p):
+    # v0.14: Klang-Check im Griff-Test: C erst sauber, dann mit gedämpfter G-Saite
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/c_klang.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openChordTest ? GTApp.openChordTest('C') : null")
+    pg.wait_for_timeout(500)
+    start_mic(pg)
+    seen, msgs, dead_svg = [], [], False
+    for k in range(80):
+        pg.wait_for_timeout(250)
+        kl = pg.locator('.klang').first
+        t = kl.inner_text() if kl.count() else ''
+        if t and (not seen or seen[-1] != t): seen.append(t)
+        m = pg.locator('.test .msg').first.inner_text() if pg.locator('.test .msg').count() else ''
+        if m and (not msgs or msgs[-1] != m): msgs.append(m)
+        if pg.evaluate("!!document.querySelector('.bigdiag svg .fd-dead, .bigdiag svg .deadstr')"):
+            if not dead_svg: shot(pg, 'klang_stumpf')
+            dead_svg = True
+    r['klang'] = seen; r['msgs'] = msgs[-6:]; r['dead_svg'] = dead_svg
+    r['errors'] = errs[:6]
+    b.close()
+    results['klang'] = r
+
+SCEN = {'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

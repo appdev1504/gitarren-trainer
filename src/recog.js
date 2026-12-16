@@ -329,7 +329,107 @@
     return { onset: best, pending };
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix };
+  /* ---------- Klang-Check: Welche Saiten des Griffs klingen wirklich? ----------
+     Aus dem Halbton-Profil kurz nach dem Anschlag wird für jede gegriffene Saite geschätzt, wie laut ihr Ton ist.
+     Höhere Saiten liegen oft auf Obertönen tieferer Saiten (G3 ist der 2. Teilton von G2), deshalb ein gemeinsames
+     Modell aller Saiten mit ihren Obertönen, gelöst mit nicht-negativen kleinsten Quadraten (NNLS).
+     Teiltöne als Halbton-Abstand und Gewicht (Nylon, wie beim Chroma-Modell) */
+  const HM = [0, 12, 19, 24, 28, 31, 34, 36], HW = [1, 0.55, 0.38, 0.26, 0.18, 0.12, 0.085, 0.06];
+  // Klingende Töne eines Griffs pro Saite (null = Saite gehört nicht dazu)
+  function voicing(sym, capo = 0) {
+    const sh = T.shapeFor(sym);
+    return sh ? sh.f.map((f, s) => (f < 0 ? null : T.STRING_MIDI[s] + capo + f)) : null;
+  }
+  // Lawson-Hanson für kleine Probleme: A als Spalten (Array von Float64Array), b Zielvektor. Liefert x ≥ 0.
+  function nnls(cols, b) {
+    const n = cols.length, m = b.length, x = new Float64Array(n), P = new Array(n).fill(false);
+    const resid = () => { const r = Float64Array.from(b); for (let j = 0; j < n; j++) if (x[j]) for (let i = 0; i < m; i++) r[i] -= cols[j][i] * x[j]; return r; };
+    const solve = act => {
+      // Normalgleichungen auf den aktiven Spalten, Gauß mit Pivot
+      const k = act.length, M = act.map(a => act.map(c => { let s = 0; for (let i = 0; i < m; i++) s += cols[a][i] * cols[c][i]; return s; })), v = act.map(a => { let s = 0; for (let i = 0; i < m; i++) s += cols[a][i] * b[i]; return s; });
+      for (let i = 0; i < k; i++) M[i][i] += 1e-12;
+      for (let c = 0; c < k; c++) {
+        let p = c;
+        for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+        [M[c], M[p]] = [M[p], M[c]]; [v[c], v[p]] = [v[p], v[c]];
+        for (let r = c + 1; r < k; r++) { const f = M[r][c] / M[c][c]; for (let q = c; q < k; q++) M[r][q] -= f * M[c][q]; v[r] -= f * v[c]; }
+      }
+      const z = new Array(k).fill(0);
+      for (let r = k - 1; r >= 0; r--) { let s = v[r]; for (let q = r + 1; q < k; q++) s -= M[r][q] * z[q]; z[r] = s / M[r][r]; }
+      return z;
+    };
+    for (let it = 0; it < 3 * n + 3; it++) {
+      const r = resid();
+      let t = -1, best = 1e-12;
+      for (let j = 0; j < n; j++) if (!P[j]) { let w = 0; for (let i = 0; i < m; i++) w += cols[j][i] * r[i]; if (w > best) { best = w; t = j; } }
+      if (t < 0) break;
+      P[t] = true;
+      for (let inner = 0; inner < 3 * n + 3; inner++) {
+        const act = []; for (let j = 0; j < n; j++) if (P[j]) act.push(j);
+        const z = solve(act);
+        if (z.every(v => v > 0)) { x.fill(0); act.forEach((j, q) => { x[j] = z[q]; }); break; }
+        let alpha = 1;
+        act.forEach((j, q) => { if (z[q] <= 0) alpha = Math.min(alpha, x[j] / (x[j] - z[q] + 1e-18)); });
+        act.forEach((j, q) => { x[j] += alpha * (z[q] - x[j]); if (x[j] <= 1e-12) { x[j] = 0; P[j] = false; } });
+      }
+    }
+    return x;
+  }
+  // Lautstärke jeder gegriffenen Saite im Halbton-Profil S. model[s]: eingemessene Teiltongewichte der Saite s
+  function stringFit(S, notes, model) {
+    const cols = notes.map(nt => {
+      const col = new Float64Array(S.length), w = (model && model[nt.s]) || HW;
+      HM.forEach((d, h) => { const i = nt.m + d - D.SEMI_LO; if (i >= 0 && i < S.length) col[i] += w[h] || 0; });
+      return col;
+    });
+    return nnls(cols, S);
+  }
+  // Ergebnis: dead = Saiten (0 = tiefe E … 5 = hohe e), die kaum klingen; a/rel = geschätzte Lautstärke je Saite;
+  // unsure = Saiten, zu denen der Check nichts sagt. Eine Saite gilt als stumm, wenn sie unter 6 % des Mittels liegt.
+  // Gemessen an echten sauberen Griffen (10 Akkorde, 600 Anschläge): einzeln 7,6 % Fehlalarm, dieselbe Saite zweimal
+  // hintereinander 0,3 %. Deshalb meldet KlangWatch eine Saite erst beim zweiten Mal.
+  const KLANG_T1 = 0.30;
+  function klang(det, onsetFrame, sym, capo = 0, opt = {}) {
+    const sr = det.sr, end = onsetFrame + Math.round(KLANG_T1 * sr);
+    if (det.total < end || det.total - end > det.size - det.chromaN) return null;
+    const v = voicing(sym, capo);
+    if (!v) return null;
+    const notes = v.map((m, s) => (m === null ? null : { s, m })).filter(Boolean);
+    const S = det.semiProfile(end), a = stringFit(S, notes, opt.model);
+    let sum = 0;
+    for (const x of a) sum += x;
+    let peak = 0;
+    for (const x of S) if (x > peak) peak = x;
+    const out = { dead: [], unsure: [], a: {}, rel: {}, notes, peak };
+    if (sum <= 0) { out.silent = true; return out; }
+    notes.forEach((nt, i) => { out.a[nt.s] = a[i]; out.rel[nt.s] = a[i] / sum; });
+    const srt = [...a].sort((x, y) => x - y), med = srt[srt.length >> 1];
+    notes.forEach((nt, i) => {
+      // Liegt der Ton auf einem Oberton einer tieferen Saite (Oktave, Duodezime, Doppeloktave), lässt er sich nicht
+      // sicher trennen. Tiefe Grundtöne (unter D3) strahlt eine Gitarre schwach ab, Handy-Mikros nehmen sie leise auf.
+      // Zu beiden Saiten sagt der Check nichts.
+      const dup = notes.some(o => o.m < nt.m && HM.slice(1, 4).includes(nt.m - o.m));
+      if (dup || nt.m < (opt.lowM || 50)) { out.unsure.push(nt.s); return; }
+      if (a[i] < (opt.thr || 0.06) * med) out.dead.push(nt.s);
+    });
+    return out;
+  }
+  // Folge von Anschlägen desselben Griffs: 'clean' (alle prüfbaren Saiten klingen), 'maybe' (eine Saite klang einmal
+  // stumpf, noch kein Urteil), 'dead' (dieselbe Saite zweimal hintereinander stumpf), 'unknown' (nichts zu prüfen)
+  class KlangWatch {
+    constructor() { this.prev = []; }
+    reset() { this.prev = []; }
+    push(r) {
+      if (!r || r.silent) return { state: 'unknown', strings: [] };
+      const checked = r.notes.filter(n => !r.unsure.includes(n.s)).length;
+      if (!r.dead.length) { this.prev = []; return { state: checked ? 'clean' : 'unknown', strings: [] }; }
+      const rep = r.dead.filter(s => this.prev.includes(s));
+      this.prev = r.dead.slice();
+      return rep.length ? { state: 'dead', strings: rep } : { state: 'maybe', strings: r.dead.slice() };
+    }
+  }
+
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, KLANG_T1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);

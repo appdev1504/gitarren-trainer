@@ -136,6 +136,20 @@
     return normalize(out);
   }
 
+  // Halbton-Profil: lautester Spektralpeak je Halbton (MIDI SEMI_LO..SEMI_HI), gegen die Stimmung korrigiert.
+  // Anders als die Chroma bleiben die Oktaven getrennt: So lässt sich sehen, welche Saite eines Griffs klingt.
+  const SEMI_LO = 36, SEMI_HI = 100;
+  function semiFromPeaks(pk, tune = 0, out = new Float64Array(SEMI_HI - SEMI_LO + 1)) {
+    out.fill(0);
+    for (const p of pk) {
+      const m = freqToMidi(p.f) - tune, r = Math.round(m);
+      if (Math.abs(m - r) > 0.4 || r < SEMI_LO || r > SEMI_HI) continue;
+      const i = r - SEMI_LO;
+      if (p.a > out[i]) out[i] = p.a;
+    }
+    return out;
+  }
+
   // Erwartete Chroma eines Griffs (Liste von MIDI-Noten, optional {m, a})
   function template(notes) {
     const pw = new Map();
@@ -338,6 +352,12 @@
       const db = this.rmsDb(this.chromaN >> 1, end);
       return { chroma: chromaFromPeaks(pk, this.tune, this.chroma), db, peaks: pk.length, end };
     }
+    // Halbton-Profil des Fensters, das bei `end` endet (Peaks bis 3 kHz, damit Obertöne der hohen Saiten mitzählen)
+    semiProfile(end) {
+      if (end === undefined) end = this.total;
+      const mag = this.spec.run(this.copy(this.bufC, end));
+      return semiFromPeaks(peaks(mag, this.chromaN, this.sr, 70, 3000, 80), this.tune);
+    }
     detectPitch(end, fmin, fmax) {
       const buf = this.copy(this.bufP, end);
       return this.pitch.detect(buf, this.sr, fmin, fmax);
@@ -432,7 +452,7 @@
   }
 
   const api = {
-    FMIN, FMAX, STRING_MIDI, HARM, midiToFreq, freqToMidi, pcOf, fft, hann,
+    FMIN, FMAX, STRING_MIDI, HARM, midiToFreq, freqToMidi, pcOf, fft, hann, SEMI_LO, SEMI_HI, semiFromPeaks,
     Spectrum, peaks, tuningOffset, chromaFromPeaks, template, dot, Pitch, Detector,
     partialFreqs, match, classify, normalize
   };
