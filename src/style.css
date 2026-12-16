@@ -1103,6 +1103,36 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 @media (prefers-reduced-motion: reduce) { .fd-dead, .diag .deadstr { animation: none; } }
 .klang { display: inline-flex; align-items: center; gap: 6px; margin: 6px auto 0; padding: 4px 11px; border-radius: 999px; font-size: .86rem; font-weight: 650; min-height: 1.6em; }
 .klang:empty { visibility: hidden; padding: 0; }
-.klang.clean { background: color-mix(in srgb, #23a26a 16%, transparent); color: #1c8a59; }
-.klang.dead { background: color-mix(in srgb, #e5484d 14%, transparent); color: #c9363b; }
+.klang.clean { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.klang.dead { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .klang .ic { width: 16px; height: 16px; }
+
+/* v0.14 Gitarre einmessen */
+.calib { max-width: 560px; margin: 0 auto; }
+.cal-intro, .cal-step, .cal-done { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.cal-plan { list-style: none; counter-reset: cp; padding: 0; margin: 6px 0 10px; width: 100%; display: grid; gap: 8px; }
+.cal-plan li { counter-increment: cp; display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; text-align: left; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.cal-plan li::before { content: counter(cp); grid-row: span 2; align-self: center; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: var(--ok); color: #fff; }
+.cal-plan small { color: var(--muted); }
+.cal-k { margin: 0; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+.cal-bar { width: min(320px, 80%); height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.cal-bar i { display: block; height: 100%; background: var(--ok); transform-origin: left; transform: scaleX(0); }
+.cal-str { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.cal-str span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px; height: 58px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); }
+.cal-str b { font-size: 1.25rem; }
+.cal-str small { font-size: .66rem; color: var(--muted); min-height: 1em; }
+.cal-str .now { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+.cal-str .done { background: color-mix(in srgb, var(--ok) 14%, var(--card)); border-color: transparent; }
+.cal-step .msg.warn { color: var(--straw); }
+.cal-step .bigdiag { width: min(100%, 420px); }
+.cal-sum { list-style: none; padding: 0; margin: 4px 0; width: 100%; display: grid; gap: 8px; text-align: left; }
+.cal-sum li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.cal-sum li.warn { border-color: color-mix(in srgb, #e8590c 45%, transparent); }
+.cal-sum span { color: var(--muted); font-size: .92rem; }
+.gate-ic.ok { color: var(--ok); }
+.btnrow.left { justify-content: flex-start; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .cal-step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: 18px; }
+  .cal-step > .cal-k, .cal-step > h3 { grid-column: 1 / -1; }
+  .cal-step .bigdiag { grid-row: span 4; }
+}

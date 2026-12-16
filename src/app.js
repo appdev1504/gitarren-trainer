@@ -48,6 +48,7 @@
   U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
+  applyCalib();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* */ }
 
   /* ================= Fortschritt ================= */
@@ -1024,7 +1025,8 @@
          ['chords', 'grid', 'Griff-Bibliothek', 'Alle Griffe zum Anhören und Testen'],
          ['change', 'swap', 'Wechsel-Training', 'Eine Minute, zwei Akkorde, so viele Wechsel wie möglich'],
          ['metro', 'metro', 'Metronom', 'Tempo, Takt und Tap-Tempo'],
-         ['latency', 'headphones', 'Latenz messen', 'Für genaues Timing, besonders mit AirPods']]
+         ['latency', 'headphones', 'Latenz messen', 'Für genaues Timing, besonders mit AirPods'],
+         ['calib', 'wave', 'Gitarre einmessen', 'Deine Gitarre, dein Raum: GuitarPal lernt deinen Klang']]
         .map(([id, ic, t, d]) => `<button class="tool" data-tool="${id}">${icon(ic)}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}
     </section>`;
   BIND.werkzeuge = v => v.addEventListener('click', e => { const t = e.target.closest('[data-tool]'); if (t) openTool(t.dataset.tool); });
@@ -1068,7 +1070,8 @@
         <label class="fl">Tagesziel <output>${s.goal} Min</output><input type="range" min="5" max="60" step="5" value="${s.goal}" data-set="goal"></label>
         <label class="fl">Erkennung <output>${s.sens < 0.9 ? 'streng' : s.sens > 1.1 ? 'locker' : 'normal'}</output><input type="range" min="0.6" max="1.4" step="0.1" value="${s.sens}" data-set="sens"></label>
         <label class="fl">Latenz <output>${Math.round(s.latency * 1000)} ms${s.latencyMeasured ? ' (gemessen)' : ''}</output><input type="range" min="0" max="0.4" step="0.005" value="${s.latency}" data-set="latency"></label>
-        <button class="btn" data-tool="latency">${icon('headphones')}Latenz messen</button>
+        <div class="btnrow left"><button class="btn" data-tool="latency">${icon('headphones')}Latenz messen</button><button class="btn" data-tool="calib">${icon('wave')}Gitarre einmessen</button></div>
+        <p class="note small">${st.calib ? `Eingemessen am ${new Date(st.calib.at).toLocaleDateString('de-DE')}: ${Object.keys(st.calib.chords || {}).length} Griffe.` : 'Noch nicht eingemessen. Zwei Minuten, dann erkennt GuitarPal deine Gitarre besser.'}</p>
         <label class="tg"><input type="checkbox" data-set="headphones" ${s.headphones ? 'checked' : ''}><span>Ich übe mit Kopfhörern <small>Dann spielt die Band die Gitarre mit vor und lauter.</small></span></label>
         <div class="fl">Griffbilder<div class="seg" data-diag>${[['neck', 'Griffbrett'], ['box', 'Klassisch']].map(([k, l]) => `<button data-dg="${k}" class="${(s.diag || 'neck') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="tg"><input type="checkbox" data-set="lefty" ${s.lefty ? 'checked' : ''}><span>Linkshänder <small>Griffbilder gespiegelt</small></span></label>
@@ -1099,7 +1102,7 @@
       const dg = e.target.closest('[data-dg]');
       if (dg) { st.settings.diag = dg.dataset.dg; U.style = dg.dataset.dg; save(); render(); return; }
       if (e.target.closest('[data-mychords]')) return openMyChords();
-      if (e.target.closest('[data-tool]')) return openTool('latency');
+      const tl = e.target.closest('[data-tool]'); if (tl) return openTool(tl.dataset.tool);
       if (e.target.closest('[data-handoff]')) return openHandoff();
       if (e.target.closest('[data-restart]')) return openRestart();
       if (e.target.closest('[data-export]')) copyProgress();
@@ -1205,7 +1208,146 @@
     if (id === 'change') return openChangeTrainer();
     if (id === 'metro') return openMetronome();
     if (id === 'latency') return openLatency();
+    if (id === 'calib') return openCalib();
   }
+
+  /* ================= Gitarre einmessen =================
+     Ruhe, sechs leere Saiten, dann jeder Griff, den man schon kann, dreimal. Danach kennt die Erkennung die Stimmung
+     und den Klang dieser Gitarre in diesem Raum (siehe GTRecog.setPersonal). */
+  function applyCalib() {
+    const c = st.calib;
+    R.setPersonal(c && c.chords ? Object.fromEntries(Object.entries(c.chords).map(([k, v]) => [k, { key: v.key, c: Float64Array.from(v.c) }])) : null);
+    A.tune0 = c && typeof c.tune === 'number' ? c.tune : 0;
+    if (A.det && c && typeof c.tune === 'number') A.det.tune = c.tune;
+  }
+  function calibChords() {
+    // Griffe, die man schon kann, in der Reihenfolge des Kurses; Mini-Griffe nur, wenn der volle noch nicht sitzt
+    const known = knownChords(false), out = [];
+    for (const c of known) if (T.shapeFor(c) && !(T.isMini(c) && known.has(T.fullOf(c)))) out.push(c);
+    return out.slice(0, 10);
+  }
+  function openCalib(onClose) {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Gitarre einmessen</h2><span></span></header><div class="ovb center calib"></div>`, { practice: true });
+    const body = $('.calib', o.el);
+    let timer = null;
+    const stop = () => { if (timer) clearInterval(timer); timer = null; };
+    o.add(() => { stop(); applyCalib(); if (onClose) onClose(); });
+    const chords = calibChords();
+    const res = { floor: null, strings: [null, null, null, null, null, null], chords: {} };
+    body.innerHTML = `<div class="cal-intro">
+        <div class="gate-ic">${icon('wave')}</div>
+        <h3>Zeig GuitarPal deine Gitarre</h3>
+        <p>Jede Gitarre klingt anders, und jeder Raum auch. Schlag gleich ein paar Töne und Griffe an, dann weiß GuitarPal, wie sie bei dir klingen. Dauert etwa zwei Minuten.</p>
+        <ol class="cal-plan"><li><b>Ruhe</b><small>2 Sekunden still sein</small></li><li><b>Leere Saiten</b><small>jede einmal zupfen</small></li><li><b>Deine Griffe</b><small>${chords.length ? `${chords.map(U.cn).join(', ')}, je dreimal` : 'sobald du die ersten gelernt hast'}</small></li></ol>
+        <button class="btn primary big" data-go>Los geht's</button></div>`;
+    $('[data-go]', body).addEventListener('click', () => micGate(body, quiet));
+    R.setPersonal(null); // beim Einmessen nur nach Lehrbuch prüfen
+    const frame = (title, inner) => { body.innerHTML = `<div class="cal-step"><p class="cal-k">${title}</p>${inner}<p class="msg"></p>${meterHTML()}<div class="btnrow cal-btns"></div></div>`; return $('.cal-step', body); };
+    const msg = (t, k = '') => { const m = $('.cal-step .msg', body); if (m) { m.textContent = t; m.className = 'msg ' + k; } };
+    function quiet() {
+      const box = frame('Schritt 1 von 3', `<h3>Einen Moment still</h3><p class="note">Ich höre, wie laut es bei dir ohne Gitarre ist.</p><div class="cal-bar"><i></i></div>`);
+      const dbs = [], t0 = performance.now();
+      stop();
+      timer = setInterval(() => {
+        updMeter(box);
+        const a = A.det.analyze();
+        dbs.push(a.db);
+        const f = Math.min(1, (performance.now() - t0) / 2200);
+        $('.cal-bar i', box).style.transform = `scaleX(${f.toFixed(3)})`;
+        if (f >= 1) { stop(); dbs.sort((x, y) => x - y); res.floor = Math.round(dbs[dbs.length >> 1]); strings(0); }
+      }, 60);
+    }
+    function strings(i) {
+      if (i >= 6) return chords.length ? chordStep(0) : finish();
+      const midi = T.STRING_MIDI[i];
+      const box = frame('Schritt 2 von 3', `<h3>Zupf die ${U.SN[i]}</h3><p class="note">Leer, ohne zu greifen, und ausklingen lassen.</p>
+        <div class="cal-str">${[0, 1, 2, 3, 4, 5].map(k => `<span class="${k === i ? 'now' : res.strings[k] !== null ? 'done' : ''}"><b>${'EADGBe'[k]}</b><small>${res.strings[k] !== null ? fmtCent(res.strings[k]) : ''}</small></span>`).join('')}</div>`);
+      $('.cal-btns', box).innerHTML = `<button class="btn ghost" data-skip>Saite überspringen</button>`;
+      $('[data-skip]', box).addEventListener('click', () => { stop(); strings(i + 1); });
+      let chk = new R.NoteCheck(A.det, midi, 0.15), wrong = 0;
+      stop();
+      timer = setInterval(() => {
+        updMeter(box);
+        const r = chk.update();
+        if (r === 'ok') {
+          stop();
+          res.strings[i] = Math.round((chk.heard - midi) * 100);
+          msg(`${fmtCent(res.strings[i])}`, 'good');
+          setTimeout(() => { if (!o.closed) strings(i + 1); }, 550);
+        } else if (r === 'wrong' && chk.heard !== null) {
+          const d = chk.heard - midi;
+          wrong++;
+          if (Math.abs(d) < 1.6) msg(`Die ${U.SN[i]} ist ${d < 0 ? 'zu tief' : 'zu hoch'} gestimmt. Stimm sie kurz nach und zupf sie nochmal.`, 'warn');
+          else msg(`Das klang nach ${T.SHARPS[((Math.round(chk.heard) % 12) + 12) % 12]}. Zupf die ${U.SN[i]} leer.`, 'warn');
+          if (wrong === 1) { const b = document.createElement('button'); b.className = 'btn'; b.innerHTML = `${icon('tuner')}Stimmgerät`; b.addEventListener('click', () => openTuner()); $('.cal-btns', box).prepend(b); }
+          chk = new R.NoteCheck(A.det, midi, 0.2);
+        }
+      }, 50);
+    }
+    function chordStep(i) {
+      if (i >= chords.length) return finish();
+      const sym = chords[i], tgt = R.target(sym, 0), need = 3;
+      const box = frame(`Schritt 3 von 3 · Griff ${i + 1} von ${chords.length}`, `<div class="bigdiag">${U.diagram(sym, { lefty: st.settings.lefty })}</div><div class="cname">${U.cnH(sym)}</div>
+        <p class="note">Greif ${esc(U.cn(sym))} und schlag ihn dreimal an, mit kurzer Pause dazwischen.</p><div class="ndots">${'<i></i>'.repeat(need)}</div>`);
+      $('.cal-btns', box).innerHTML = `<button class="btn ghost" data-skip>Griff überspringen</button>`;
+      $('[data-skip]', box).addEventListener('click', () => { stop(); chordStep(i + 1); });
+      const sum = new Float64Array(12);
+      let n = 0, armed = A.det.total, on = null, col = null, miss = 0;
+      stop();
+      timer = setInterval(() => {
+        updMeter(box);
+        const a = A.det.analyze();
+        const lr = R.latestReal(A.det, armed, 8, true);
+        if (lr.onset && (!on || lr.onset.frame !== on.frame)) { on = lr.onset; col = new R.Collect(A.det); }
+        if (!on) return;
+        col.add(a, on.frame);
+        if ((A.det.total - on.frame) / A.det.sr < 0.85) return;
+        const c = col.result();
+        armed = A.det.total + Math.round(0.1 * A.det.sr); on = null;
+        if (!c) return;
+        // Nur übernehmen, was nach diesem Griff klingt (sonst lernt die App einen Fehlgriff)
+        const m = R.judge(c, tgt, 1.3), other = m.best && m.sC > m.sT + 0.04;
+        if (m.ok || (m.colorOk && m.sT >= 0.76 && !other)) {
+          for (let k = 0; k < 12; k++) sum[k] += c[k];
+          n++;
+          $$('.ndots i', box).forEach((d, j) => d.classList.toggle('done', j < n));
+          msg(n < need ? 'Gut. Nochmal anschlagen.' : 'Gespeichert.', 'good');
+          if (n >= need) {
+            stop();
+            res.chords[sym] = { key: tgt.key, c: Array.from(GTDSP.normalize(sum), v => Math.round(v * 1e4) / 1e4) };
+            setTimeout(() => { if (!o.closed) chordStep(i + 1); }, 650);
+          }
+        } else {
+          miss++;
+          msg(other ? `Das klang nach ${m.best.name}. Prüf den Griff und schlag nochmal an.` : !m.colorOk ? `Fast. ${toneHint({ missing: m.swapped ? m.swapped[0] : m.missing, swapped: m.swapped }, sym) || 'Prüf jeden Finger und schlag nochmal an.'}` : 'Nicht ganz klar. Alle Saiten des Griffs sauber anschlagen.', 'warn');
+          if (miss === 3) msg('Klappt nicht? Überspring den Griff, du kannst ihn später einmessen.', 'warn');
+        }
+      }, 50);
+    }
+    function finish() {
+      stop();
+      const got = res.strings.filter(v => v !== null), srt = got.slice().sort((x, y) => x - y);
+      const tune = srt.length >= 3 ? srt[srt.length >> 1] / 100 : (st.calib && st.calib.tune) || 0;
+      const off = res.strings.map((v, k) => (v !== null && Math.abs(v - tune * 100) > 12 ? k : -1)).filter(k => k >= 0);
+      st.calib = { at: Date.now(), tune: Math.round(tune * 1000) / 1000, floor: res.floor, strings: res.strings, chords: Object.assign({}, (st.calib && st.calib.chords) || {}, res.chords) };
+      save();
+      applyCalib();
+      const nC = Object.keys(res.chords).length;
+      body.innerHTML = `<div class="cal-done">
+        <div class="gate-ic ok">${icon('check')}</div><h3>Eingemessen</h3>
+        <ul class="cal-sum">
+          <li><b>Stimmung</b><span>${srt.length >= 3 ? (Math.abs(tune * 100) < 3 ? 'genau auf 440 Hz' : `im Schnitt ${fmtCent(Math.round(tune * 100))}, GuitarPal rechnet das ein`) : 'nicht gemessen'}</span></li>
+          ${off.length ? `<li class="warn"><b>Nachstimmen</b><span>${off.map(k => `${U.SN[k]} ${fmtCent(res.strings[k] - Math.round(tune * 100))}`).join(', ')} gegenüber den anderen</span></li>` : ''}
+          <li><b>Griffe</b><span>${nC ? Object.keys(res.chords).map(U.cn).join(', ') : chords.length ? 'keiner übernommen' : 'noch keine gelernt'}</span></li>
+          ${res.floor !== null && res.floor > -48 ? '<li class="warn"><b>Raum</b><span>ziemlich laut. In einem ruhigeren Raum klappt die Erkennung besser.</span></li>' : ''}
+        </ul>
+        <p class="note">Ab jetzt hört GuitarPal auf deinen Klang. Hast du neue Griffe gelernt, miss sie hier einfach nach.</p>
+        <div class="btnrow">${off.length ? `<button class="btn" data-tun>${icon('tuner')}Stimmgerät</button>` : ''}<button class="btn primary" data-close>Fertig</button></div></div>`;
+      const tb = $('[data-tun]', body);
+      if (tb) tb.addEventListener('click', () => openTuner());
+    }
+  }
+  const fmtCent = v => (v === 0 ? '±0 Cent' : `${v > 0 ? '+' : '−'}${Math.abs(v)} Cent`);
 
   // Stimmgerät (auch als Lektionsschritt)
   function tunerWidget(box, o, onDone) {

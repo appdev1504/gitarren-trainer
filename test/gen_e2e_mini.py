@@ -4,7 +4,8 @@ c_am.wav: C und Am im Wechsel · open_du60.wav: Leersaiten ab und auf in Achteln
 open_d60.wav: nur Abschläge · clicks60.wav: nur Metronom-Klicks (einer pro Schlag)
 open_d60_off.wav: Abschläge bewusst zu früh und zu spät (Timing-Anzeige)
 c_am_long.wav: C und Am im Wechsel, lang genug für drei Runden Griffwechsel
-c_klang.wav: C dreimal sauber, dann viermal mit gedämpfter G-Saite (Klang-Check)"""
+c_klang.wav: C dreimal sauber, dann viermal mit gedämpfter G-Saite (Klang-Check)
+calib.wav: Einmessen: 3 s Ruhe, jede leere Saite zweimal, dann C und Am je viermal"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_audio import strum, pluck, seq, write, SHAPES, STRINGS, SR
@@ -46,6 +47,16 @@ if __name__ == '__main__':
         ev.append((t, strum(SHAPES['C'] if k % 2 == 0 else SHAPES['Am'], 1.4, 'down', amp=0.5)))
         t += 1.5
     write(f'{OUT}/c_am.wav', seq(ev, t + 0.5))
+
+    ev = []
+    for i in range(6):
+        for k in range(2):
+            ev.append((3.0 + 2.0 * i + 0.9 * k, pluck(STRINGS[i], 1.4, 0.5)))
+    for k in range(4):
+        ev.append((15.5 + 1.7 * k, strum(SHAPES['C'], 1.5, 'down', amp=0.5)))
+    for k in range(4):
+        ev.append((22.5 + 1.7 * k, strum(SHAPES['Am'], 1.5, 'down', amp=0.5)))
+    write(f'{OUT}/calib.wav', seq(ev, 31.0))
 
     ev, t = [], 0.4
     rng = np.random.default_rng(5)

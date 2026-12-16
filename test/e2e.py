@@ -1573,7 +1573,37 @@ def klang(p):
     b.close()
     results['klang'] = r
 
-SCEN = {'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def einmessen(p):
+    # v0.14: Gitarre einmessen: Ruhe, sechs leere Saiten, dann die gelernten Griffe C und Am je dreimal
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/calib.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("(() => { const s = GTApp.st(); s.known = { C: 1, Am: 1 }; })()")
+    pg.evaluate("GTApp.openTool('calib')"); pg.wait_for_timeout(500)
+    r['intro'] = pg.locator('.cal-intro').inner_text().replace('\n', ' | ')[:300]
+    shot(pg, 'einmessen_start')
+    pg.locator('.cal-intro [data-go]').click(); pg.wait_for_timeout(300)
+    start_mic(pg)
+    steps, msgs, shotStr, shotChord = [], [], False, False
+    for k in range(200):
+        pg.wait_for_timeout(250)
+        if pg.locator('.cal-done').count(): break
+        h, m = pg.evaluate("(() => { const q = s => { const e = document.querySelector(s); return e ? e.textContent.trim() : ''; }; return [q('.cal-step h3') || q('.cal-step .cname'), q('.cal-step .msg')]; })()")
+        if h and (not steps or steps[-1] != h): steps.append(h)
+        if m and (not msgs or msgs[-1] != m): msgs.append(m)
+        if not shotStr and pg.locator('.cal-str .done').count() >= 3: shot(pg, 'einmessen_saiten'); shotStr = True
+        if not shotChord and pg.locator('.cal-step .ndots i.done').count() >= 1: shot(pg, 'einmessen_griff'); shotChord = True
+    r['steps'] = steps; r['msgs'] = msgs[-10:]
+    r['done'] = pg.locator('.cal-done').inner_text().replace('\n', ' | ')[:400] if pg.locator('.cal-done').count() else 'nicht fertig'
+    shot(pg, 'einmessen_fertig')
+    r['calib'] = pg.evaluate("(() => { const c = GTApp.st().calib; return c ? { tune: c.tune, strings: c.strings, chords: Object.keys(c.chords), floor: c.floor } : null; })()")
+    pg.locator('.cal-done [data-close]').click(); pg.wait_for_timeout(300)
+    r['pers'] = pg.evaluate("(() => { const t = GTRecog.target('C', 0), c = GTApp.st().calib.chords.C; return c ? +GTDSP.dot(Float64Array.from(c.c), t.c).toFixed(3) : null; })()")
+    r['errors'] = errs[:6]
+    b.close()
+    results['einmessen'] = r
+
+SCEN = {'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

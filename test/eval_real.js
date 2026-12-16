@@ -83,6 +83,16 @@ function evalClip(file, truth) {
   return checks;
 }
 
+// --calib: wie „Gitarre einmessen“ in der App. Je Gitarre und Raum die ersten CALN Aufnahmen jedes Griffs als
+// eingemessenen Klang nehmen und nur die übrigen auswerten.
+const CALIB = !!opt('calib'), CALN = 3;
+function calibClip(file) {
+  const { sr, x } = readWav(file);
+  const { sig, onset } = build(x, sr);
+  const det = new D.Detector(sr), col = new R.Collect(det);
+  for (let i = 0; i + 2048 <= sig.length; i += 2048) { det.push(sig.subarray(i, i + 2048)); col.add(det.analyze(), onset); }
+  return col;
+}
 const files = [];
 for (const [k, sym] of Object.entries(MAP)) {
   const d = path.join(dir, k);
@@ -95,10 +105,24 @@ for (const [k, sym] of Object.entries(MAP)) {
   }
 }
 files.sort((a, b) => a.file.localeCompare(b.file));
+const PERS = {};
+if (CALIB) {
+  const num = f => +path.basename(f.file).match(/(\d+)\.wav$/)[1];
+  const groups = {};
+  for (const f of files) (groups[f.player + '|' + f.truth] = groups[f.player + '|' + f.truth] || []).push(f);
+  for (const [k, g] of Object.entries(groups)) {
+    g.sort((a, b) => num(a) - num(b));
+    const [player, sym] = k.split('|'), sum = new Float64Array(12);
+    for (const f of g.slice(0, CALN)) { const c = calibClip(f.file).result(); if (c) for (let i = 0; i < 12; i++) sum[i] += c[i]; f.calib = true; }
+    (PERS[player] = PERS[player] || {})[sym] = { key: R.target(sym, 0).key, c: D.normalize(sum) };
+  }
+}
 
 const per = {}, pairFA = {}, lat = [], byG = {};
 let n = 0, hit = 0, faAll = 0, faN = 0, faClose = 0, faCloseN = 0, frT = 0, frTOk = 0, frW = 0, frWOk = 0;
 for (const f of files) {
+  if (f.calib) continue;
+  if (CALIB && !opt('nopers')) R.setPersonal(PERS[f.player]);
   const res = evalClip(f.file, f.truth);
   n++;
   const P = per[f.truth] = per[f.truth] || { n: 0, ok: 0, lat: [], fa: 0, faN: 0, frOk: 0, fr: 0, hints: {} };
