@@ -6,7 +6,12 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.14: Songs im Lernpfad, Tempo, Klang-Check, Einmessen
+## Neu in v0.15: Mehr George Strait
+
+- **Acht neue Songs von George Strait** (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt): I Just Want to Dance with You (C, 114 BPM), Troubadour (B, Kapo 4, 68 BPM), Ocean Front Property (D, 156 BPM), Write This Down (A♭, Kapo 1, 124 BPM), Unwound (B♭, Kapo 1, 139 BPM), Love Without End, Amen (D → E, 88 BPM), Carrying Your Love with Me (B♭, Kapo 3, 138 BPM) und Heartland (E♭, Kapo 1, 157 BPM). Jeder Song hat seine Stufen (Einstieg, Leicht, Mittel, Original) und einen Song-Weg. Zusammen mit Amarillo by Morning, Check Yes or No, All My Ex's Live in Texas und The Chair sind es zwölf Strait-Songs.
+- **Drei neue Song-Stationen im Lernpfad:** Troubadour (Einstieg: Mini-G, Em, Mini-C) gleich nach Mini-C, Unwound (Leicht: A, E, D) nach E-Dur, I Just Want to Dance with You (Leicht: C, G, Fmaj7) nach Fmaj7. Damit hat der Pfad 26 Song-Stationen.
+
+## v0.14: Songs im Lernpfad, Tempo, Klang-Check, Einmessen
 
 - **Langsamerer Lernpfad mit Songs dazwischen.** Ein neuer Griff pro Lektion: Volles G, dann D, dann C. Septakkorde, F und Bm sind auf je zwei Lektionen verteilt (D7, dann A7 und E7; Fmaj7, dann F; Bm7, dann Bm). Zwischen den Lektionen stehen 23 Song-Stationen mit genau den Griffen, die gerade dran sind, z. B. Lady May (Einstieg) nach Mini-G und Mini-D, Broken Window Serenade nach Mini-C, Whiskey Bent and Hell Bound und Something in the Orange nach G, C und D. Eine Station gilt als geschafft, wenn der Song langsam im Takt sitzt (Song-Weg-Etappe „Langsam im Takt“). Die Lektion danach ist bis dahin gesperrt, lässt sich aber trotzdem öffnen.
 - **„Weiter“ führt direkt zum Song.** Am Ende einer Lektion zeigt die App den nächsten Schritt; ist es ein Song, startet „Weiter zum Song“ gleich die nächste offene Etappe. Nach „Langsam im Takt“ geht „Weiter im Lernpfad“ zur nächsten Lektion. Heute zeigt die Song-Station als nächsten Schritt.

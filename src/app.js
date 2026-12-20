@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.14.0';
+  const VERSION = '0.15.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -885,6 +885,10 @@
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.15', title: 'Neu: acht Songs von George Strait', btn: ['strait', 'music', 'George-Strait-Songs'], items: [
+      'I Just Want to Dance with You, Troubadour, Ocean Front Property, Write This Down, Unwound, Love Without End, Amen, Carrying Your Love with Me und Heartland, jeweils mit Einstieg, Leicht und Original.',
+      'Troubadour kommt im Lernpfad gleich nach Mini-C: nur Mini-G, Em und Mini-C, ganz ruhig.',
+      'Unwound steht nach E-Dur im Pfad, I Just Want to Dance with You nach Fmaj7.'] },
     { id: '0.14', title: 'Neu: Songs im Lernpfad, Tempo, Einmessen', btn: ['calib', 'wave', 'Gitarre einmessen'], items: [
       'Der Lernpfad geht langsamer: ein neuer Griff pro Lektion und dazwischen echte Country-Songs mit genau diesen Griffen. „Weiter“ führt direkt zum Song.',
       'Sitzen die Wechsel noch nicht, kommt vor neuen Griffen erst ein Song zum Festigen.',
@@ -981,7 +985,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank') { songGroup = 'Hank Williams Jr.'; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait') { songGroup = g === 'hank' ? 'Hank Williams Jr.' : 'George Strait'; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();

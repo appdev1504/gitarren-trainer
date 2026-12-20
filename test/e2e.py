@@ -1724,7 +1724,38 @@ def station(p):
     b.close()
     results['station'] = r
 
-SCEN = {'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def strait(p):
+    # v0.15: George-Strait-Songs in der Liste, im Player, im Song-Weg und als Station im Pfad
+    r = {}
+    st = {'onboarded': True, 'news': '0.14', 'settings': {'latencyMeasured': True},
+          'lessons': {k: {'stars': 2} for k in ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d', 'l0-song1', 'l0-c']},
+          'stages': {f'{x}:{k}': {'stars': 3} for x in ['lady-may~einstieg', 'broken-window-serenade~einstieg'] for k in ['anhoeren', 'griffe', 'wechsel', 'teile', 'langsam']}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = ctx_state(b, st)
+    r['news'] = pg.locator('.news').first.inner_text().replace('\n', ' | ')[:300] if pg.locator('.news').count() else 'keine'
+    shot(pg, 'strait_news')
+    pg.locator('[data-newsgo="strait"]').first.click(); pg.wait_for_timeout(600)
+    r['liste'] = pg.evaluate("[...document.querySelectorAll('.list .row b, .list .srow b, .list b')].map(e => e.textContent.trim()).filter(Boolean).slice(0, 14)")
+    shot(pg, 'strait_liste')
+    r['next'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id; })()")
+    for sid in ['i-just-want-to-dance-with-you', 'troubadour~einstieg', 'heartland~leicht']:
+        pg.evaluate(f"GTApp.openPlayer(GTApp.findSong('{sid}'))"); pg.wait_for_timeout(700)
+        r['player_' + sid] = pg.evaluate("(() => { const o = document.querySelector('.player-ov'); return o ? (o.querySelector('h2') || {}).textContent + ' | ' + [...o.querySelectorAll('.lane .cname, .lane b, .chips b')].slice(0, 6).map(e => e.textContent).join(' ') : 'kein Player'; })()")
+        if sid == 'i-just-want-to-dance-with-you': shot(pg, 'strait_player')
+        pg.evaluate("[...document.querySelectorAll('.ov.in [data-close]')].reverse().forEach(b => b.click())"); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.openSongWeg('troubadour~einstieg')"); pg.wait_for_timeout(600)
+    r['songweg'] = pg.evaluate("(() => { const o = [...document.querySelectorAll('.ov.in')].pop(); return o ? o.innerText.replace(/\\n+/g, ' | ').slice(0, 260) : 'nichts'; })()")
+    shot(pg, 'strait_songweg')
+    pg.evaluate("[...document.querySelectorAll('.ov.in [data-close]')].reverse().forEach(b => b.click())"); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.go('kurs')"); pg.wait_for_timeout(500)
+    r['kurs'] = pg.evaluate("[...document.querySelectorAll('.lvl:first-of-type .pn')].map(n => n.className.replace('pn ', '') + ':' + n.querySelector('b').textContent).slice(7, 12)")
+    pg.evaluate("document.querySelector('.pn.cur') && document.querySelector('.pn.cur').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(300)
+    shot(pg, 'strait_kurs')
+    r['errors'] = errs[:6]
+    b.close()
+    results['strait'] = r
+
+SCEN = {'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

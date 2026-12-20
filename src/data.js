@@ -97,6 +97,7 @@
       milestones: [
         { after: 'l0-song1', song: 'lady-may', lv: 'einstieg', why: 'Dein erster Country-Song: Tyler Childers mit Mini-G und Mini-D' },
         { after: 'l0-c', song: 'broken-window-serenade', lv: 'einstieg', why: 'Nur zwei Griffe: Mini-C und Em' },
+        { after: 'l0-c', song: 'troubadour', lv: 'einstieg', why: 'George Strait mit Mini-G, Em und Mini-C, ganz ruhig' },
         { after: 'l0-gcd', song: 'whiskey-bent-and-hell-bound', lv: 'einstieg', why: 'Hank Williams Jr. mit drei Mini-Griffen' },
         { after: 'l0-gcd', song: 'something-in-the-orange', lv: 'einstieg', why: 'Zach Bryan: Em, Mini-C, Mini-G, Mini-D' }
       ]
@@ -283,6 +284,7 @@
         { after: 'l2-boom', song: 'deeper-than-the-holler', lv: 'leicht', why: 'Randy Travis mit G, C, Am, D und Em' },
         { after: 'l2-a', song: 'old-habits', lv: 'leicht', why: 'Hank Williams Jr. mit D, G und A' },
         { after: 'l2-e', song: 'all-my-rowdy-friends', lv: 'leicht', why: 'Hank Williams Jr. mit A, D und E' },
+        { after: 'l2-e', song: 'unwound', lv: 'leicht', why: 'George Straits erste Single mit A, E und D' },
         { after: 'l2-a7', song: 'old-habits', lv: 'orig', why: 'Old Habits im Original mit A7 und D7' },
         { after: 'l2-b7', song: 'family-tradition', lv: 'leicht', why: 'Hank Williams Jr. mit E, A und B7' },
         { after: 'l2-songs', song: 'folsom-prison-blues', lv: 'leicht', why: 'Johnny Cash mit E, A und B7' },
@@ -366,6 +368,7 @@
       milestones: [
         { after: 'l3-cadd9', song: 'feathered-indians', lv: 'orig', why: 'Feathered Indians im Original mit Cadd9' },
         { after: 'l3-fmaj7', song: 'whitehouse-road', lv: 'leicht', why: 'Tyler Childers mit G, Fmaj7 und C' },
+        { after: 'l3-fmaj7', song: 'i-just-want-to-dance-with-you', lv: 'leicht', why: 'George Strait mit C, G und Fmaj7' },
         { after: 'l3-f', song: 'white-horse', lv: 'orig', why: 'Chris Stapleton mit Am, F, C und G' },
         { after: 'l3-kapo', song: 'country-roads', lv: 'orig', why: 'John Denver mit Kapo' },
         { after: 'l3-gb', song: 'lady-may', lv: 'orig', why: 'Lady May im Original mit Basslauf' },
@@ -499,6 +502,127 @@
         { name: 'Teil 1', lines: ['G:h Gsus2:h G:h Gsus2:h G', 'Am7 C/D D7 G', 'Am D7 Gsus2:h G:h', 'G Am7', 'C/D D7', 'Gsus2:h G:h Gsus2:h G:h Am', 'D7 Am7 D7', 'G Am D7 Gsus2:h G:h'] },
         { name: 'Teil 2', lines: ['G Am', 'C Bm Am E7/G#', 'Am D7 G', 'Am7 C/D G Am7', 'C/D G', 'Am D7', 'G G/F# Em'] },
         { name: 'Schluss', lines: ['C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G', 'C Bm Am E7/G# Am', 'D7 Gsus2:h G:h Am/G G'] }
+      ]
+    },
+    // George Strait, Teil 2 (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt)
+    {
+      id: 'i-just-want-to-dance-with-you', title: 'I Just Want to Dance with You', artist: 'George Strait', group: 'George Strait', year: '1998', key: 'C', capo: 0,
+      bpm: 114, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Vier Griffe reichen: C, F, G und G7. C7 ist nur ein kurzer Übergang zurück zum F.',
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C:2', 'C G7', 'G G7:h G:h', 'G7:h G:h C'] },
+        { name: 'Strophe 2', lines: ['C:2', 'C G7', 'G G7:h G:h', 'G7:h G:h C'] },
+        { name: 'Refrain', lines: ['F:2 C:2', 'G7 G', 'G7:h G:h C:h C7:h', 'F:2 C:2', 'G7 G', 'G7:h G:h C'] },
+        { name: 'Strophe 3', lines: ['C:2', 'C G7', 'G G7:h G:h', 'G7:h G:h C'] },
+        { name: 'Strophe 4', lines: ['C:2', 'C G7', 'G G7:h G:h', 'G7:h G:h C'] },
+        { name: 'Refrain', lines: ['F:2 C:2', 'G7 G', 'G7:h G:h C:h C7:h', 'F:2 C:2', 'G7 G', 'G7:h G:h C'] },
+        { name: 'Solo', lines: ['F:2 C:2', 'G7 G', 'G7:h G:h C:h C7:h', 'F:2 C:2', 'G7 G', 'G7:h G:h C'] },
+        { name: 'Schluss', lines: ['G7:h G:h C x3'] }
+      ]
+    },
+    {
+      id: 'troubadour', title: 'Troubadour', artist: 'George Strait', group: 'George Strait', year: '2008', key: 'B', capo: 4,
+      bpm: 68, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Nur drei Griffe: G, Em und C. Mit Kapo im 4. Bund klingt es wie das Original.',
+      sections: [
+        { name: 'Intro', lines: ['G Em C G'] },
+        { name: 'Strophe 1', lines: ['G Em', 'C G', 'G Em', 'C G'] },
+        { name: 'Refrain', lines: ['G Em C G', 'G Em C G'] },
+        { name: 'Zwischenspiel', lines: ['G Em C G'] },
+        { name: 'Strophe 2', lines: ['G Em C G', 'G Em C G'] },
+        { name: 'Refrain', lines: ['G Em C G', 'G Em C G'] },
+        { name: 'Übergang', lines: ['G Em C G', 'Em'] },
+        { name: 'Schluss', lines: ['C G G Em', 'C G'] }
+      ]
+    },
+    {
+      id: 'ocean-front-property', title: 'Ocean Front Property', artist: 'George Strait', group: 'George Strait', year: '1987', key: 'D', capo: 0,
+      bpm: 156, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Dmaj7 ist D mit dem Ringfinger eine Saite tiefer: alle drei dünnen Saiten im 2. Bund. Im Refrain wechseln G und A auf jeder halben Note.',
+      sections: [
+        { name: 'Intro', lines: ['D Dmaj7 G:h A:h G:h A:h', 'D G G:h A:h D'] },
+        { name: 'Strophe 1', lines: ['D G D:2', 'G D A:2', 'D G D:2', 'G D G:h A:h D'] },
+        { name: 'Refrain', lines: ['D Dmaj7 G:h A:h G:h A:h', 'D Dmaj7 G A', 'D Dmaj7 G:h A:h Bm:h A/C#:h', 'D G A D'] },
+        { name: 'Zwischenspiel', lines: ['D Dmaj7 G:h A:h G:h A:h', 'D Dmaj7 G A', 'D Dmaj7 G:h A:h G:h A:h', 'D G G:h A:h D'] },
+        { name: 'Strophe 2', lines: ['D G D:2', 'G D A:2', 'D G D:2', 'G D G:h A:h D'] },
+        { name: 'Refrain', lines: ['D Dmaj7 G:h A:h G:h A:h', 'D Dmaj7 G A', 'D Dmaj7 G:h A:h Bm:h A/C#:h', 'D G A D'] },
+        { name: 'Refrain', lines: ['D Dmaj7 G:h A:h G:h A:h', 'D Dmaj7 G A', 'D Dmaj7 G:h A:h Bm:h A/C#:h', 'D G A D'] },
+        { name: 'Schluss', lines: ['Dmaj7 G A D'] }
+      ]
+    },
+    {
+      id: 'write-this-down', title: 'Write This Down', artist: 'George Strait', group: 'George Strait', year: '1999', key: 'Ab', capo: 1,
+      bpm: 124, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Kapo im 1. Bund. Der Refrain läuft über A und C zurück nach G.',
+      sections: [
+        { name: 'Intro', lines: ['G:2 A:2', 'D:2 G D'] },
+        { name: 'Strophe 1', lines: ['D:h G:h G', 'A:2', 'D:2', 'G D', 'G:2', 'A:2', 'C:2', 'D:h G:h D'] },
+        { name: 'Refrain', lines: ['D:h G:h G', 'A:2', 'C D', 'G:2', 'D:h G:h G', 'A:2', 'C D', 'G:2'] },
+        { name: 'Zwischenspiel', lines: ['G:2 A:2', 'D:2 G:2', 'D:2'] },
+        { name: 'Strophe 2', lines: ['D:h G:h G', 'A:2', 'D:2', 'G D', 'G:2', 'A:2', 'C D', 'G D'] },
+        { name: 'Refrain', lines: ['D:h G:h G', 'A:2', 'C D', 'G:2', 'D:h G:h G', 'A:2', 'C D', 'G:2'] },
+        { name: 'Bridge', lines: ['Bm:2 D:2', 'C:2 D:2'] },
+        { name: 'Refrain', lines: ['D:h G:h G', 'A:2', 'C D', 'G:2', 'D:h G:h G', 'A:2', 'C D', 'G:2'] },
+        { name: 'Schluss', lines: ['A:2 D:2', 'D G:3'] }
+      ]
+    },
+    {
+      id: 'unwound', title: 'Unwound', artist: 'George Strait', group: 'George Strait', year: '1981', key: 'Bb', capo: 1,
+      bpm: 139, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Seine erste Single, drei Griffe: A, D und E. Mit Kapo im 1. Bund wie im Original.',
+      sections: [
+        { name: 'Intro', lines: ['A:4', 'E:2 A:2'] },
+        { name: 'Strophe 1', lines: ['A E A:2', 'A:2 E:2', 'E A D:2', 'D A E A'] },
+        { name: 'Refrain', lines: ['A D A:2', 'A:2 E:2', 'E A D:2', 'D A E A'] },
+        { name: 'Zwischenspiel', lines: ['A:4', 'E:2 A:2'] },
+        { name: 'Strophe 2', lines: ['A E A:2', 'A:2 E:2', 'E A D:2', 'D A E A'] },
+        { name: 'Refrain', lines: ['A D A:2', 'A:2 E:2', 'E A D:2', 'D A E A'] },
+        { name: 'Schluss', lines: ['D A E A', 'A:2 E A'] }
+      ]
+    },
+    {
+      id: 'love-without-end-amen', title: 'Love Without End, Amen', artist: 'George Strait', group: 'George Strait', year: '1990', key: 'D → E', capo: 0,
+      bpm: 88, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Vor der dritten Strophe geht es mit B7 einen Ganzton hoch nach E: E, A und B statt D, G und A.',
+      sections: [
+        { name: 'Intro', lines: ['D G D A'] },
+        { name: 'Strophe 1', lines: ['D:h G:h D', 'D A', 'G:h A:h D:h G:h', 'D A D:2'] },
+        { name: 'Refrain', lines: ['D:h G:h D', 'D A', 'G:h A:h D:h G:h', 'D A D', 'D A D'] },
+        { name: 'Strophe 2', lines: ['D:h G:h D', 'D A', 'G:h A:h D:h G:h', 'D A D:2'] },
+        { name: 'Refrain', lines: ['D:h G:h D', 'D A', 'G:h A:h D:h G:h', 'D A D', 'D A D'] },
+        { name: 'Tonartwechsel', lines: ['B7:2'] },
+        { name: 'Strophe 3 (in E)', lines: ['E:h A:h E', 'E B', 'A:h B:h E:h A:h', 'E B E:2'] },
+        { name: 'Refrain (in E)', lines: ['E:h A:h E', 'E B', 'A:h B:h E:h A:h', 'A:h E:h B', 'E B E', 'E B E:2'] }
+      ]
+    },
+    {
+      id: 'carrying-your-love-with-me', title: 'Carrying Your Love with Me', artist: 'George Strait', group: 'George Strait', year: '1997', key: 'Bb', capo: 3,
+      bpm: 138, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Kapo im 3. Bund. D/F# und D/A sind kleine Basslauf-Griffe, zur Not einfach D spielen.',
+      sections: [
+        { name: 'Intro', lines: ['G Bm7 C:2', 'G Bm7 D:2'] },
+        { name: 'Strophe 1', lines: ['D:h G:h G:3', 'D:h G:h G:3', 'C:2 G D', 'D/F# D/A D7:2'] },
+        { name: 'Refrain', lines: ['G:2 Em:2', 'C:2 D:2', 'G:2 Em:2', 'C Dsus4:h D:h G:2'] },
+        { name: 'Zwischenspiel', lines: ['G Bm7 C:2', 'G Bm7 D:2'] },
+        { name: 'Strophe 2', lines: ['D:h G:h G:3', 'D:h G:h G:3', 'C:2 G D', 'D/F# D/A D7:2'] },
+        { name: 'Refrain', lines: ['G:2 Em:2', 'C:2 D:2', 'G:2 Em:2', 'C Dsus4:h D:h G:2'] },
+        { name: 'Schluss', lines: ['G Em C Dsus4:h D:h', 'G:2 Em:2', 'C Dsus4:h D:h G:2', 'G Bm7 C:2', 'G Bm7 D:2', 'G Em C D', 'G Em C Dsus4:h D:h'] }
+      ]
+    },
+    {
+      id: 'heartland', title: 'Heartland', artist: 'George Strait', group: 'George Strait', year: '1993', key: 'Eb', capo: 1,
+      bpm: 157, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Kapo im 1. Bund. Am Ende des Refrains läuft der Bass von Bm über A, G und F#m nach E hinunter.',
+      sections: [
+        { name: 'Intro', lines: ['D G A D'] },
+        { name: 'Strophe 1', lines: ['D:4', 'G:2 A:2', 'G D:2 G', 'D G A:2'] },
+        { name: 'Refrain', lines: ['C G', 'D:2', 'C G', 'A:2', 'Bm G', 'D G', 'Bm:h A:h G:h F#m:h E', 'A D'] },
+        { name: 'Strophe 2', lines: ['D:4', 'G:2 A:2', 'G D:2 G', 'D G A:2'] },
+        { name: 'Refrain', lines: ['C G', 'D:2', 'C G', 'A:2', 'Bm G', 'D G', 'Bm:h A:h G:h F#m:h E', 'A D'] },
+        { name: 'Solo', lines: ['D:4', 'G:2 A:2', 'G D:2 G', 'D G A:2'] },
+        { name: 'Refrain', lines: ['C G', 'D:2', 'C G', 'A:2', 'Bm G', 'D G', 'Bm:h A:h G:h F#m:h E', 'A D'] },
+        { name: 'Schluss', lines: ['A D:3'] }
       ]
     },
     // ---------- Randy Travis ----------
