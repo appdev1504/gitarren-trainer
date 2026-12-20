@@ -6,7 +6,13 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.15: Mehr George Strait
+## Neu in v0.16: David Allan Coe, Eddie Rabbitt, Southern Nights
+
+- **Neue Gruppe David Allan Coe** mit sieben Songs (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt): Willie, Waylon and Me (F → G, Kapo 3, 115 BPM, mit Tonartwechsel vor dem Refrain), Cocaine Carolina (G, 90 BPM), You Never Even Called Me by My Name (C, 105 BPM), The Ride (C, Kapo 3, 89 BPM), Longhaired Redneck (G, 91 BPM), Jack Daniel's, If You Please (D, 102 BPM) und Mona Lisa Lost Her Smile (B♭, Kapo 3, 94 BPM). Coe zählt jetzt zu den Lieblings-Interpreten, deren Songs die App bevorzugt vorschlägt.
+- **Unter Klassiker:** Drivin' My Life Away (E, 168 BPM) und I Love a Rainy Night (C, 128 BPM) von Eddie Rabbitt, Southern Nights von Glen Campbell (E, 95 BPM, geschrieben von Allen Toussaint).
+- **Zwei neue Song-Stationen:** Cocaine Carolina (Leicht: G, C, D) nach der Lektion „G – C – D“, Drivin' My Life Away (Leicht: D, G, C, Bm7, A mit Kapo 2) nach Bm7. Der Pfad hat jetzt 28 Song-Stationen, die Bibliothek 82 Songs.
+
+## v0.15: Mehr George Strait
 
 - **Acht neue Songs von George Strait** (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt): I Just Want to Dance with You (C, 114 BPM), Troubadour (B, Kapo 4, 68 BPM), Ocean Front Property (D, 156 BPM), Write This Down (A♭, Kapo 1, 124 BPM), Unwound (B♭, Kapo 1, 139 BPM), Love Without End, Amen (D → E, 88 BPM), Carrying Your Love with Me (B♭, Kapo 3, 138 BPM) und Heartland (E♭, Kapo 1, 157 BPM). Jeder Song hat seine Stufen (Einstieg, Leicht, Mittel, Original) und einen Song-Weg. Zusammen mit Amarillo by Morning, Check Yes or No, All My Ex's Live in Texas und The Chair sind es zwölf Strait-Songs.
 - **Drei neue Song-Stationen im Lernpfad:** Troubadour (Einstieg: Mini-G, Em, Mini-C) gleich nach Mini-C, Unwound (Leicht: A, E, D) nach E-Dur, I Just Want to Dance with You (Leicht: C, G, Fmaj7) nach Fmaj7. Damit hat der Pfad 26 Song-Stationen.

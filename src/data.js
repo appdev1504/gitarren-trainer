@@ -184,6 +184,7 @@
       milestones: [
         { after: 'l1-d', song: 'lady-may', lv: 'leicht', why: 'Lady May jetzt mit vollem G und D' },
         { after: 'l1-c', song: 'whiskey-bent-and-hell-bound', lv: 'leicht', why: 'G, D und C, alle voll gegriffen' },
+        { after: 'l1-gcd', song: 'cocaine-carolina', lv: 'leicht', why: 'David Allan Coe mit G, C und D' },
         { after: 'l1-gcd', song: 'wagon-wheel', lv: 'leicht', why: 'Der Lagerfeuer-Klassiker mit G, D, Em und C' },
         { after: 'l1-song2', song: 'feathered-indians', lv: 'leicht', why: 'Tyler Childers mit G, D, C und Em' }
       ]
@@ -373,6 +374,7 @@
         { after: 'l3-kapo', song: 'country-roads', lv: 'orig', why: 'John Denver mit Kapo' },
         { after: 'l3-gb', song: 'lady-may', lv: 'orig', why: 'Lady May im Original mit Basslauf' },
         { after: 'l3-bm7', song: 'check-yes-or-no', lv: 'leicht', why: 'George Strait mit D, A, G und Bm7' },
+        { after: 'l3-bm7', song: 'drivin-my-life-away', lv: 'leicht', why: 'Eddie Rabbitt mit D, G, C, Bm7 und A' },
         { after: 'l3-bm', song: 'forever-and-ever-amen', lv: 'orig', why: 'Randy Travis im Original' }
       ]
     },
@@ -803,7 +805,160 @@
         { name: 'Schluss', lines: ['D7 G7 C:2'] }
       ]
     },
+    // ---------- David Allan Coe (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt) ----------
+    {
+      id: 'willie-waylon-and-me', title: 'Willie, Waylon and Me', artist: 'David Allan Coe', group: 'David Allan Coe', year: '1976', key: 'F → G', capo: 3,
+      bpm: 115, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Kapo im 3. Bund. Die Strophen laufen über Em, G, D und A; vor dem Refrain geht es einen Ganzton hoch nach E.',
+      sections: [
+        { name: 'Intro', lines: ['Em:2'] },
+        { name: 'Strophe 1', lines: ['Em G', 'D A', 'Em G', 'D A', 'Bm A', 'Bm A', 'G F#m', 'A:h G:h D'] },
+        { name: 'Tonartwechsel', lines: ['E:2'] },
+        { name: 'Refrain', lines: ['E:2', 'E B', 'E A', 'E:h B:h E'] },
+        { name: 'Solo', lines: ['E:2', 'E B', 'E A', 'E:h B:h E'] },
+        { name: 'Zurück nach D', lines: ['Em:2'] },
+        { name: 'Strophe 2', lines: ['Em G', 'D A', 'Em G', 'D A', 'Bm A', 'Bm A', 'Bm F#m', 'A:h G:h D'] },
+        { name: 'Tonartwechsel', lines: ['E:2'] },
+        { name: 'Refrain', lines: ['E:2', 'E B', 'E A', 'E:h B:h E'] },
+        { name: 'Solo', lines: ['E:2', 'E B', 'E A', 'E:h B:h E'] },
+        { name: 'Zurück nach D', lines: ['Em:2'] },
+        { name: 'Strophe 3', lines: ['Em G', 'D A', 'Em G', 'D A', 'Bm A', 'Bm A', 'G F#m', 'A:h G:h D'] }
+      ]
+    },
+    {
+      id: 'cocaine-carolina', title: 'Cocaine Carolina', artist: 'David Allan Coe', group: 'David Allan Coe', key: 'G', capo: 0,
+      bpm: 90, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Drei Griffe: G, C und D. Die Strophe beginnt auf G, der Refrain auf C.',
+      sections: [
+        { name: 'Intro', lines: ['G C D G'] },
+        { name: 'Strophe 1', lines: ['G C', 'D G', 'G C', 'D G'] },
+        { name: 'Strophe 2', lines: ['C G', 'D G', 'C G', 'D G'] },
+        { name: 'Refrain', lines: ['C G', 'D G', 'C G', 'D G'] },
+        { name: 'Zwischenspiel', lines: ['G C', 'D G'] },
+        { name: 'Strophe 3', lines: ['C G', 'D G', 'C G', 'D G'] },
+        { name: 'Refrain', lines: ['C G', 'D G', 'C G', 'D G'] },
+        { name: 'Schluss', lines: ['C G', 'D G'] }
+      ]
+    },
+    {
+      id: 'you-never-even-called-me', title: 'You Never Even Called Me by My Name', artist: 'David Allan Coe', group: 'David Allan Coe', year: '1975', key: 'C', capo: 0,
+      bpm: 105, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Geschrieben von Steve Goodman und John Prine. Die gesprochenen Teile laufen nur über C und G.',
+      sections: [
+        { name: 'Intro', lines: ['C G C G'] },
+        { name: 'Strophe 1', lines: ['C G:h C:h', 'F C', 'F C', 'G:h C:h G', 'C G:h C:h', 'G C', 'F C:h Am:h', 'D G'] },
+        { name: 'Refrain', lines: ['F C', 'G C', 'F C', 'G:h C:h G'] },
+        { name: 'Strophe 2', lines: ['C G:h C:h', 'F C', 'F C', 'G:h C:h G', 'C G:h C:h', 'G C', 'F C:h Am:h', 'D G'] },
+        { name: 'Refrain', lines: ['F C', 'G C', 'F C', 'G:h C:h G'] },
+        { name: 'Gesprochen', lines: ['C:2 G:2', 'G:2 C:2', 'G:2 C G', 'C'] },
+        { name: 'Strophe 3', lines: ['C G:h C:h', 'G C', 'F C:h Am:h', 'D G'] },
+        { name: 'Refrain', lines: ['F C', 'G C', 'F C', 'G:h C:h G'] },
+        { name: 'Schluss', lines: ['C G C F', 'C G F C', 'F G C:2'] }
+      ]
+    },
+    {
+      id: 'the-ride', title: 'The Ride', artist: 'David Allan Coe', group: 'David Allan Coe', year: '1983', key: 'C', capo: 3,
+      bpm: 89, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Kapo im 3. Bund, dann reichen A, C, D, G und E. Der Refrain beginnt mit G, D, A.',
+      sections: [
+        { name: 'Intro', lines: ['G D A:2', 'G D A:2'] },
+        { name: 'Strophe 1', lines: ['A C', 'C:2', 'D A', 'A C', 'D A', 'A C', 'D A', 'A C', 'D A'] },
+        { name: 'Refrain', lines: ['G D A:2', 'A:2', 'E:2', 'G D A:2', 'G D A:2'] },
+        { name: 'Strophe 2', lines: ['A C', 'C:2', 'D A', 'A C', 'D A', 'A C', 'D A', 'A C', 'D A'] },
+        { name: 'Refrain', lines: ['G D A:2', 'A:2', 'E:2', 'G D A:2', 'G D A:2'] },
+        { name: 'Schluss', lines: ['G D A:2', 'G D A:2'] }
+      ]
+    },
+    {
+      id: 'longhaired-redneck', title: 'Longhaired Redneck', artist: 'David Allan Coe', group: 'David Allan Coe', year: '1976', key: 'G', capo: 0,
+      bpm: 91, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Jede Strophe hat dieselben vier Zeilen. D/F# ist nur ein Basston zwischen G und Em, zur Not einfach D.',
+      sections: [
+        { name: 'Intro', lines: ['G:2'] },
+        { name: 'Strophe 1', lines: ['C D G:2', 'G:2 C:2', 'C G D/F# Em', 'Am:2 D:2'] },
+        { name: 'Strophe 2', lines: ['C D G:2', 'G:2 C:2', 'C G D/F# Em', 'Am:2 D:2'] },
+        { name: 'Strophe 3', lines: ['C D G:2', 'G:2 C:2', 'C G D/F# Em', 'Am:2 D:2'] },
+        { name: 'Refrain', lines: ['G:2 C:2', 'D G D:2', 'G:2 C:2', 'Am:2 D:2'] },
+        { name: 'Strophe 4', lines: ['C D G:2', 'G:2 C:2', 'C G D/F# Em', 'Am:2 D:2'] },
+        { name: 'Strophe 5', lines: ['C D G:2', 'G:2 C:2', 'C G D/F# Em', 'Am:2 D:2'] },
+        { name: 'Refrain', lines: ['G:2 C:2', 'D G D:2', 'G:2 C:2', 'Am:2 D:2'] },
+        { name: 'Schluss', lines: ['C D G:2', 'G:2 C:2'] }
+      ]
+    },
+    {
+      id: 'jack-daniels-if-you-please', title: "Jack Daniel's, If You Please", artist: 'David Allan Coe', group: 'David Allan Coe', year: '1978', key: 'D', capo: 0,
+      bpm: 102, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Im Original beginnt der Refrain ohne Begleitung. Danach immer G, A7, D.',
+      sections: [
+        { name: 'Refrain', lines: ['G A7 D:2', 'G A7 D:2', 'G A7 D:2', 'G A7 D:2'] },
+        { name: 'Strophe 1', lines: ['G A7 D:2', 'G A7 D:2', 'Bm G A7 D', 'G A7 D:2'] },
+        { name: 'Refrain', lines: ['G A7 D:2', 'G A7 D:2', 'G A7 D:2', 'G A7 D:2'] },
+        { name: 'Strophe 2', lines: ['G A7 D:2', 'G A7 D:2', 'Bm G A7 D', 'G A7 D:2'] },
+        { name: 'Refrain', lines: ['G A7 D:2', 'G A7 D:2', 'G A7 D:2', 'G A7 D:2'] },
+        { name: 'Schluss', lines: ['G A7 D:2'] }
+      ]
+    },
+    {
+      id: 'mona-lisa-lost-her-smile', title: 'Mona Lisa Lost Her Smile', artist: 'David Allan Coe', group: 'David Allan Coe', year: '1984', key: 'Bb', capo: 3,
+      bpm: 94, beats: 4, groove: 'ballad', pattern: 'q', approx: true,
+      tip: 'Kapo im 3. Bund. Fast alles ist G, Am, D und wieder G.',
+      sections: [
+        { name: 'Intro', lines: ['G Am D G', 'D G Am D', 'G C D G'] },
+        { name: 'Strophe 1', lines: ['G Am', 'D G', 'G Am', 'D G', 'G Am', 'D G', 'G Am', 'D G'] },
+        { name: 'Bridge', lines: ['G D Em:2', 'Am C D Bm', 'D:2 G:2'] },
+        { name: 'Strophe 2', lines: ['G Am', 'D G', 'G Am', 'D G', 'G Am', 'D G', 'G Am', 'D G'] },
+        { name: 'Zwischenspiel', lines: ['Am D G D', 'G Am D G'] },
+        { name: 'Strophe 3', lines: ['G Am', 'D G', 'G Am', 'D G'] },
+        { name: 'Schluss', lines: ['G Am D G', 'C D G:2'] }
+      ]
+    },
     // ---------- Klassiker ----------
+    // Eddie Rabbitt und Glen Campbell (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt)
+    {
+      id: 'drivin-my-life-away', title: "Drivin' My Life Away", artist: 'Eddie Rabbitt', group: 'Klassiker', year: '1980', key: 'E', capo: 0,
+      bpm: 168, beats: 4, groove: 'two', pattern: 'h', approx: true,
+      tip: 'Die Strophe bleibt lange auf E und wechselt erst am Zeilenende zu A. Im Refrain kommt D dazu, das gibt den Roadtrip-Sound.',
+      sections: [
+        { name: 'Intro', lines: ['E:4'] },
+        { name: 'Strophe 1', lines: ['E:3 A', 'E:3 A', 'E:3 A', 'E:4'] },
+        { name: 'Refrain', lines: ['E:2 D:2', 'A:2 E:2', 'E:2 D:2', 'A C#m A E'] },
+        { name: 'Strophe 2', lines: ['E:3 A', 'E:3 A', 'E:3 A', 'E:4'] },
+        { name: 'Refrain', lines: ['E:2 D:2', 'A:2 E:2', 'E:2 D:2', 'A C#m A E'] },
+        { name: 'Bridge', lines: ['A:4', 'A:4', 'B:4', 'B:4'] },
+        { name: 'Refrain', lines: ['E:2 D:2', 'A:2 E:2', 'E:2 D:2', 'A C#m A E'] },
+        { name: 'Schluss', lines: ['E:2 D:2', 'A:2 E:2', 'E:2 D:2', 'A C#m A E'] }
+      ]
+    },
+    {
+      id: 'i-love-a-rainy-night', title: 'I Love a Rainy Night', artist: 'Eddie Rabbitt', group: 'Klassiker', year: '1980', key: 'C', capo: 0,
+      bpm: 128, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'C, F, G und ein kurzes Am. Im Refrain kommen F und G als schnelle Zwischenschläge nach dem C.',
+      sections: [
+        { name: 'Intro', lines: ['C:4'] },
+        { name: 'Strophe 1', lines: ['C:2 F C', 'C:2 F C', 'G Am:h G:h', 'F G'] },
+        { name: 'Refrain', lines: ['C F:h G:h', 'C F:h G:h', 'C F:h G:h', 'C:2', 'F G'] },
+        { name: 'Strophe 2', lines: ['C:2 F C', 'C:2 F C', 'G Am:h G:h', 'F G'] },
+        { name: 'Refrain', lines: ['C F:h G:h', 'C F:h G:h', 'C F:h G:h', 'C:2', 'F G'] },
+        { name: 'Zwischenspiel', lines: ['C F:h C:h', 'G:2', 'C F:h C:h', 'G:2'] },
+        { name: 'Bridge', lines: ['G Am:h G:h', 'F G', 'C F:h G:h', 'C F:h G:h'] },
+        { name: 'Refrain', lines: ['C F:h G:h', 'C F:h G:h', 'C F:h G:h', 'C:2', 'F G'] },
+        { name: 'Schluss', lines: ['C F:h G:h x8'] }
+      ]
+    },
+    {
+      id: 'southern-nights', title: 'Southern Nights', artist: 'Glen Campbell', group: 'Klassiker', year: '1977', key: 'E', capo: 0,
+      bpm: 95, beats: 4, groove: 'two', pattern: 'q', approx: true,
+      tip: 'Geschrieben von Allen Toussaint. Das Original ist voller Septakkorde; die Stufe Leicht kommt mit einfachen Griffen aus.',
+      sections: [
+        { name: 'Intro', lines: ['A:h E:h F#7:h E:h', 'B:h A:h B7:h B7sus4:h'] },
+        { name: 'Strophe 1', lines: ['E E C#7 F#7', 'A A B7 B7', 'G#m C#m F#m B7'] },
+        { name: 'Strophe 2', lines: ['E E C#7 F#7', 'A A B7 B7', 'G#m C#m F#m:h B7:h E'] },
+        { name: 'Refrain', lines: ['E E C#7 F#7', 'A A B7 B7', 'G#m C#m F#m B7'] },
+        { name: 'Refrain', lines: ['E E C#7 F#7', 'A A B7 B7', 'G#m C#m F#m:h B7:h E'] },
+        { name: 'Refrain', lines: ['E E C#7 F#7', 'A A B7 E'] },
+        { name: 'Schluss', lines: ['A:h E:h F#7:h E:h', 'B:h A:h B7:h B7sus4:h', 'E:2'] }
+      ]
+    },
     {
       id: 'wagon-wheel', title: 'Wagon Wheel', artist: 'Old Crow Medicine Show', group: 'Klassiker', year: '2004', key: 'A', capo: 2, mix: true,
       bpm: 140, beats: 4, groove: 'train', pattern: 'q',
@@ -1257,7 +1412,7 @@
       sections: [{ name: 'Runde', bars: ['Am', 'Am', 'C', 'C', 'G', 'G', 'D', 'D', 'Am', 'Am', 'C', 'G', 'D', 'D', 'Am', 'Am'] }], form: [0, 0]
     }
   ];
-  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.', 'Klassiker', 'Traditionals', 'Übungen'];
+  const GROUPS = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.', 'David Allan Coe', 'Klassiker', 'Traditionals', 'Übungen'];
 
   // Anschlagsmuster: Schläge relativ zum Takt (in Zählzeiten). b = Basston erwartet, s = Schlag
   const PATTERNS = {

@@ -1755,7 +1755,29 @@ def strait(p):
     b.close()
     results['strait'] = r
 
-SCEN = {'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def coe(p):
+    # v0.16: David Allan Coe als eigene Gruppe, Eddie Rabbitt und Southern Nights unter Klassiker, zwei neue Stationen
+    r = {}
+    st = {'onboarded': True, 'news': '0.15', 'settings': {'latencyMeasured': True}, 'lessons': {'l0-halten': {'stars': 2}, 'l0-takt': {'stars': 2}}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = ctx_state(b, st)
+    r['news'] = pg.locator('.news').first.inner_text().replace('\n', ' | ')[:240] if pg.locator('.news').count() else 'keine'
+    pg.locator('[data-newsgo="coe"]').first.click(); pg.wait_for_timeout(600)
+    r['gruppe'] = pg.evaluate("(document.querySelector('.chiprow .on') || {}).textContent")
+    r['liste'] = pg.evaluate("[...document.querySelectorAll('.list h3, .list .rt b, .list b')].map(e => e.textContent.trim()).filter(t => t.length > 3).slice(0, 7)")
+    shot(pg, 'coe_liste')
+    for sid in ['willie-waylon-and-me', 'cocaine-carolina~leicht', 'drivin-my-life-away', 'southern-nights~leicht', 'i-love-a-rainy-night']:
+        pg.evaluate(f"GTApp.openPlayer(GTApp.findSong('{sid}'))"); pg.wait_for_timeout(600)
+        r['player_' + sid] = pg.evaluate("(() => { const o = document.querySelector('.player-ov'); return o ? o.innerText.split('\\n').slice(0, 3).join(' | ') : 'kein Player'; })()")
+        if sid == 'willie-waylon-and-me': shot(pg, 'coe_player')
+        pg.evaluate("[...document.querySelectorAll('.ov.in [data-close]')].reverse().forEach(b => b.click())"); pg.wait_for_timeout(300)
+    r['stationen'] = pg.evaluate("GTApp.pathList().filter(n => n.kind === 'song').map(n => n.id).filter(id => /cocaine|drivin/.test(id))")
+    r['alle_da'] = pg.evaluate("GTApp.pathList().filter(n => n.kind === 'song' && !GTApp.findSong(n.id)).map(n => n.id)")
+    r['errors'] = errs[:6]
+    b.close()
+    results['coe'] = r
+
+SCEN = {'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

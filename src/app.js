@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.15.0';
+  const VERSION = '0.16.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -538,7 +538,7 @@
     return p;
   }
   // Welcher Song als Nächstes dran ist
-  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.'];
+  const FAV = ['Country Mix', 'Tyler Childers', 'George Strait', 'Randy Travis', 'Hank Williams Jr.', 'David Allan Coe'];
   function nextSong() {
     if (st.goal) { const g = findSong(st.goal); if (g && !isMastered(g.id)) return { song: g, goal: true, reason: 'Hier warst du dran' }; }
     const nn = nextNode();
@@ -885,6 +885,10 @@
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.16', title: 'Neu: David Allan Coe, Eddie Rabbitt, Southern Nights', btn: ['coe', 'music', 'David-Allan-Coe-Songs'], items: [
+      'Eigene Gruppe David Allan Coe: Willie, Waylon and Me, Cocaine Carolina, You Never Even Called Me by My Name, The Ride, Longhaired Redneck, Jack Daniel\'s, If You Please und Mona Lisa Lost Her Smile.',
+      'Unter Klassiker: Drivin\' My Life Away und I Love a Rainy Night von Eddie Rabbitt, Southern Nights von Glen Campbell.',
+      'Cocaine Carolina steht im Lernpfad nach G, C und D, Drivin\' My Life Away nach Bm7.'] },
     { id: '0.15', title: 'Neu: acht Songs von George Strait', btn: ['strait', 'music', 'George-Strait-Songs'], items: [
       'I Just Want to Dance with You, Troubadour, Ocean Front Property, Write This Down, Unwound, Love Without End, Amen, Carrying Your Love with Me und Heartland, jeweils mit Einstieg, Leicht und Original.',
       'Troubadour kommt im Lernpfad gleich nach Mini-C: nur Mini-G, Em und Mini-C, ganz ruhig.',
@@ -985,7 +989,7 @@
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait') { songGroup = g === 'hank' ? 'Hank Williams Jr.' : 'George Strait'; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
