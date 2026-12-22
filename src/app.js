@@ -1669,7 +1669,7 @@
     const old = b.at ? Date.now() - b.at > 14 * 864e5 && since >= 3 : since >= (inTab() ? 1 : 4);
     if (!old) return '';
     return `<article class="card bakcard"><div class="newsh"><span class="kicker">Fortschritt sichern</span><button class="icon-btn" data-baklater aria-label="Später erinnern">${icon('close')}</button></div>
-      ${inTab() ? tabWarn() : `<p>${b.at ? `Zuletzt gesichert: ${agoTxt(b.at)}.` : 'Dein Fortschritt liegt nur auf diesem Gerät.'} Mit einer Datei in iCloud ist er sicher, und du nimmst ihn auch aufs iPad mit.</p>`}
+      ${inTab() ? tabWarn() : `<p>${b.at ? `Zuletzt gesichert: ${agoTxt(b.at)}.` : 'Dein Fortschritt liegt nur auf diesem Gerät.'} Mit einer Datei in iCloud ist er sicher, und du nimmst ihn auch aufs ${BK.device() === 'iPad' ? 'iPhone' : 'iPad'} mit.</p>`}
       <button class="btn primary" data-bakout>${icon('share')}Als Datei sichern</button></article>`;
   }
 
@@ -4276,19 +4276,23 @@
   }
   function workoutCard() {
     const { w, next, sum } = workoutPlan(), left = next.reduce((a, b) => a + b.min, 0);
-    const logs = [];
-    for (const b of w.log) {
-      const l = logs[logs.length - 1];
-      if (l && b.kind === 'song' && l.kind === 'song' && l.title === b.title) l.sub += ', ' + String(b.sub || '').split(': ').pop();
-      else logs.push(Object.assign({}, b));
-    }
+    // Etappen desselben Songs in einer Zeile
+    const pack = list => {
+      const out = [];
+      for (const b of list) {
+        const l = out[out.length - 1];
+        if (l && b.kind === 'song' && l.kind === 'song' && l.title === b.title) { l.sub += ', ' + String(b.sub || '').split(': ').pop(); l.min += b.min || 0; } else out.push(Object.assign({}, b));
+      }
+      return out;
+    };
+    const logs = pack(w.log), soon = pack(next);
     const li = (b, cls) => `<li class="${cls}"><span class="wkic">${icon(cls === 'done' ? 'check' : b.ic)}</span><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>${cls !== 'done' && b.min ? `<span class="wkmin">${b.min} Min</span>` : ''}</li>`;
     // Fertig: nur noch kurz zusammenfassen, damit der Rest der Seite sichtbar wird
     if (w.fin) return `<article class="card workout fin"><div class="wkhead"><span class="kicker">Dein Training heute</span><span>${icon('check')}Geschafft</span></div>
       <p class="wkfin">Der Tag zählt. Morgen gibt es ein neues Training.</p>${logs.length ? `<p class="wksum">${logs.map(b => esc(b.title)).join(' · ')}</p>` : ''}</article>`;
     return `<article class="card workout${next.length ? '' : ' fin'}">
       <div class="wkhead"><span class="kicker">Dein Training heute</span><span>${next.length ? `${w.log.length ? 'noch ' : ''}${Math.round(left)} Min` : 'Geschafft'}</span></div>
-      <ol class="wklist">${logs.map(b => li(b, 'done')).join('')}${next.map((b, i) => li(b, i ? '' : 'cur')).join('')}</ol>
+      <ol class="wklist">${logs.map(b => li(b, 'done')).join('')}${soon.map((b, i) => li(b, i ? '' : 'cur')).join('')}</ol>
       ${next.length ? `<button class="btn primary big wide" data-workout>${icon('play')}${w.log.length ? 'Weiter trainieren' : 'Training starten'}</button>`
         : `<button class="btn primary big wide" data-workout>${icon('check')}Training abschließen</button>`}
     </article>`;

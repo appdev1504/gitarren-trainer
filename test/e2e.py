@@ -86,7 +86,7 @@ def tour(p):
     for _ in range(40):
         pg.wait_for_timeout(250)
         m = pg.locator('.test .msg').first
-        if m.count() and 'Sauber' in m.inner_text():
+        if m.count() and 'Richtig' in m.inner_text():
             ok = True
             break
     shot(pg, '06_griff_test_G')
@@ -136,7 +136,7 @@ def lesson_notes(p):
     start_mic(pg)
     pg.wait_for_timeout(2500)
     shot(pg, '20_tuner_step')
-    pg.locator('[data-done]').click()
+    pg.locator('.lesson [data-skip]').click()
     pg.wait_for_timeout(300)
     shot(pg, '20b_strings_info')
     pg.locator('[data-next]').click()
@@ -1242,8 +1242,8 @@ def quer(p):
         pg.locator('.onb [data-start]').click(); pg.wait_for_timeout(700)
         snap(pg, 'l0_info1', '.lesson [data-next]')
         pg.evaluate(nxt); pg.wait_for_timeout(300); pg.evaluate(nxt); pg.wait_for_timeout(500)
-        snap(pg, 'l0_tune', '.lesson [data-done]')
-        pg.locator('.lesson [data-done]').click(); pg.wait_for_timeout(400)
+        snap(pg, 'l0_tune', '.lesson .stimm [data-ref]')
+        pg.locator('.lesson [data-skip]').click(); pg.wait_for_timeout(400)
         snap(pg, 'l0_strings', '.lesson [data-next]')
         pg.evaluate(nxt); pg.wait_for_timeout(500)
         snap(pg, 'l0_notes', '.lesson .notes .msg')
@@ -1641,7 +1641,7 @@ def pfad(p):
     pg.evaluate("document.querySelector('.pn.fest') && document.querySelector('.pn.fest').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(300)
     shot(pg, 'pfad_kurs_festigen')
     pg.evaluate("GTApp.go('heute')"); pg.wait_for_timeout(500)
-    r['heute'] = pg.locator('.card.next').first.inner_text().replace('\n', ' | ')[:200]
+    r['heute'] = pg.locator('.card.workout').first.inner_text().replace('\n', ' | ')[:200]
     shot(pg, 'pfad_heute_festigen')
     r['onpath'] = pg.evaluate("[GTApp.onPath(GTApp.findSong('lady-may~einstieg')), GTApp.onPath(GTApp.findSong('amarillo-by-morning'))]")
     # alle Stationen: Song da, Stufe vorhanden, Griffe nur aus Gelerntem?

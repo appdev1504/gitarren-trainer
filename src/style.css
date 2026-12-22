@@ -1232,3 +1232,33 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .spot.lis small{display:block;color:var(--muted);margin-top:2px}
 
 .btn[hidden]{display:none}
+
+/* ---------- v0.17 quer: Startknopf des Trainings neben der Überschrift, Stimm-Check ohne Scrollen ---------- */
+@media (orientation:landscape) and (max-height:540px){
+  .card.workout:has(>[data-workout]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px}
+  .card.workout>[data-workout]{grid-column:2;grid-row:1;width:auto;min-height:46px;padding:8px 20px;margin:0;font-size:17px}
+  .card.workout:has(>[data-workout])>.wklist{grid-column:1/-1;grid-row:2;margin-bottom:0}
+  .stimm>.note{display:none}
+  .stimm .btnrow{margin-top:0}
+  .lesson .stimm .tn-note b{font-size:44px}
+  .lesson .stimm .tn-gauge{max-width:200px}
+}
+@media (orientation:landscape) and (max-height:540px){
+  /* Wechsel: Rückmeldung, Klang und „Das war richtig“ in einer Zeile, Griffbild etwas kleiner, damit alles sichtbar ist */
+  .lesson .chg.rounds .chg-now .cdiag{width:86%;margin:0 auto}
+  .lesson .chg .msg{grid-column:1/3;margin:0}
+  .chg .klang,.chg .rightb{grid-column:3;grid-row:3;justify-self:end;margin:0}
+  .chg .rightb{padding:4px 8px}
+}
+
+/* ---------- v0.17: Kleinigkeiten ---------- */
+.ptime[hidden]{display:none!important}
+/* Meldungen über einem offenen Fenster oben zeigen: unten liegen dort die Knöpfe */
+body.has-ov #toast{bottom:auto;top:calc(var(--st) + 14px);transform:translate(-50%,-20px)}
+body.has-ov #toast.show{transform:translate(-50%,0)}
+@media (max-width:520px){
+  .spot:has(.spotb){flex-wrap:wrap}
+  .spot:has(.spotb)>div{flex:1 1 100%}
+  .spot .spotb{display:flex;gap:8px;width:100%}
+  .spot .spotb .btn{flex:1}
+}
