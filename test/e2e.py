@@ -2116,7 +2116,79 @@ def richtig(p):
     b.close()
     results['richtig'] = r
 
-SCEN = {'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def zuhoeren(p):
+    # v0.17: Takte am Original. Die „Aufnahme“ hat in jeder Strophe zwei andere Akkordlängen, ist zwei Halbtöne höher und
+    # 3 % schneller. Einmal mit Video (Akkorde danach synchron), einmal ein ganz anderer Song (muss abgelehnt werden)
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'test'))
+    import gen_audio as G
+    out = {}
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_orig.wav')
+    sid = 'wabash-cannonball'
+    for tag, wrong in [('richtig', False), ('falscher_song', True)]:
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.17', yt: {'%s': {v: 'AbCdEfGhIjK', map: null, off: 0}}, stages: {'%s:griffe': {stars: 3, plays: 2}}, settings:{latencyMeasured:true, latency:0.02}}))" % (sid, sid))
+        pg.add_init_script(MIC_PATCH); pg.add_init_script(YT_FAKE)
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(600)
+        ch = pg.evaluate(f"(() => {{ const c = GTApp.chartOf(GTApp.findSong('{sid}')); return {{ bpm: c.bpm, ev: c.ev.map(e => [e.c, e.b]), secs: c.secs, total: c.total }}; }})()")
+        r = {'vorher': ch['ev']}
+        per = len(ch['ev']) // 2; add = {1: 4, 4: 4}          # in jeder Strophe: 2. und 5. Akkord einen Takt länger
+        spb = 60 / (ch['bpm'] * 1.03); t = 2.0; ev = []; true = []
+        seq = [(c, beats + add.get(i % per, 0)) for i, (c, beats) in enumerate(ch['ev'])] if not wrong else [(c, b2) for c, b2 in zip(['Em', 'A7', 'Bm', 'Em', 'F', 'Am', 'E', 'B7', 'Em', 'A', 'Bm', 'F'], [8, 4, 12, 6, 8, 6, 8, 10, 4, 8, 12, 8])]
+        n = int((sum(b2 for _, b2 in seq) * spb + 5) * G.SR); wav = np.zeros(n)
+        for (c, b2) in seq:
+            true.append(round(t, 2))
+            for q in range(int(b2)):
+                fr = [f + 2 if f >= 0 else -1 for f in G.SHAPES[c]]; x = G.strum(fr, dur=spb * 1.4, amp=0.4); i = int(t * G.SR); x = x[:max(0, n - i)]; wav[i:i + len(x)] += x; t += spb
+        G.write(tmp, wav + np.random.default_rng(3).normal(0, 0.004, n))
+        pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('.ytcard').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(200)
+        r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
+        if not wrong: shot(pg, 'zuhoeren_karte')
+        pg.locator('[data-listen]').click(); pg.wait_for_timeout(400); start_mic(pg); pg.wait_for_timeout(300)
+        pg.locator('[data-lgo]').click(); pg.evaluate(FEEDNOW, '/test/e2e/tmp_orig.wav')
+        pg.wait_for_timeout(12000)
+        if not wrong: shot(pg, 'zuhoeren_laeuft')
+        pg.wait_for_timeout(int(n / G.SR * 1000) - 12000)
+        t0 = time.time(); pg.evaluate("window.__ytLast.o.events.onStateChange({ data: 0 })")
+        pg.locator('.listen .step.done').wait_for(timeout=30000); r['rechenzeit_s'] = round(time.time() - t0, 1)
+        r['ergebnis'] = pg.locator('.listen .step.done').inner_text().replace('\n', ' | ')[:520]
+        r['werte'] = pg.evaluate("(() => { const x = document.querySelector('.listen')._res; return x && [x.q, x.cover, x.changed, x.agree, x.shift, x.bpm].map(v => v === null ? null : Math.round(v * 100) / 100); })()")
+        pg.wait_for_timeout(300); shot(pg, 'zuhoeren_' + tag)
+        if wrong:
+            pg.locator('.listen .step.done [data-close]').first.click(); pg.wait_for_timeout(400)
+            r['unveraendert'] = pg.evaluate(f"[Object.keys(GTApp.st().fix).length, JSON.stringify(GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])) === " + json.dumps(json.dumps(ch['ev'], separators=(',', ':'))) + "]")
+        else:
+            pg.locator('[data-lsave]').click(); pg.wait_for_timeout(600)
+            now = pg.evaluate(f"GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])")
+            r['nachher'] = now; r['stimmt'] = [[c, b2] for c, b2 in seq] == now
+            sy = pg.evaluate(f"(() => {{ const y = GTApp.ytSyncOf(GTApp.findSong('{sid}')); return {{ form: y.form, map: y.map }}; }})()")
+            r['video_form'] = sy['form']; r['video_fehler_s'] = [round(m[0] - w_, 2) for m, w_ in zip(sy['map'], true)]
+            r['karte_danach'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
+            r['etappen_bleiben'] = pg.evaluate(f"GTApp.st().stages['{sid}:griffe']")
+            r['stufen'] = pg.evaluate(f"['leicht'].map(l => GTApp.timeline(GTApp.findSong('{sid}~' + l) || GTApp.findSong('{sid}'), 0).total)")
+            # Neustart: Anpassung bleibt; Zurücksetzen stellt den Datensatz wieder her
+            pg.evaluate("localStorage.setItem('x', 1)"); st = pg.evaluate("localStorage.getItem('guitarpal.v1')")
+            pg.add_init_script("localStorage.setItem('guitarpal.v1', " + json.dumps(st) + ")"); pg.reload(); pg.wait_for_timeout(600)
+            r['nach_neustart'] = pg.evaluate(f"GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])") == now
+            pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+            pg.locator('[data-ytplay]').click(); pg.wait_for_timeout(600)
+            r['player_meta'] = pg.locator('.player-ov .pmeta').inner_text()
+            pg.locator('.player-ov [data-go]').click(); pg.wait_for_timeout(6000)
+            r['akkord_bei_6s'] = [pg.locator('.player-ov .pnow .cname').inner_text(), 'erwartet', [c for (c, _), w_ in zip(seq, true) if w_ <= 6.0][-1]]
+            pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(400)
+            pg.locator('[data-unfix]').click(); pg.wait_for_timeout(300); pg.locator('.ov.in').last.locator('[data-ok]').click(); pg.wait_for_timeout(400)
+            r['zurueckgesetzt'] = pg.evaluate(f"GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])") == ch['ev']
+        r['errors'] = errs[:5]
+        out[tag] = r
+        b.close()
+    os.remove(tmp)
+    results['zuhoeren'] = out
+
+SCEN = {'zuhoeren': zuhoeren, 'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

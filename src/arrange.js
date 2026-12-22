@@ -272,7 +272,47 @@
     return x ? x.song : null;
   }
 
-  const api = { parseLine, secLines, levels, levelSong, gripCost, miniCost, LABEL, sig, chordList, EASY_TEMPO };
+  /* ---------- Taktlängen anpassen (Takte am Original) ----------
+     k = Abweichung je Akkord der Zeitleiste in halben Takten (half Zählzeiten). Liefert neue Teile mit derselben
+     Akkordfolge; Wiederholungen (x2) werden ausgeschrieben. Gleiche aufeinanderfolgende Akkorde zählen als einer. */
+  function fixSections(song, sections, k, half) {
+    const beats = song.beats || 4, form = song.form || sections.map((_, i) => i), out = sections.slice(), seen = new Set();
+    let ei = -1, last = null;
+    const close = () => {
+      if (!last) return;
+      let d = (k[last.e] || 0) * half;
+      const T0 = last.toks;
+      if (d > 0) T0[T0.length - 1].b += d;
+      // kürzer: von hinten wegnehmen, ein halber Takt bleibt immer
+      for (let j = T0.length - 1; d < 0 && j >= 0; j--) { const keep = j ? 0 : Math.min(half, T0[0].b), cut = Math.min(-d, T0[j].b - keep); T0[j].b -= cut; d += cut; }
+      last = null;
+    };
+    for (const si of form) {
+      const sec = sections[si];
+      if (!sec) continue;
+      const rows = [];
+      for (const ln of secLines(sec, beats)) for (let r = 0; r < ln.rep; r++) {
+        const row = [];
+        for (const t of ln.toks) {
+          if (!last || last.c !== t.c) { close(); ei++; last = { c: t.c, e: ei, toks: [] }; }
+          const q = { c: t.c, b: t.b, ref: t.ref };
+          last.toks.push(q); row.push(q);
+        }
+        rows.push(row);
+      }
+      close();
+      if (seen.has(si)) continue;
+      seen.add(si);
+      const L = rows.map(r => r.filter(q => q.b > 1e-6)).filter(r => r.length);
+      out[si] = sec.seq ? { name: sec.name, seq: L.flat().map(q => (q.ref ? { c: q.c, b: q.b, ref: q.ref } : { c: q.c, b: q.b })) }
+        : { name: sec.name, lines: L.map(r => r.map(q => `${q.c}:${Math.round(q.b / beats * 1e4) / 1e4}`).join(' ')) };
+    }
+    return out;
+  }
+  // Song geändert: Stufen neu ableiten
+  const forget = song => { cache.delete(song); };
+
+  const api = { parseLine, secLines, fixSections, forget, levels, levelSong, gripCost, miniCost, LABEL, sig, chordList, EASY_TEMPO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTArrange = api;
 })(typeof self !== 'undefined' ? self : this);
