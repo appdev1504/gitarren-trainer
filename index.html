@@ -508,8 +508,8 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .sn .ic{width:24px;height:24px}
 .stg.done .sn{background:var(--ok);border-color:var(--ok);color:#fff}
 .stg.cur .sn{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 6px color-mix(in srgb,var(--primary) 16%,transparent)}
-.stg:last-child .sn{border-color:var(--straw);color:var(--straw)}
-.stg:last-child.done .sn{background:var(--straw);color:#fff}
+.stg:last-child .sn,.stg:has(+.bonus) .sn{border-color:var(--straw);color:var(--straw)}
+.stg:last-child.done .sn,.stg.done:has(+.bonus) .sn{background:var(--straw);color:#fff}
 .stg.locked{opacity:.55}
 .sb{flex:1;display:flex;flex-direction:column;gap:2px}
 .sb b{font-size:16.5px;line-height:1.25}
@@ -1222,6 +1222,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .kline{margin:10px 0;font-size:15px;line-height:1.4}
 .kline.bad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--straw) 13%,var(--card));border:1px solid color-mix(in srgb,var(--straw) 45%,var(--line))}
 .kline.bad b,.kline.bad span,.kline.bad small{display:block}.kline.bad small{color:var(--muted);font-size:13.5px;margin-top:2px}
+
+/* ---------- v0.17: Bonus-Etappe Country-Anschlag ---------- */
+.stg.bonus.locked .sn{border-color:var(--line);color:var(--muted)}
+.bns{font-style:normal;font-family:var(--fbody);font-size:11.5px;font-weight:750;letter-spacing:.02em;padding:2px 7px;border-radius:999px;vertical-align:2px;background:color-mix(in srgb,var(--straw) 20%,var(--card));color:var(--ink)}
 
 </style>
 </head>
@@ -2397,6 +2401,38 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return i.peaks >= minPeaks || (tonalOk && i.peaks >= 6 && i.tonal >= 0.5);
   }
 
+  // Einzelner Basston in einem noch klingenden Griff (Boom-Chick): Die Summe aller Saiten wird dabei kaum lauter,
+  // deshalb nur die Teiltöne der erwarteten Basssaiten vergleichen (midis). Liegen die alle auf klingenden Saiten (tiefe
+  // E bei E-Dur), bleibt der Grundton: Er wird erst 80 ms nach dem Anschlag gemessen, wenn die Bassdrum aus dem
+  // Lautsprecher schon tiefer liegt. null = noch nicht genug Audio.
+  function bassReal(det, onset, midis) {
+    if (!det.strumReady(onset.frame)) return null;
+    const n = 4096, sr = det.sr;
+    const post = det.specS4.run(det.copy(det.bufS4, onset.frame + 960 + n)).slice(), pre = det.specS4.run(det.copy(det.bufS4, onset.frame - 64));
+    const top = (a, k) => Math.max(a[k - 1], a[k], a[k + 1]), nb = [];
+    for (const m of midis) {
+      let ok = 0, up = 0, dn = 0;
+      for (let h = 2; h <= 6; h++) {
+        const k = Math.round(D.midiToFreq(m) * h * n / sr), a = top(post, k);
+        nb.length = 0;
+        for (let j = -12; j <= 12; j++) if (Math.abs(j) > 2 && k + j > 2) nb.push(post[k + j]);
+        nb.sort((x, y) => x - y);
+        if (a < 4 * nb[nb.length >> 1]) continue;   // kein klarer Ton: Rauschen vom Besen
+        ok++; up += a * a; const b = top(pre, k); dn += b * b;
+      }
+      if (ok >= 3 && up > 2 * dn) return true;
+    }
+    const N = det.chromaN, late = onset.frame + Math.round(0.08 * sr) + N;
+    if (det.total < late) return null;
+    const po = det.spec.run(det.copy(det.bufC, late)).slice(), pr = det.spec.run(det.copy(det.bufC, onset.frame - 64));
+    for (const m of midis) {
+      const x = D.midiToFreq(m) * N / sr, k = Math.round(x), a = top(po, k), w = Math.max(4, Math.round(x * 0.2));
+      // eigener Gipfel (deutlich über den Nachbarn eine kleine Terz tiefer und höher) und klar lauter als vor dem Anschlag
+      if (a > 2.5 * Math.max(po[k - w], po[k + w]) && a > 2.2 * top(pr, k)) return true;
+    }
+    return false;
+  }
+
   // Aufschlag an der erwarteten Stelle (Mikro-Sample `frame`) gehört? Aufschläge treffen nur die dünnen Saiten,
   // während der Akkord noch klingt; der Onset-Detektor überhört sie oft. null = noch nicht genug Audio,
   // sonst { frame, ratio } oder false. before/after: Suchfenster in Sekunden um die erwartete Stelle.
@@ -2613,7 +2649,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -6390,7 +6426,18 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const eb = songMin(ear);
     stages.unshift({ id: 'anhoeren', ic: 'ear', title: 'Anhören', sub: `${ear === short ? shortTxt : 'Hörprobe'} · Gitarre spielt vor`, pass: 1, min: Math.max(1, Math.round(eb + 0.3)),
       steps: [{ t: 'song', songObj: ear, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
-    return { song, capo, stages };
+    return { song, capo, stages, bonus: countryStage(song, capo, short) };
+  }
+  // Bonus nach den Etappen: derselbe Song mit echtem Country-Anschlag, passend zum Groove. Er zählt weder für den
+  // Fortschritt noch für „gemeistert“, damit sich an begonnenen Song-Wegen nichts ändert.
+  function countryStage(song, capo, short) {
+    const mini = songChords(song).some(c => T.isMini(c)), g = song.groove || 'two';
+    // Mini-Griffe haben keine Basssaiten: dort Ab-Auf statt Boom-Chick
+    const [pat, lid] = mini ? ['ddu', 'l1-auf'] : g !== 'ballad' ? ['bc', 'l2-boom'] : lessonDone('l2-folk') ? ['folk', 'l2-folk'] : ['ddu', 'l1-auf'];
+    if (pat === song.pattern || !DATA.PATTERNS[pat]) return null;
+    const ls = allLessons().find(l => l.id === lid), name = pat === 'bc' ? 'Boom-Chick' : DATA.PATTERNS[pat].name;
+    return { id: 'country', bonus: true, ic: 'metro', title: 'Country-Anschlag', sub: `${name} · 80 % Tempo`, pass: 2, min: Math.max(1, Math.round(songMin(short, 0.8) + 0.3)), need: ls && !lessonDone(lid) ? ls.title : '',
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.8, pattern: pat, capo, title: 'Country-Anschlag', text: pat === 'bc' ? 'Auf **1** und **3** zupfst du nur die Basssaite (sie steht im Punkt), auf **2** und **4** schlägst du die dünnen Saiten.' : 'Folge den Pfeilen: ▼ runter, ▲ hoch. Die Hand pendelt immer weiter.' }] };
   }
   function pathState(song) {
     const p = songPath(song);
@@ -6403,6 +6450,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (sg.passed) done++; else if (cur < 0) cur = i;
     });
     p.stages.forEach((sg, i) => { sg.cur = i === cur; sg.locked = cur >= 0 && i > cur; });
+    if (p.bonus) {
+      const b = p.bonus;
+      b.rec = st.stages[song.id + ':country'] || null;
+      b.passed = !!(b.rec && b.rec.stars >= b.pass);
+      const slow = p.stages.find(x => x.id === 'langsam');
+      b.why = slow && !slow.passed ? 'Erst „Langsam im Takt“' : b.need ? `Erst die Lektion „${b.need}“` : '';
+      b.locked = !!b.why;
+    }
     Object.assign(p, { done, total: p.stages.length, cur, mastered: isMastered(song.id) });
     return p;
   }
@@ -6514,6 +6569,21 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     return sheetModel(song).map((sec, fi) => `<section class="shs" data-fi="${fi}"><h4>${esc(sec.name)}</h4>${sec.lines.map(ln =>
       `<div class="shl">${ln.toks.map(t => `<span class="ch${t.bars < 1 ? ' short' : ''}" data-ref="${t.ref}" style="--w:${Math.min(4, Math.max(0.5, t.bars))}">${U.cnH(t.c)}</span>`).join('')}${ln.rep > 1 ? `<i class="rep">×${ln.rep}</i>` : ''}</div>`).join('')}</section>`).join('');
   }
+  // Welche Basssaite beim Boom-Chick? Auf 1 die tiefste des Griffs, auf 3 möglichst die Quinte (bei G erst E, dann D)
+  const bassCache = new Map();
+  function bassStrings(sym) {
+    if (!bassCache.has(sym)) {
+      const sh = T.shapeFor(sym), pc = T.parseChord(T.isMini(sym) ? T.fullOf(sym) : sym);
+      let r = 0, a = 0;
+      if (sh) {
+        r = Math.max(0, sh.f.findIndex(f => f >= 0));
+        a = [0, 1, 2].find(i => i !== r && pc && (T.STRING_MIDI[i] + Math.max(0, sh.f[i])) % 12 === (pc.root + 7) % 12);
+        if (a === undefined) a = r < 3 && sh.f[r + 1] >= 0 ? r + 1 : r;
+      }
+      bassCache.set(sym, [r, a]);
+    }
+    return bassCache.get(sym);
+  }
   const eventAt = (tl, b) => tl.events.find(e => b >= e.start && b < e.start + e.dur) || null;
   function hitsFor(tl, pid) {
     const pat = DATA.PATTERNS[pid] || DATA.PATTERNS.q, per = pat.hits(tl.beats), hits = [];
@@ -6523,7 +6593,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (at >= tl.total) continue;
       const ev = eventAt(tl, at);
       if (!ev || ev.nc || ev.auto) continue;
-      hits.push({ at, k: h.k, dir: h.dir, ev, res: null });
+      hits.push({ at, k: h.k, dir: h.dir, ev, res: null, bs: h.k === 'b' ? bassStrings(ev.c)[h.at >= 2 ? 1 : 0] : undefined });
     }
     return hits;
   }
@@ -8517,7 +8587,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           g2.globalAlpha = h.res === 'quiet' ? 0.35 : h.res ? 1 : 0.8;
           // Pfeile: ▼ Abschlag, ▲ Aufschlag (kleiner, wenn die Schläge eng stehen)
           const z = Math.max(4.5, Math.min(8, ppb * 0.2));
-          if (h.k === 'b') { g2.beginPath(); g2.arc(x, hy, 6.5, 0, Math.PI * 2); g2.fill(); }
+          if (h.k === 'b') {
+            // Bass: Punkt mit dem Namen der Saite
+            g2.beginPath(); g2.arc(x, hy, 10, 0, Math.PI * 2); g2.fill();
+            g2.fillStyle = colors['--card']; g2.font = `800 12px ${fbody}`; g2.textAlign = 'center'; g2.fillText('EADGBe'[h.bs || 0], x, hy + 1); g2.textAlign = 'left';
+          }
           else if (h.dir === 'up') { g2.beginPath(); g2.moveTo(x - z, hy + z); g2.lineTo(x + z, hy + z); g2.lineTo(x, hy - z); g2.closePath(); g2.fill(); }
           else { g2.beginPath(); g2.moveTo(x - z, hy - z); g2.lineTo(x + z, hy - z); g2.lineTo(x, hy + z); g2.closePath(); g2.fill(); }
         }
@@ -8610,9 +8684,10 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         // Nur Fenster werten, die ganz in diesem Akkord liegen und hinter dem letzten Anschlag beginnen: Davor klingt
         // noch der alte Akkord, im Anschlag selbst die Obertöne. Und nur, solange etwas klingt (ein Schlag pro Takt
         // verklingt, das ist kein Fehlgriff).
-        let lastOn = -1e12;
-        for (const o of det.onsets) if (o.frame <= det.total && o.frame > lastOn) lastOn = o.frame;
-        if (e && e.tgt && !e.auto && tr.beatAt(A.playedAt(w0)) >= e.start && w0 >= lastOn + 0.03 * det.sr && a.db > -60) {
+        let lastOn = -1e12, bassOn = false;
+        for (const o of det.onsets) if (o.frame <= det.total && o.frame > lastOn) { lastOn = o.frame; if (o.hit) bassOn = o.hit.k === 'b'; }
+        // Nach einem Basston klingt nicht der ganze Griff: nicht werten
+        if (!bassOn && e && e.tgt && !e.auto && tr.beatAt(A.playedAt(w0)) >= e.start && w0 >= lastOn + 0.03 * det.sr && a.db > -60) {
           e.frames++;
           const m = R.judge(a.chroma, e.tgt, st.settings.sens);
           if (m.ok) e.ok++;
@@ -8623,15 +8698,22 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       // Ein Anschlag braucht 9 Saiten-Teiltöne (Schlagzeug und Klicks aus dem Lautsprecher haben bis zu 8),
       // oder 6 bis 8, wenn die neue Energie fast ganz tonal ist (Klicks und Schlagzeug sind das nicht).
       pend = pend.filter(on => {
-        const real = R.strumIsReal(det, on, 9, true);
+        let real = R.strumIsReal(det, on, 9, true);
         if (real === null) return true;
-        if (!real) return false;
         const b = tr.beatAt(A.playedAt(on.frame));
+        // Boom-Chick: Der einzelne Basston geht im klingenden Griff leicht unter, deshalb gezielt nach ihm hören
+        if (!real) {
+          const bh = hits.find(h => h.k === 'b' && !h.res && Math.abs(b - h.at) * spb <= 0.17);
+          if (bh) real = R.bassReal(det, on, bassMidis(bh.ev.c));
+          if (real === null) return true;
+        }
+        if (!real) return false;
         let best = null, bd = 1e9;
         for (const h of hits) { if (h.res) continue; const d = (b - h.at) * spb; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = h; } }
         // Anschläge der App-Gitarre aus dem Lautsprecher sind nicht deine
         if (P.mine && !(best && Math.abs(bd) <= 0.17)) { const ea = eventAt(tl, b + 0.06 / spb); if (ea && ea.auto) return false; }
         if (best && Math.abs(bd) <= 0.17) {
+          on.hit = best;
           best.res = Math.abs(bd) <= 0.075 ? 'perfect' : 'good';
           best.dt = bd;
           combo++;
@@ -8649,13 +8731,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       // Abschläge, die nicht kamen, sind Fehler. Ein überhörter Aufschlag zählt nicht als Fehler und reißt keine Serie.
       // Erst aufgeben, wenn auch ein später Anschlag (170 ms) samt Mikro-Latenz und Prüfzeit (gut 100 ms) da wäre.
       const giveUp = 0.17 + A.latency + 0.16;
-      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > (h.dir === 'up' ? Math.max(0.6, giveUp) : giveUp)) {
+      for (const h of hits) if (!h.res && (beatNow - h.at) * spb > (h.dir === 'up' ? Math.max(0.6, giveUp) : h.k === 'b' ? giveUp + 0.14 : giveUp)) {
         if (h.dir === 'up') { h.res = 'quiet'; continue; }
         h.res = 'miss'; if (combo >= 4) feedback('Serie gerissen', 'bad'); combo = 0;
       }
       const sc = timingOf(hits);
       $('.score', box).innerHTML = sc !== null ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
     }
+    const bassMidis = c => { const sh = T.shapeFor(c); return sh ? [...new Set(bassStrings(c))].map(i => T.STRING_MIDI[i] + Math.max(0, sh.f[i]) + P.capo) : []; };
     // Klang und Stimmung jedes getroffenen Anschlags, sobald er lange genug klingt (nur zählen, beim Spielen nicht stören)
     function klangQueue() {
       const det = A.det, sr = det.sr;
@@ -9569,8 +9652,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       // Song-Station oder Festigen-Song: Mit „Langsam im Takt“ ist das Ziel erreicht, weiter geht es auf dem Pfad
       const pathNx = passed && !cfg.workout && sg.id === 'langsam' && onPath(song) ? nextNode() : null;
       const close = stars > 0 && stars === sg.pass - 1;
-      const head = master ? 'Song gemeistert!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
+      const head = master ? 'Song gemeistert!' : passed && sg.bonus ? 'Klingt nach Country!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
+        : sg.bonus ? `+${aw.gain} XP. ${passed ? `So klingt ${song.title} wie auf der Bühne.` : 'Ab zwei Sternen ist der Bonus geschafft. Das Tempo stellst du oben rechts langsamer.'}`
         : passed ? `+${aw.gain} XP. ${pathNx ? `${song.title} sitzt langsam im Takt.` : nx ? `Als Nächstes: ${nx.title}.` : ''}`
         : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Morgen ist sie wieder dran.' : ' Das hilft:'}`;
       // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
@@ -9618,7 +9702,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }
   // tempoPick: mit diesem (niedrigeren) Tempo üben, z. B. aus der Übungsrunde heraus
   function runStage(song, idx, onClose, workout, setLv, tempoPick) {
-    const p = pathState(song), sg = p.stages[idx];
+    const p = pathState(song), sg = idx === 'country' ? p.bonus : p.stages[idx];
     if (!sg) return;
     st.goal = song.id;
     save();
@@ -9688,7 +9772,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
             <span class="sn">${sg.passed ? icon('check') : sg.locked ? icon('lock') : icon(sg.ic)}</span>
             <div class="sb"><b>${esc(sg.title)}</b><small>${esc(sg.sub)} · ≈ ${sg.min} Min${sg.pass > 1 ? ' · Ziel: 2 Sterne' : ''}</small>${sg.rec ? U.stars(sg.rec.stars) : ''}</div>
             ${sg.locked ? '' : `<button class="btn${sg.cur ? ' primary' : ''}" data-stage="${i}" aria-label="${esc(sg.title)} ${sg.cur && !sg.rec ? 'starten' : 'nochmal'}">${sg.cur && !sg.rec ? icon('play') + 'Start' : icon('restart')}</button>`}
-          </li>`).join('')}</ol>
+          </li>`).join('')}${p.bonus ? `<li class="stg bonus${p.bonus.passed ? ' done' : p.bonus.locked ? ' locked' : ''}">
+            <span class="sn">${p.bonus.passed ? icon('check') : p.bonus.locked ? icon('lock') : icon('star')}</span>
+            <div class="sb"><b>${esc(p.bonus.title)} <em class="bns">Bonus</em></b><small>${esc(p.bonus.locked ? p.bonus.why : `${p.bonus.sub} · ≈ ${p.bonus.min} Min`)}</small>${p.bonus.rec ? U.stars(p.bonus.rec.stars) : ''}</div>
+            ${p.bonus.locked ? '' : `<button class="btn" data-stage="country" aria-label="Country-Anschlag starten">${p.bonus.rec ? icon('restart') : icon('play') + 'Start'}</button>`}
+          </li>` : ''}</ol>
         <div class="btnrow">${(() => { const q = mineShare(song); return q < 0.999 && q >= 0.25 ? `<button class="btn" data-minesw>${icon('star')}Nur deine Griffe (${pct(q)})</button>` : ''; })()}<button class="btn" data-free>${icon('play')}Frei spielen</button></div>
         ${ytSection(base, song)}
         <h3 class="sec">Griffe in diesem Song</h3>
@@ -9708,7 +9796,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const cv = e.target.closest('[data-cv]');
       if (cv) { st.paths[song.id] = Object.assign({}, st.paths[song.id], { capo: +cv.dataset.cv }); save(); draw(); return; }
       const sg = e.target.closest('[data-stage]');
-      if (sg) return runStage(song, +sg.dataset.stage, draw, false, setLv);
+      if (sg) return runStage(song, sg.dataset.stage === 'country' ? 'country' : +sg.dataset.stage, draw, false, setLv);
       if (e.target.closest('[data-free]')) return openPlayer(song, { capo: pathCapo(song), onClose: draw });
       if (e.target.closest('[data-minesw]')) return openPlayer(song, { mine: base.id, mode: 'play', capo: pathCapo(song), onClose: draw });
       const sc = e.target.closest('[data-chord]');
@@ -9768,14 +9856,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
     return out;
   }
+  const bonusOpen = song => { const b = pathState(song).bonus; return !!b && !b.locked && !b.passed; };
   // Angefangener eigener Song-Weg: jeden Tag eine Etappe weiter
   function goalBlock(w) {
     const g = st.goal && findSong(st.goal), nn = nextNode(), ns = nn && nodeSong(nn);
-    const pick = g && !isMastered(g.id) && !(ns && ns.id === g.id) ? { song: g } : !nn ? nextSong() : null;
+    const pick = g && (!isMastered(g.id) || bonusOpen(g)) && !(ns && ns.id === g.id) ? { song: g } : !nn ? nextSong() : null;
     if (!pick || !pick.song || knownChords(false).size < 2) return null;
-    const p = pathState(pick.song);
-    if (p.cur < 0) return null;
-    const b = stageBlock(pick.song, p.stages[p.cur], p.cur, 'Dein Song-Weg');
+    const p = pathState(pick.song), bo = p.cur < 0 && p.bonus && !p.bonus.locked && !p.bonus.passed;
+    if (p.cur < 0 && !bo) return null;
+    const b = bo ? stageBlock(pick.song, p.bonus, 'country', 'Dein Song-Weg') : stageBlock(pick.song, p.stages[p.cur], p.cur, 'Dein Song-Weg');
     return w.log.some(x => x.id === b.id) ? null : b;
   }
   function mineBlocks(w) {

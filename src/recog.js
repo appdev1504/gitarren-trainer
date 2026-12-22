@@ -345,6 +345,38 @@
     return i.peaks >= minPeaks || (tonalOk && i.peaks >= 6 && i.tonal >= 0.5);
   }
 
+  // Einzelner Basston in einem noch klingenden Griff (Boom-Chick): Die Summe aller Saiten wird dabei kaum lauter,
+  // deshalb nur die Teiltöne der erwarteten Basssaiten vergleichen (midis). Liegen die alle auf klingenden Saiten (tiefe
+  // E bei E-Dur), bleibt der Grundton: Er wird erst 80 ms nach dem Anschlag gemessen, wenn die Bassdrum aus dem
+  // Lautsprecher schon tiefer liegt. null = noch nicht genug Audio.
+  function bassReal(det, onset, midis) {
+    if (!det.strumReady(onset.frame)) return null;
+    const n = 4096, sr = det.sr;
+    const post = det.specS4.run(det.copy(det.bufS4, onset.frame + 960 + n)).slice(), pre = det.specS4.run(det.copy(det.bufS4, onset.frame - 64));
+    const top = (a, k) => Math.max(a[k - 1], a[k], a[k + 1]), nb = [];
+    for (const m of midis) {
+      let ok = 0, up = 0, dn = 0;
+      for (let h = 2; h <= 6; h++) {
+        const k = Math.round(D.midiToFreq(m) * h * n / sr), a = top(post, k);
+        nb.length = 0;
+        for (let j = -12; j <= 12; j++) if (Math.abs(j) > 2 && k + j > 2) nb.push(post[k + j]);
+        nb.sort((x, y) => x - y);
+        if (a < 4 * nb[nb.length >> 1]) continue;   // kein klarer Ton: Rauschen vom Besen
+        ok++; up += a * a; const b = top(pre, k); dn += b * b;
+      }
+      if (ok >= 3 && up > 2 * dn) return true;
+    }
+    const N = det.chromaN, late = onset.frame + Math.round(0.08 * sr) + N;
+    if (det.total < late) return null;
+    const po = det.spec.run(det.copy(det.bufC, late)).slice(), pr = det.spec.run(det.copy(det.bufC, onset.frame - 64));
+    for (const m of midis) {
+      const x = D.midiToFreq(m) * N / sr, k = Math.round(x), a = top(po, k), w = Math.max(4, Math.round(x * 0.2));
+      // eigener Gipfel (deutlich über den Nachbarn eine kleine Terz tiefer und höher) und klar lauter als vor dem Anschlag
+      if (a > 2.5 * Math.max(po[k - w], po[k + w]) && a > 2.2 * top(pr, k)) return true;
+    }
+    return false;
+  }
+
   // Aufschlag an der erwarteten Stelle (Mikro-Sample `frame`) gehört? Aufschläge treffen nur die dünnen Saiten,
   // während der Akkord noch klingt; der Onset-Detektor überhört sie oft. null = noch nicht genug Audio,
   // sonst { frame, ratio } oder false. before/after: Suchfenster in Sekunden um die erwartete Stelle.
@@ -561,7 +593,7 @@
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);

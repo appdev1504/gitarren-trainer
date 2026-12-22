@@ -489,8 +489,8 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .sn .ic{width:24px;height:24px}
 .stg.done .sn{background:var(--ok);border-color:var(--ok);color:#fff}
 .stg.cur .sn{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 6px color-mix(in srgb,var(--primary) 16%,transparent)}
-.stg:last-child .sn{border-color:var(--straw);color:var(--straw)}
-.stg:last-child.done .sn{background:var(--straw);color:#fff}
+.stg:last-child .sn,.stg:has(+.bonus) .sn{border-color:var(--straw);color:var(--straw)}
+.stg:last-child.done .sn,.stg.done:has(+.bonus) .sn{background:var(--straw);color:#fff}
 .stg.locked{opacity:.55}
 .sb{flex:1;display:flex;flex-direction:column;gap:2px}
 .sb b{font-size:16.5px;line-height:1.25}
@@ -1203,3 +1203,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .kline{margin:10px 0;font-size:15px;line-height:1.4}
 .kline.bad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--straw) 13%,var(--card));border:1px solid color-mix(in srgb,var(--straw) 45%,var(--line))}
 .kline.bad b,.kline.bad span,.kline.bad small{display:block}.kline.bad small{color:var(--muted);font-size:13.5px;margin-top:2px}
+
+/* ---------- v0.17: Bonus-Etappe Country-Anschlag ---------- */
+.stg.bonus.locked .sn{border-color:var(--line);color:var(--muted)}
+.bns{font-style:normal;font-family:var(--fbody);font-size:11.5px;font-weight:750;letter-spacing:.02em;padding:2px 7px;border-radius:999px;vertical-align:2px;background:color-mix(in srgb,var(--straw) 20%,var(--card));color:var(--ink)}

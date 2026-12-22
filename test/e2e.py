@@ -2015,7 +2015,55 @@ def klang_song(p):
     os.remove(tmp)
     results['klang_song'] = out
 
-SCEN = {'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def country(p):
+    # v0.17: Bonus-Etappe Country-Anschlag (Boom-Chick): erst gesperrt, dann gespielt mit Basstönen und Schlägen, Band aus dem Lautsprecher
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'test'))
+    import gen_audio as G
+    r = {}
+    sid = 'diggin-up-bones~leicht'
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_country.wav')
+    base = {'onboarded': True, 'news': '0.17', 'known': {'E': 1, 'A': 1, 'B7': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}, 'stages': {sid + ':' + k: {'stars': 3, 'plays': 1} for k in ['anhoeren', 'griffe', 'wechsel', 'teile', 'langsam', 'schneller']}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+    pg, errs = patched(b, base)
+    pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+    r['gesperrt'] = pg.locator('.stg.bonus').inner_text().replace('\n', ' | ')
+    r['fortschritt'] = pg.locator('.swhero .swprog b').inner_text()
+    b.close()
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+    pg, errs = patched(b, dict(base, lessons={'l2-boom': {'stars': 2, 'plays': 1}}), bleed=True)
+    pg.evaluate(f"window.__bleed = 0.35; GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+    pg.evaluate("document.querySelector('.stg.bonus').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(200)
+    shot(pg, 'country_songweg')
+    pg.locator('[data-stage="country"]').click(); pg.wait_for_timeout(600); start_mic(pg)
+    D = "document.querySelector('.lesson .exbox > div')._dbg"
+    info = pg.evaluate("(() => { const d = %s, spb = 60 / Math.round(GTApp.findSong('%s').bpm * d.P.tempo); return { spb, pat: d.P.pattern, tempo: d.P.tempo, total: d.tl.total * spb, ev: d.hits.map(h => [h.at * spb, h.k, h.bs, GTTheory.shapeFor(h.ev.c).f, h.ev.c]) }; })()" % (D, sid))
+    r['anschlag'] = [info['pat'], info['tempo'], round(info['total'])]
+    r['basssaiten'] = sorted({f"{e[4]}: {'EADGBe'[e[2]]}" for e in info['ev'] if e[1] == 'b'})
+    out = np.zeros(int((info['total'] + 1.5) * G.SR))
+    for (t, k, bs, fr, c) in info['ev']:
+        x = G.pluck(G.STRINGS[bs] + max(0, fr[bs]), info['spb'] * 1.9, 0.5) if k == 'b' else G.strum(fr, dur=info['spb'] * 1.9, amp=0.42, only=[2, 3, 4, 5])
+        n = int(0.03 * G.SR); x[-n:] *= np.linspace(1, 0, n); i = int(t * G.SR); x = x[:max(0, len(out) - i)]; out[i:i + len(x)] += x
+    G.write(tmp, out)
+    pg.locator('.lesson [data-go]').click(); pg.wait_for_timeout(200)
+    pg.evaluate(FEED, [D, '/test/e2e/tmp_country.wav', 0.0])
+    for k in range(int(info['total'] * 4) + 60):
+        pg.wait_for_timeout(250)
+        if k == 40: shot(pg, 'country_spielen')
+        if pg.locator('.lesson .psheet.result:not([hidden])').count(): break
+    h = pg.evaluate(D + ".hits.map(h => h.k + ':' + h.res)")
+    r['treffer'] = {k: h.count(k) for k in sorted(set(h))}
+    r['ergebnis'] = pg.locator('.lesson .psheet').inner_text().replace('\n', ' | ')[:260]
+    pg.locator('.lesson .psheet [data-next]').click(); pg.wait_for_timeout(700)
+    r['abschluss'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:240]
+    shot(pg, 'country_fertig')
+    pg.locator('.lesson .step.done [data-close]').last.click(); pg.wait_for_timeout(500)
+    r['danach'] = [pg.locator('.stg.bonus').inner_text().replace('\n', ' | '), pg.locator('.swhero .swprog b').inner_text(), pg.evaluate(f"GTApp.st().stages['{sid}:country']")]
+    r['errors'] = errs[:5]
+    b.close(); os.remove(tmp)
+    results['country'] = r
+
+SCEN = {'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
