@@ -1,9 +1,9 @@
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.16.0';
+  const VERSION = '0.17.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -22,7 +22,13 @@
     workout: null,   // Tagestraining: { day, done: [Block-IDs], xp0, fin, snap }
     rev: {},         // Wiederholung mit Abstand: 'c:G' / 'w:C|G' -> { box 1–5, due, last (Tagesnummer), n }
     revInit: false,
-    news: null       // zuletzt gesehener Neuigkeiten-Hinweis (Versions-ID)
+    news: null,      // zuletzt gesehener Neuigkeiten-Hinweis (Versions-ID)
+    // v0.17
+    trained: {},     // Tag -> 1: Training ganz geschafft (zählt für die Serie)
+    tuned: null,     // letzter Stimm-Check: { day, c: [Cent je Saite] }
+    mine: {},        // „Nur deine Griffe“: songId -> { n, best (Anteil selbst gespielt), last }
+    fix: {},         // Takte am Original korrigiert: songId -> { at, secs, bpm }
+    bak: null        // letzte Sicherung als Datei: { at } bzw. Erinnerung verschoben bis { later }
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -31,20 +37,49 @@
   }
   // Immer eine frische Kopie: Teilt st Objekte mit DEFAULTS, landet Fortschritt in DEFAULTS und käme nach einem Neustart zurück
   const blank = () => JSON.parse(JSON.stringify(DEFAULTS));
-  let st;
-  try { st = merge(blank(), JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = blank(); }
-  let saveT = null;
+  // Laden: Vor dem ersten Start einer neuen Version wird der alte Stand kopiert, bevor irgendetwas daran geändert wird.
+  // Ein beschädigter Stand wird nie überschrieben, sondern beiseitegelegt; dann gilt die jüngste Kopie.
+  let st, loadNote = '', newVer = false;
+  const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const rawSt = (() => { try { return LS.getItem(KEY) || LS.getItem(OLD_KEY); } catch (e) { return null; } })();
+  try {
+    st = merge(blank(), rawSt ? JSON.parse(rawSt) : {});
+    if (rawSt && st.ver !== VERSION) { BK.snap(LS, rawSt, 'update', st.ver || 'vor-0.17'); newVer = true; }
+  } catch (e) {
+    st = blank();
+    BK.snap(LS, rawSt, 'beschaedigt', '0');
+    const c = BK.snaps(LS).find(x => x.why !== 'beschaedigt');
+    if (c) try { st = merge(blank(), JSON.parse(LS.getItem(c.key))); loadNote = `Dein Stand war beschädigt. Geladen ist die Kopie vom ${new Date(c.at).toLocaleDateString('de-DE')}.`; } catch (e2) { st = blank(); }
+  }
+  // Alte Stände auf den heutigen Aufbau bringen (beim Start und beim Laden einer Sicherung). Hier wird nie etwas gelöscht.
+  function migrate(s) {
+    if ((s.settings.ui || 0) < 3) { s.settings.view = 'band'; s.settings.diag = 'neck'; s.settings.ui = 3; }
+    // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
+    for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
+      if (s.lessons[a] && !s.lessons[b]) s.lessons[b] = s.lessons[a];
+      delete s.lessons[a];
+    }
+    // v0.17: Ein ganz geschafftes Training zählt als Übetag, auch das letzte aus der Zeit davor
+    if (s.workout && s.workout.fin && s.workout.day) s.trained[s.workout.day] = 1;
+    BK.initLed(s);
+    s.ver = VERSION;
+  }
+  migrate(st);
+  let saveT = null, saveBad = false;
   function save(now) {
     clearTimeout(saveT);
-    const w = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* voll oder gesperrt */ } };
+    const w = () => {
+      saveT = null;
+      try { LS.setItem(KEY, JSON.stringify(st)); saveBad = false; }
+      catch (e) { if (!saveBad) { saveBad = true; setTimeout(() => U.toast('Speichern klappt gerade nicht. Sichere deinen Fortschritt unter „Ich“ als Datei.', 'bad'), 0); } }
+    };
     if (now) w(); else saveT = setTimeout(w, 400);
   }
-  if ((st.settings.ui || 0) < 3) { st.settings.view = 'band'; st.settings.diag = 'neck'; st.settings.ui = 3; }
-  // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
-  for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
-    if (st.lessons[a] && !st.lessons[b]) st.lessons[b] = st.lessons[a];
-    delete st.lessons[a];
-  }
+  if (newVer) save(true);
+  // Noch nicht Geschriebenes sichern, wenn die App in den Hintergrund geht oder geschlossen wird
+  const flush = () => { if (saveT) save(true); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
   U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
@@ -946,7 +981,7 @@
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad">${workoutCard()}${newsCard()}<div class="home"><div class="hc">
+      <section class="pad">${workoutCard()}${newsCard()}${backupCard()}<div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -982,12 +1017,14 @@
         </div>
         </div></div>
         ${playable.length ? `<h3 class="sec">Das kannst du schon spielen</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
-        ${!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“, dann startet der Trainer wie eine App und läuft auch offline.</p>` : ''}
+        ${inTab() && !hasProgress() ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“ und von dort öffnen. Dann startet GuitarPal wie eine App, läuft auch offline, und dein Fortschritt ist sicherer.</p>` : ''}
       </section>`;
   };
   BIND.heute = v => {
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
+      if (e.target.closest('[data-bakout]')) return backupOut();
+      if (e.target.closest('[data-baklater]')) { st.bak = Object.assign({}, st.bak, { later: Date.now() + 7 * 864e5 }); save(); return render(); }
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
       if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
@@ -1218,11 +1255,16 @@
         <label class="tg"><input type="checkbox" data-set="sfx" ${s.sfx !== false ? 'checked' : ''}><span>Klänge und Konfetti <small>Kurze Gitarrenmelodie und Konfetti bei Sternen und geschafften Lektionen</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
-      <h3 class="sec">Geräte und Daten</h3>
-      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät.</p>
-      <button class="tool handoffbtn" data-handoff>${icon('qr')}<span><b>Auf anderem Gerät öffnen</b><small>Per QR-Code oder AirDrop. Dort beginnt der Kurs bei null, hier bleibt alles.</small></span></button>
-      <p class="note">Lieber mit deinem Stand weitermachen? Hier kopieren, auf dem anderen Gerät einfügen.</p>
-      <div class="btnrow"><button class="btn" data-export>${icon('copy')}Fortschritt kopieren</button><button class="btn" data-importdata>Fortschritt einfügen</button></div>
+      <h3 class="sec">Fortschritt sichern</h3>
+      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät. ${st.bak && st.bak.at ? `Letzte Sicherung: ${agoTxt(st.bak.at)}.` : 'Du hast ihn noch nie als Datei gesichert.'}</p>
+      ${inTab() ? tabWarn() : ''}
+      <div class="datal">
+        <button class="tool" data-bakout>${icon('share')}<span><b>Als Datei sichern</b><small>In „Dateien“ oder iCloud ablegen oder per AirDrop ans andere Gerät schicken</small></span></button>
+        <button class="tool" data-bakin>${icon('plus')}<span><b>Sicherung laden</b><small>Auch vom anderen Gerät. Beide Stände werden zusammengeführt, es geht nichts verloren.</small></span></button>
+        ${BK.snaps(LS).length ? `<button class="tool" data-snaps>${icon('restart')}<span><b>Frühere Stände</b><small>Vor jedem Update legt GuitarPal eine Kopie an</small></span></button>` : ''}
+        <button class="tool handoffbtn" data-handoff>${icon('qr')}<span><b>Auf anderem Gerät öffnen</b><small>Per QR-Code. Dort beginnt der Kurs bei null, bis du eine Sicherung lädst.</small></span></button>
+      </div>
+      <p class="note">Ohne Dateien geht es auch als Text: <button class="lnk in" data-export>kopieren</button> und auf dem anderen Gerät <button class="lnk in" data-importdata>einfügen</button>.</p>
       <button class="btn ghost danger" data-restart>${icon('restart')}Kurs von vorn beginnen</button>
       <p class="ver">GuitarPal v${VERSION}</p>
     </section>`;
@@ -1245,13 +1287,11 @@
       const tl = e.target.closest('[data-tool]'); if (tl) return openTool(tl.dataset.tool);
       if (e.target.closest('[data-handoff]')) return openHandoff();
       if (e.target.closest('[data-restart]')) return openRestart();
+      if (e.target.closest('[data-bakout]')) return backupOut();
+      if (e.target.closest('[data-bakin]')) return backupIn();
+      if (e.target.closest('[data-snaps]')) return openSnaps();
       if (e.target.closest('[data-export]')) copyProgress();
-      if (e.target.closest('[data-importdata]')) {
-        textSheet('Fortschritt einfügen', 'Füg den kopierten Text ein. Er ersetzt den Stand auf diesem Gerät.', '', txt => {
-          try { st = merge(blank(), JSON.parse(txt)); save(true); U.toast('Übernommen'); render(); }
-          catch (err) { U.toast('Das war kein gültiger Fortschritt.', 'bad'); }
-        });
-      }
+      if (e.target.closest('[data-importdata]')) textSheet('Fortschritt einfügen', 'Füg den kopierten Text ein. Danach siehst du beide Stände im Vergleich.', '', takeBackup);
     });
   };
 
@@ -1270,9 +1310,120 @@
     if (onOk) $('[data-ok]', o.el).addEventListener('click', () => { const v = ta.value; o.close(); onOk(v); });
   }
 
+  /* ================= Fortschritt sichern und laden ================= */
+  const agoTxt = at => { const n = dayNo() - dayNo(dayKey(new Date(at))); return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`; };
+  const dateTxt = at => new Date(at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ', ' + new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  // iPhone und iPad: läuft GuitarPal im Safari-Tab statt vom Home-Bildschirm?
+  const inTab = () => /iPhone|iPad/.test(BK.device()) && !navigator.standalone;
+  const tabWarn = () => `<div class="warnbox"><b>GuitarPal läuft im Browser-Tab</b><p>Safari kann Daten von Webseiten löschen, die du eine Woche lang nicht öffnest. Vom Home-Bildschirm aus passiert das nicht. Diese App dort hat aber einen eigenen Speicher und beginnt leer. Deshalb in dieser Reihenfolge:</p>
+    <ol><li>Hier „Als Datei sichern“.</li><li>In Safari auf Teilen › Zum Home-Bildschirm.</li><li>GuitarPal vom Home-Bildschirm öffnen und unter „Ich“ die Sicherung laden.</li></ol></div>`;
+  // Datei teilen (Handy, Tablet) oder herunterladen
+  function fileOut(name, data, type, done) {
+    const down = () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([data], { type }));
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 20000);
+      done();
+    };
+    if (/iPhone|iPad|Android/.test(BK.device()) && navigator.canShare) {
+      for (const [n, t] of [[name, type], [name.replace(/\.json$/, '.txt'), 'text/plain']]) {
+        if (t === 'text/plain' && !/json/.test(type)) continue;
+        let f;
+        try { f = new File([data], n, { type: t }); if (!navigator.canShare({ files: [f] })) continue; } catch (e) { continue; }
+        navigator.share({ files: [f] }).then(done, e => { if (e && e.name !== 'AbortError') down(); });
+        return;
+      }
+    }
+    down();
+  }
+  function backupOut() {
+    flush();
+    const dev = BK.device();
+    fileOut(`GuitarPal-Stand-${dayKey()}-${dev}.json`, BK.pack(st, VERSION, dev), 'application/json', () => {
+      st.bak = { at: Date.now() }; save(true); U.toast('Fortschritt gesichert.', 'good'); if (!stack.length) render();
+    });
+  }
+  function backupIn() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,.txt,application/json,text/plain'; inp.hidden = true; inp.className = 'bakfile';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => takeBackup(r.result);
+      r.onerror = () => U.toast('Die Datei ließ sich nicht lesen.', 'bad');
+      r.readAsText(f);
+    });
+    inp.click();
+  }
+  // Einen anderen Stand übernehmen. Der bisherige bleibt als Kopie unter „Frühere Stände“.
+  function adopt(next, why) {
+    flush();
+    if (hasProgress()) BK.snap(LS, JSON.stringify(st), why, VERSION);
+    st = merge(blank(), next);
+    migrate(st);
+    U.style = st.settings.diag || 'neck';
+    A.latency = st.settings.latency;
+    A.setSens(st.settings.sens);
+    applyCalib();
+    revSeed();
+    checkBadges(true); st.badgesInit = true;
+    save(true);
+    closeAll();
+    render();
+  }
+  function takeBackup(txt) {
+    let u;
+    try { u = BK.unpack(txt); u.state = merge(blank(), u.state); u.state.songs = (u.state.songs || []).filter(x => x && x.id && Array.isArray(x.sections)); }
+    catch (e) { U.toast('Das ist keine Sicherung von GuitarPal.', 'bad'); return; }
+    const a = BK.summary(st), b = BK.summary(u.state), dev = u.info.device || '', same = !dev || dev === BK.device(), here = hasProgress();
+    const rows = [['Lektionen', 'lessons'], ['Etappen', 'stages'], ['Songs gemeistert', 'songs'], ['Übetage', 'days'], ['Minuten geübt', 'min'], ['XP', 'xp']];
+    const o = overlay('sheet', `<div class="sheet-card bakcmp"><h3>${here ? 'Sicherung laden' : 'Mit deinem Stand weitermachen'}</h3>
+      <table><tr><th></th>${here ? '<th>Hier</th>' : ''}<th>Sicherung${dev || u.info.at ? `<small>${esc([dev, u.info.at ? agoTxt(u.info.at) : ''].filter(Boolean).join(', '))}</small>` : ''}</th></tr>
+      ${rows.map(([l, k]) => `<tr><td>${l}</td>${here ? `<td>${a[k]}</td>` : ''}<td>${b[k]}</td></tr>`).join('')}</table>
+      <p>${here ? 'Beim Zusammenführen bleibt von beiden Ständen jeweils das Beste, neue Übungszeit wird addiert. Dein jetziger Stand bleibt zusätzlich als Kopie erhalten.' : 'Sterne, Songs und Übungszeit werden übernommen.'}</p>
+      <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('check')}${here ? 'Zusammenführen' : 'Übernehmen'}</button></div>
+      ${here ? '<button class="lnk" data-repl>Stattdessen den Stand hier durch die Sicherung ersetzen</button>' : ''}</div>`);
+    $('[data-ok]', o.el).addEventListener('click', () => { adopt(here ? BK.merge(st, u.state) : BK.replace(st, u.state, same), 'laden'); U.toast(here ? 'Zusammengeführt.' : 'Übernommen.', 'good'); });
+    const r = $('[data-repl]', o.el);
+    if (r) r.addEventListener('click', () => { adopt(BK.replace(st, u.state, same), 'laden'); U.toast('Ersetzt. Der alte Stand liegt unter „Frühere Stände“.'); });
+  }
+  const SNAPWHY = { update: v => `Vor dem Update${v && v !== 'vor-0.17' ? ` von v${v}` : ' auf v0.17'}`, laden: () => 'Vor dem Laden einer Sicherung', neustart: () => 'Vor „Kurs von vorn“', zurueck: () => 'Vor dem Zurückgehen', beschaedigt: () => 'Beschädigter Stand' };
+  function openSnaps() {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Frühere Stände</h2><span></span></header>
+      <div class="ovb"><p class="note">Diese Kopien legt GuitarPal von selbst an, bevor sich viel ändert. Je Anlass bleiben die zwei neuesten.</p><div class="snapl"></div></div>`);
+    const list = BK.snaps(LS).map(x => { let sm = null; try { sm = BK.summary(JSON.parse(LS.getItem(x.key))); } catch (e) { /* beschädigt */ } return Object.assign(x, { sm }); });
+    $('.snapl', o.el).innerHTML = list.map((x, i) => `<div class="card snap"><div><b>${esc((SNAPWHY[x.why] || (() => 'Kopie'))(x.ver))}</b><small>${esc(dateTxt(x.at))}</small>
+      <p>${x.sm ? `${x.sm.lessons} Lektionen · ${x.sm.stages} Etappen · ${x.sm.min} Min · ${x.sm.xp} XP` : 'Lässt sich nicht lesen'}</p></div>
+      <div class="btnrow">${x.sm ? `<button class="btn" data-back="${i}">${icon('restart')}Zurück zu diesem Stand</button>` : ''}<button class="btn ghost" data-raw="${i}">Als Datei</button></div></div>`).join('') || '<p class="note">Noch keine Kopien.</p>';
+    o.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-back]'), r = e.target.closest('[data-raw]');
+      if (r) { const x = list[+r.dataset.raw]; fileOut(`GuitarPal-Kopie-${dayKey(new Date(x.at))}.json`, LS.getItem(x.key) || '', 'application/json', () => U.toast('Gesichert.', 'good')); }
+      if (b) {
+        const x = list[+b.dataset.back];
+        confirmSheet('Zu diesem Stand zurück?', `Es gilt wieder der Stand vom ${dateTxt(x.at)}. Der jetzige bleibt als Kopie erhalten.`, 'Zurückgehen', () => {
+          let old; try { old = merge(blank(), JSON.parse(LS.getItem(x.key))); } catch (err) { return U.toast('Diese Kopie lässt sich nicht lesen.', 'bad'); }
+          adopt(BK.restore(old), 'zurueck'); U.toast('Alter Stand geladen.');
+        });
+      }
+    });
+  }
+  // Erinnerung auf „Heute“: noch nie gesichert oder länger als zwei Wochen her, obwohl weiter geübt wurde
+  function backupCard() {
+    const b = st.bak || {}, days = Object.keys(st.days).filter(k => st.days[k] >= 60), since = b.at ? days.filter(k => k > dayKey(new Date(b.at))).length : days.length;
+    if (b.later && b.later > Date.now()) return '';
+    const old = b.at ? Date.now() - b.at > 14 * 864e5 && since >= 3 : since >= (inTab() ? 1 : 4);
+    if (!old) return '';
+    return `<article class="card bakcard"><div class="newsh"><span class="kicker">Fortschritt sichern</span><button class="icon-btn" data-baklater aria-label="Später erinnern">${icon('close')}</button></div>
+      ${inTab() ? tabWarn() : `<p>${b.at ? `Zuletzt gesichert: ${agoTxt(b.at)}.` : 'Dein Fortschritt liegt nur auf diesem Gerät.'} Mit einer Datei in iCloud ist er sicher, und du nimmst ihn auch aufs iPad mit.</p>`}
+      <button class="btn primary" data-bakout>${icon('share')}Als Datei sichern</button></article>`;
+  }
+
   /* ================= Gerätewechsel und Neustart ================= */
   function copyProgress() {
-    const txt = JSON.stringify(st);
+    const txt = BK.pack(st, VERSION, BK.device());
     const fallback = () => textSheet('Fortschritt', 'Markiere den Text und kopiere ihn.', txt);
     try { navigator.clipboard.writeText(txt).then(() => U.toast('Kopiert. Auf dem anderen Gerät unter „Ich“ einfügen.'), fallback); } catch (e) { fallback(); }
   }
@@ -1283,11 +1434,13 @@
   // Einstellungen und eigene Songs (mit YouTube-Verknüpfungen) bleiben, wenn nichts anderes gewünscht ist.
   function startFresh(opt = {}) {
     closeAll();
+    if (hasProgress()) BK.snap(LS, JSON.stringify(st), 'neustart', VERSION);
     const next = blank();
     if (opt.keepSettings !== false) { next.settings = merge(next.settings, st.settings); if (st.calib) next.calib = st.calib; }
     if (opt.keepSongs !== false) { next.songs = st.songs.slice(); next.yt = Object.assign({}, st.yt); }
     next.news = NEWS[0].id;
     st = next;
+    migrate(st);
     checkBadges(true); st.badgesInit = true;
     revSeed(); st.revInit = true;
     U.style = st.settings.diag || 'neck';
@@ -1300,12 +1453,12 @@
   }
   function openRestart() {
     const o = overlay('sheet', `<div class="sheet-card restart"><h3>Kurs von vorn beginnen?</h3>
-      <p>Auf diesem Gerät werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen gelöscht. Danach geht es bei Lektion 1 los. Das lässt sich nicht rückgängig machen.</p>
+      <p>Auf diesem Gerät werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen auf null gesetzt. Danach geht es bei Lektion 1 los. Vorher legt GuitarPal eine Kopie an, zu der du unter „Ich“ › „Frühere Stände“ zurückkommst.</p>
       <label class="tg"><input type="checkbox" data-keep="settings" checked><span>Einstellungen behalten <small>Latenz, Erkennung, Ansicht und Tagesziel</small></span></label>
       <label class="tg"><input type="checkbox" data-keep="songs" checked><span>Eigene Songs behalten <small>Mit ihren YouTube-Verknüpfungen</small></span></label>
-      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <button class="lnk" data-backup>Vorher als Datei sichern</button>
       <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
-    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-backup]', o.el).addEventListener('click', backupOut);
     $('[data-ok]', o.el).addEventListener('click', () => {
       const keepSettings = $('[data-keep="settings"]', o.el).checked, keepSongs = $('[data-keep="songs"]', o.el).checked;
       startFresh({ keepSettings, keepSongs });
@@ -1319,7 +1472,7 @@
         <p class="hot">Scanne den Code mit der Kamera des iPads oder des anderen Handys. Dort beginnt der Kurs bei null, bei Lektion 1.</p>
         <div class="qrcol"><div class="qrbox">${QR.svg(url, { label: 'QR-Code zum Öffnen von GuitarPal auf einem anderen Gerät' })}</div><p class="qrurl">${esc(url)}</p></div>
         <div class="qract">${navigator.share ? `<button class="btn primary" data-share>${icon('share')}Link senden</button>` : ''}<button class="btn" data-copylink>${icon('copy')}Link kopieren</button></div>
-        <ul class="hlist"><li>Dein Fortschritt hier bleibt, wie er ist.</li><li>Liegt auf dem anderen Gerät schon ein alter Stand, fragt die App vorher nach.</li><li>Dort danach in Safari auf Teilen › Zum Home-Bildschirm, dann startet GuitarPal wie eine App.</li></ul>
+        <ul class="hlist"><li>Dein Fortschritt hier bleibt, wie er ist.</li><li>Willst du dort mit deinem Stand weitermachen: hier unter „Ich“ als Datei sichern, per AirDrop schicken und dort laden.</li><li>Liegt auf dem anderen Gerät schon ein alter Stand, fragt die App vorher nach.</li><li>Dort danach in Safari auf Teilen › Zum Home-Bildschirm, dann startet GuitarPal wie eine App.</li></ul>
       </div>
       <div class="btnrow"><button class="btn" data-close>Fertig</button></div></div>`);
     const share = $('[data-share]', o.el);
@@ -1334,9 +1487,9 @@
     const n = Object.keys(st.lessons).length;
     const o = overlay('sheet', `<div class="sheet-card"><h3>Kurs von vorn beginnen?</h3>
       <p>Du hast GuitarPal über den Link zum Neustart geöffnet. Auf diesem Gerät gibt es schon einen Stand: ${n} ${n === 1 ? 'Lektion' : 'Lektionen'}, Stufe ${levelOf(st.xp)}. Von vorn heißt: Lektion 1, keine Sterne, nichts freigeschaltet. Einstellungen und eigene Songs bleiben.</p>
-      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <button class="lnk" data-backup>Vorher als Datei sichern</button>
       <div class="btnrow"><button class="btn" data-close>Weitermachen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
-    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-backup]', o.el).addEventListener('click', backupOut);
     $('[data-ok]', o.el).addEventListener('click', () => { startFresh(); U.toast('Neuer Start: Lektion 1 wartet.'); });
   }
 
@@ -3628,6 +3781,7 @@
   }
 
   /* ================= Start ================= */
+  if (loadNote) setTimeout(() => U.toast(loadNote, 'bad'), 900);
   if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); }
   if (!st.revInit) { revSeed(); save(); }
   // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)

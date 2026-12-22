@@ -1147,3 +1147,23 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .unlock.next{background:color-mix(in srgb,var(--primary) 10%,var(--card));border-color:color-mix(in srgb,var(--primary) 35%,transparent)}
 .unlock.next>.ic{color:var(--primary);fill:none}
 .cal-step .cname{font-family:var(--fhead);font-size:2rem;font-weight:700;line-height:1.1;margin:2px 0}
+
+/* ---------- v0.17: Fortschritt sichern, laden, frühere Stände ---------- */
+.datal{display:grid;gap:8px;margin:8px 0 10px}
+.datal .tool{width:100%;margin:0;color:var(--ink);font:inherit;cursor:pointer}
+.lnk.in{display:inline;margin:0}
+.warnbox{margin:10px 0;padding:12px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--straw) 70%,var(--line));background:color-mix(in srgb,var(--straw) 14%,var(--card));text-align:left;font-size:14.5px;line-height:1.45}
+.warnbox p{margin:4px 0 6px}
+.warnbox ol{margin:0;padding-left:20px}.warnbox li{margin:3px 0}
+.bakcard{margin-bottom:14px}
+.bakcard>p{margin:4px 0 12px}
+.bakcmp table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.bakcmp th,.bakcmp td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:15px;vertical-align:bottom}
+.bakcmp th:first-child,.bakcmp td:first-child{text-align:left;color:var(--muted)}
+.bakcmp th small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.bakcmp .lnk{margin-top:12px}
+.snapl{display:grid;gap:10px;margin-top:10px}
+.snap{padding:14px}
+.snap small{display:block;color:var(--muted);font-size:13.5px}
+.snap p{margin:6px 0 10px}
+.snap .btnrow{margin-top:0;justify-content:flex-start}

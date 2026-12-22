@@ -1167,6 +1167,26 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .unlock.next>.ic{color:var(--primary);fill:none}
 .cal-step .cname{font-family:var(--fhead);font-size:2rem;font-weight:700;line-height:1.1;margin:2px 0}
 
+/* ---------- v0.17: Fortschritt sichern, laden, frühere Stände ---------- */
+.datal{display:grid;gap:8px;margin:8px 0 10px}
+.datal .tool{width:100%;margin:0;color:var(--ink);font:inherit;cursor:pointer}
+.lnk.in{display:inline;margin:0}
+.warnbox{margin:10px 0;padding:12px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--straw) 70%,var(--line));background:color-mix(in srgb,var(--straw) 14%,var(--card));text-align:left;font-size:14.5px;line-height:1.45}
+.warnbox p{margin:4px 0 6px}
+.warnbox ol{margin:0;padding-left:20px}.warnbox li{margin:3px 0}
+.bakcard{margin-bottom:14px}
+.bakcard>p{margin:4px 0 12px}
+.bakcmp table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.bakcmp th,.bakcmp td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:15px;vertical-align:bottom}
+.bakcmp th:first-child,.bakcmp td:first-child{text-align:left;color:var(--muted)}
+.bakcmp th small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.bakcmp .lnk{margin-top:12px}
+.snapl{display:grid;gap:10px;margin-top:10px}
+.snap{padding:14px}
+.snap small{display:block;color:var(--muted);font-size:13.5px}
+.snap p{margin:6px 0 10px}
+.snap .btnrow{margin-top:0;justify-content:flex-start}
+
 </style>
 </head>
 <body>
@@ -5358,13 +5378,266 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   else root.GTQR = api;
 })(typeof self !== 'undefined' ? self : this);
 
+/* ---- backup.js ---- */
+/* GuitarPal · Stand sichern: Kopien vor Updates, Zusammenführen zweier Geräte, Dateien, gespeicherte Klänge
+   Alles hier rechnet nur mit dem übergebenen Stand und ist damit in Node testbar (test/run_backup.js). */
+(function (root) {
+  'use strict';
+  const B = {};
+  const num = x => (typeof x === 'number' && isFinite(x) ? x : 0);
+  const clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const maxMap = (a, b) => { const o = Object.assign({}, a); for (const k in b || {}) o[k] = Math.max(num(o[k]), num(b[k])); return o; };
+
+  /* ---------- Zählwerk je Gerät ----------
+     XP und Übungssekunden dürfen beim Zusammenführen weder verloren gehen noch doppelt zählen, auch wenn man
+     dieselbe Sicherung mehrmals lädt. Deshalb merkt sich jedes Gerät (dev) seinen eigenen Zuwachs:
+     Summe = base (Stand beim Umstieg auf v0.17) + Zuwachs jedes Geräts. Gespeichert wird in st.led nur base und der
+     Zuwachs der anderen Geräte; der eigene ergibt sich aus der Summe. */
+  function full(s) {
+    if (!s.led || !s.led.base) return { base: { xp: num(s.xp), days: Object.assign({}, s.days) }, by: {} };
+    const base = { xp: num(s.led.base.xp), days: Object.assign({}, s.led.base.days) }, by = {}, od = {};
+    let ox = 0;
+    for (const [d, v] of Object.entries(s.led.by || {})) {
+      if (d === s.dev) continue;
+      by[d] = { xp: num(v.xp), days: Object.assign({}, v.days) };
+      ox += by[d].xp;
+      for (const k in by[d].days) od[k] = num(od[k]) + num(by[d].days[k]);
+    }
+    if (s.dev) {
+      const days = {};
+      for (const k in s.days || {}) { const r = num(s.days[k]) - num(base.days[k]) - num(od[k]); if (r > 0) days[k] = r; }
+      by[s.dev] = { xp: Math.max(0, num(s.xp) - base.xp - ox), days };
+    }
+    return { base, by };
+  }
+  function join(a, b) {
+    const by = {}, none = { xp: 0, days: {} };
+    for (const d of new Set([...Object.keys(a.by), ...Object.keys(b.by)])) {
+      const x = a.by[d] || none, y = b.by[d] || none;
+      by[d] = { xp: Math.max(x.xp, y.xp), days: maxMap(x.days, y.days) };
+    }
+    return { base: { xp: Math.max(a.base.xp, b.base.xp), days: maxMap(a.base.days, b.base.days) }, by };
+  }
+  function totals(L) {
+    let xp = L.base.xp;
+    const days = Object.assign({}, L.base.days);
+    for (const v of Object.values(L.by)) { xp += v.xp; for (const k in v.days) days[k] = num(days[k]) + num(v.days[k]); }
+    return { xp, days };
+  }
+  // Zählwerk in einen Stand schreiben, der auf Gerät dev liegt
+  function applyLed(st, L, dev) {
+    const t = totals(L), by = {};
+    for (const d in L.by) if (d !== dev) by[d] = L.by[d];
+    st.dev = dev; st.led = { base: L.base, by }; st.xp = t.xp; st.days = t.days;
+    return st;
+  }
+  B.newDev = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  // Neuer oder alter Stand ohne Zählwerk: Alles bis hierher ist die gemeinsame Grundlage
+  B.initLed = function (st) {
+    if (!st.dev) st.dev = B.newDev();
+    if (!st.led || !st.led.base) st.led = { base: { xp: num(st.xp), days: Object.assign({}, st.days) }, by: {} };
+    return st;
+  };
+
+  /* ---------- Zwei Stände zusammenführen ----------
+     a = dieses Gerät, b = Sicherung. Überall gewinnt der bessere Wert. Einstellungen und das Einmessen bleiben von
+     diesem Gerät, weil Mikrofon und Latenz am Gerät hängen. */
+  const rec = (x, y) => { // { stars, plays, last }
+    if (!x || !y) return clone(x || y);
+    const o = Object.assign({}, clone(y), clone(x));
+    for (const k of ['stars', 'plays', 'last', 'n', 'best']) if (k in x || k in y) o[k] = Math.max(num(x[k]), num(y[k]));
+    return o;
+  };
+  const mapBy = (a, b, f) => { const o = {}; for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) o[k] = f((a || {})[k], (b || {})[k]); return o; };
+  const earliest = (x, y) => (x && y ? Math.min(num(x) || Infinity, num(y) || Infinity) : x || y);
+  const vnum = x => String(x || '0').split('.').reduce((a, n) => a * 1000 + (+n || 0), 0);
+  B.merge = function (a, b) {
+    const o = clone(a);
+    applyLed(o, join(full(a), full(b)), a.dev || B.newDev());
+    for (const k of ['lessons', 'stages', 'songStats', 'mine']) if (a[k] || b[k]) o[k] = mapBy(a[k], b[k], rec);
+    o.changes = Object.assign(mapBy(a.changes, b.changes, (x, y) => (Array.isArray(x) || Array.isArray(y) ? x || y : Math.max(num(x), num(y)))));
+    o.known = mapBy(a.known, b.known, earliest);
+    o.badges = mapBy(a.badges, b.badges, earliest);
+    // Wechselzeiten: die Messung mit mehr Versuchen ist die verlässlichere
+    o.chg = mapBy(a.chg, b.chg, (x, y) => { if (!x || !y) return clone(x || y); const w = clone(num(y.n) > num(x.n) ? y : x); w.best = Math.min(num(x.best) || 99, num(y.best) || 99); return w; });
+    // Wiederholung: der zuletzt geübte Stand gilt
+    o.rev = mapBy(a.rev, b.rev, (x, y) => { if (!x || !y) return clone(x || y); return clone(num(y.last) > num(x.last) || (num(y.last) === num(x.last) && num(y.n) > num(x.n)) ? y : x); });
+    o.songs = clone(a.songs || []);
+    for (const s of b.songs || []) if (!o.songs.some(x => x.id === s.id)) o.songs.push(clone(s));
+    o.paths = Object.assign({}, clone(b.paths), clone(a.paths));
+    o.tempo = Object.assign({}, b.tempo, a.tempo);
+    o.yt = mapBy(a.yt, b.yt, (x, y) => { if (!x || !y) return clone(x || y); return clone(((y.map || []).length > (x.map || []).length) ? y : x); });
+    o.fix = mapBy(a.fix, b.fix, (x, y) => { if (!x || !y) return clone(x || y); return clone(num(y.at) > num(x.at) ? y : x); });
+    o.festigen = mapBy(a.festigen, b.festigen, (x, y) => { if (!x || !y) return clone(x || y); return Object.assign({}, clone(y), clone(x), x.done || y.done ? { done: true } : {}); });
+    o.trained = Object.assign({}, b.trained, a.trained);
+    o.bestCombo = Math.max(num(a.bestCombo), num(b.bestCombo));
+    if (o.rhythm === null || o.rhythm === undefined) o.rhythm = b.rhythm === undefined ? null : b.rhythm;
+    if (!o.goal) o.goal = b.goal || null;
+    o.onboarded = !!(a.onboarded || b.onboarded);
+    if (vnum(b.news) > vnum(a.news)) o.news = b.news;
+    const wa = a.workout, wb = b.workout;
+    if (wb && (!wa || String(wb.day) > String(wa.day))) o.workout = clone(wb);
+    else if (wa && wb && wa.day === wb.day) { o.workout.done = [...new Set([...(wa.done || []), ...(wb.done || [])])]; o.workout.fin = !!(wa.fin || wb.fin); }
+    // Felder, die es hier noch nicht gibt (z. B. aus einer neueren Version), übernehmen
+    for (const k in b) if (!(k in o) && k !== '_gp') o[k] = clone(b[k]);
+    delete o._gp;
+    return o;
+  };
+  // Stand durch eine Sicherung ersetzen. Was am Gerät hängt (Mikrofon, Latenz, Einmessen), kommt nur mit, wenn die
+  // Sicherung vom gleichen Gerätetyp stammt, etwa beim Umzug vom Safari-Tab auf den Home-Bildschirm.
+  const DEVSET = ['latency', 'latencyMeasured', 'sens', 'headphones'];
+  B.replace = function (a, b, same) {
+    const o = clone(b);
+    delete o._gp;
+    applyLed(o, full(b), a.dev || B.newDev());
+    if (!same) {
+      o.settings = Object.assign({}, o.settings);
+      for (const k of DEVSET) if (a.settings && k in a.settings) o.settings[k] = a.settings[k];
+      if (a.calib) o.calib = clone(a.calib); else delete o.calib;
+    }
+    return o;
+  };
+  // Zu einer früheren Kopie zurück: Neues Üben zählt ab hier auf ein frisches Zählwerk
+  B.restore = s => { const o = clone(s); delete o._gp; return applyLed(o, full(s), B.newDev()); };
+  B.summary = function (s) {
+    const dk = Object.keys(s.days || {}).filter(k => num(s.days[k]) >= 60).sort();
+    return {
+      lessons: Object.values(s.lessons || {}).filter(x => x && x.stars > 0).length,
+      stages: Object.values(s.stages || {}).filter(x => x && x.stars > 0).length,
+      songs: new Set(Object.entries(s.stages || {}).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).map(([k]) => k.split(':')[0].split('~')[0])).size,
+      xp: num(s.xp), days: dk.length, lastDay: dk[dk.length - 1] || null,
+      min: Math.round(Object.values(s.days || {}).reduce((x, y) => x + num(y), 0) / 60), own: (s.songs || []).length
+    };
+  };
+
+  /* ---------- Datei ----------
+     Der Stand selbst plus ein Feld _gp. So kann auch eine ältere App-Version den Text noch einfügen. */
+  B.pack = (st, ver, device, now) => JSON.stringify(Object.assign({}, st, { _gp: { app: 'GuitarPal', format: 1, ver, device, at: now || Date.now() } }));
+  B.unpack = function (txt) {
+    const j = JSON.parse(String(txt).trim().replace(/^\uFEFF/, ''));
+    if (!isObj(j) || !(isObj(j.settings) || isObj(j.lessons) || isObj(j.stages))) throw new Error('kein GuitarPal-Stand');
+    return { state: j, info: isObj(j._gp) ? j._gp : {} };
+  };
+  B.device = function () {
+    const u = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    if (/iPhone/.test(u)) return 'iPhone';
+    if (/iPad/.test(u) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/Android/.test(u)) return 'Android';
+    return /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Gerät';
+  };
+
+  /* ---------- Automatische Kopien auf dem Gerät ----------
+     Exakte Kopie des gespeicherten Texts, Angaben stehen im Schlüssel: guitarpal.snap.<Zeit>.<Anlass>.<Version> */
+  const SP = 'guitarpal.snap.';
+  B.snaps = function (ls) {
+    const out = [];
+    try {
+      for (let i = 0; i < ls.length; i++) {
+        const k = ls.key(i);
+        if (!k || !k.startsWith(SP)) continue;
+        const [at, why, ...v] = k.slice(SP.length).split('.');
+        out.push({ key: k, at: +at, why, ver: v.join('.') });
+      }
+    } catch (e) { /* gesperrt */ }
+    return out.sort((x, y) => y.at - x.at);
+  };
+  B.snap = function (ls, raw, why, ver, now) {
+    if (!raw) return null;
+    const have = B.snaps(ls), twin = have.find(x => ls.getItem(x.key) === raw);
+    if (twin) return twin.key;     // genau dieser Stand ist schon gesichert
+    let at = now || Date.now();
+    while (have.some(x => x.at === at)) at++;
+    const key = `${SP}${at}.${why}.${ver || '0'}`;
+    const put = () => { try { ls.setItem(key, raw); return true; } catch (e) { return false; } };
+    let ok = put();
+    // Speicher voll: die älteste Kopie weicht der neuen
+    for (let n = 0; !ok && n < 8; n++) { const old = B.snaps(ls).pop(); if (!old) break; ls.removeItem(old.key); ok = put(); }
+    // Je Anlass bleiben die zwei neuesten
+    const same = B.snaps(ls).filter(x => x.why === why);
+    for (const x of same.slice(2)) try { ls.removeItem(x.key); } catch (e) { /* */ }
+    return ok ? key : null;
+  };
+
+  /* ---------- WAV und ZIP (ohne Kompression) ---------- */
+  B.wav = function (pcm, sr) { // pcm: Int16Array
+    const b = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(b), s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    s(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+    for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, pcm[i], true);
+    return new Uint8Array(b);
+  };
+  let crcT = null;
+  function crc32(u8) {
+    if (!crcT) { crcT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; } }
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  B.zip = function (files, now) { // [{ name, data: Uint8Array | string }] → Uint8Array
+    const enc = new TextEncoder(), d = new Date(now || Date.now()), parts = [], cent = [];
+    const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    let off = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), dt = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(dt);
+      const h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+      h.setUint32(14, crc, true); h.setUint32(18, dt.length, true); h.setUint32(22, dt.length, true); h.setUint16(26, nm.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+      c.setUint32(16, crc, true); c.setUint32(20, dt.length, true); c.setUint32(24, dt.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      parts.push(new Uint8Array(h.buffer), nm, dt);
+      cent.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + dt.length;
+    }
+    const cl = cent.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+    const all = [...parts, ...cent, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, x) => a + x.length, 0));
+    let p = 0;
+    for (const x of all) { out.set(x, p); p += x.length; }
+    return out;
+  };
+
+  /* ---------- Gespeicherte Klänge („Das war richtig“) in IndexedDB ---------- */
+  const MAXC = 60;
+  let dbP = null;
+  function db() {
+    if (dbP) return dbP;
+    dbP = new Promise((res, rej) => {
+      let r;
+      try { r = indexedDB.open('guitarpal', 1); } catch (e) { return rej(e); }
+      r.onupgradeneeded = () => { r.result.createObjectStore('clips', { keyPath: 'id', autoIncrement: true }); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    dbP.catch(() => { dbP = null; });
+    return dbP;
+  }
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  B.clips = {
+    async add(meta, sr, pcm) {
+      const s = (await db()).transaction('clips', 'readwrite').objectStore('clips');
+      await req(s.add({ meta, sr, pcm: pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength) }));
+      const keys = await req(s.getAllKeys());
+      for (const k of keys.slice(0, Math.max(0, keys.length - MAXC))) s.delete(k);
+      return Math.min(MAXC, keys.length);
+    },
+    async all() { return req((await db()).transaction('clips').objectStore('clips').getAll()); },
+    async count() { return req((await db()).transaction('clips').objectStore('clips').count()); },
+    async clear() { return req((await db()).transaction('clips', 'readwrite').objectStore('clips').clear()); }
+  };
+
+  B.full = full; B.totals = totals;
+  if (typeof module !== 'undefined' && module.exports) module.exports = B;
+  else root.GTBackup = B;
+})(typeof self !== 'undefined' ? self : this);
+
 /* ---- app.js ---- */
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.16.0';
+  const VERSION = '0.17.0';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -5383,7 +5656,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     workout: null,   // Tagestraining: { day, done: [Block-IDs], xp0, fin, snap }
     rev: {},         // Wiederholung mit Abstand: 'c:G' / 'w:C|G' -> { box 1–5, due, last (Tagesnummer), n }
     revInit: false,
-    news: null       // zuletzt gesehener Neuigkeiten-Hinweis (Versions-ID)
+    news: null,      // zuletzt gesehener Neuigkeiten-Hinweis (Versions-ID)
+    // v0.17
+    trained: {},     // Tag -> 1: Training ganz geschafft (zählt für die Serie)
+    tuned: null,     // letzter Stimm-Check: { day, c: [Cent je Saite] }
+    mine: {},        // „Nur deine Griffe“: songId -> { n, best (Anteil selbst gespielt), last }
+    fix: {},         // Takte am Original korrigiert: songId -> { at, secs, bpm }
+    bak: null        // letzte Sicherung als Datei: { at } bzw. Erinnerung verschoben bis { later }
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -5392,20 +5671,49 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }
   // Immer eine frische Kopie: Teilt st Objekte mit DEFAULTS, landet Fortschritt in DEFAULTS und käme nach einem Neustart zurück
   const blank = () => JSON.parse(JSON.stringify(DEFAULTS));
-  let st;
-  try { st = merge(blank(), JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch (e) { st = blank(); }
-  let saveT = null;
+  // Laden: Vor dem ersten Start einer neuen Version wird der alte Stand kopiert, bevor irgendetwas daran geändert wird.
+  // Ein beschädigter Stand wird nie überschrieben, sondern beiseitegelegt; dann gilt die jüngste Kopie.
+  let st, loadNote = '', newVer = false;
+  const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+  const rawSt = (() => { try { return LS.getItem(KEY) || LS.getItem(OLD_KEY); } catch (e) { return null; } })();
+  try {
+    st = merge(blank(), rawSt ? JSON.parse(rawSt) : {});
+    if (rawSt && st.ver !== VERSION) { BK.snap(LS, rawSt, 'update', st.ver || 'vor-0.17'); newVer = true; }
+  } catch (e) {
+    st = blank();
+    BK.snap(LS, rawSt, 'beschaedigt', '0');
+    const c = BK.snaps(LS).find(x => x.why !== 'beschaedigt');
+    if (c) try { st = merge(blank(), JSON.parse(LS.getItem(c.key))); loadNote = `Dein Stand war beschädigt. Geladen ist die Kopie vom ${new Date(c.at).toLocaleDateString('de-DE')}.`; } catch (e2) { st = blank(); }
+  }
+  // Alte Stände auf den heutigen Aufbau bringen (beim Start und beim Laden einer Sicherung). Hier wird nie etwas gelöscht.
+  function migrate(s) {
+    if ((s.settings.ui || 0) < 3) { s.settings.view = 'band'; s.settings.diag = 'neck'; s.settings.ui = 3; }
+    // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
+    for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
+      if (s.lessons[a] && !s.lessons[b]) s.lessons[b] = s.lessons[a];
+      delete s.lessons[a];
+    }
+    // v0.17: Ein ganz geschafftes Training zählt als Übetag, auch das letzte aus der Zeit davor
+    if (s.workout && s.workout.fin && s.workout.day) s.trained[s.workout.day] = 1;
+    BK.initLed(s);
+    s.ver = VERSION;
+  }
+  migrate(st);
+  let saveT = null, saveBad = false;
   function save(now) {
     clearTimeout(saveT);
-    const w = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* voll oder gesperrt */ } };
+    const w = () => {
+      saveT = null;
+      try { LS.setItem(KEY, JSON.stringify(st)); saveBad = false; }
+      catch (e) { if (!saveBad) { saveBad = true; setTimeout(() => U.toast('Speichern klappt gerade nicht. Sichere deinen Fortschritt unter „Ich“ als Datei.', 'bad'), 0); } }
+    };
     if (now) w(); else saveT = setTimeout(w, 400);
   }
-  if ((st.settings.ui || 0) < 3) { st.settings.view = 'band'; st.settings.diag = 'neck'; st.settings.ui = 3; }
-  // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
-  for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
-    if (st.lessons[a] && !st.lessons[b]) st.lessons[b] = st.lessons[a];
-    delete st.lessons[a];
-  }
+  if (newVer) save(true);
+  // Noch nicht Geschriebenes sichern, wenn die App in den Hintergrund geht oder geschlossen wird
+  const flush = () => { if (saveT) save(true); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  window.addEventListener('pagehide', flush);
   U.style = st.settings.diag || 'neck';
   A.latency = st.settings.latency;
   A.setSens(st.settings.sens);
@@ -6307,7 +6615,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
-      <section class="pad">${workoutCard()}${newsCard()}<div class="home"><div class="hc">
+      <section class="pad">${workoutCard()}${newsCard()}${backupCard()}<div class="home"><div class="hc">
         ${nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
@@ -6343,12 +6651,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         </div>
         </div></div>
         ${playable.length ? `<h3 class="sec">Das kannst du schon spielen</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
-        ${!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“, dann startet der Trainer wie eine App und läuft auch offline.</p>` : ''}
+        ${inTab() && !hasProgress() ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“ und von dort öffnen. Dann startet GuitarPal wie eine App, läuft auch offline, und dein Fortschritt ist sicherer.</p>` : ''}
       </section>`;
   };
   BIND.heute = v => {
     v.addEventListener('click', e => {
       if (e.target.closest('[data-workout]')) return startWorkout();
+      if (e.target.closest('[data-bakout]')) return backupOut();
+      if (e.target.closest('[data-baklater]')) { st.bak = Object.assign({}, st.bak, { later: Date.now() + 7 * 864e5 }); save(); return render(); }
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
       if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
@@ -6579,11 +6889,16 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         <label class="tg"><input type="checkbox" data-set="sfx" ${s.sfx !== false ? 'checked' : ''}><span>Klänge und Konfetti <small>Kurze Gitarrenmelodie und Konfetti bei Sternen und geschafften Lektionen</small></span></label>
         <label class="fl">Band-Lautstärke <output>${Math.round(s.band * 100)} %</output><input type="range" min="0" max="1" step="0.05" value="${s.band}" data-set="band"></label>
       </div>
-      <h3 class="sec">Geräte und Daten</h3>
-      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät.</p>
-      <button class="tool handoffbtn" data-handoff>${icon('qr')}<span><b>Auf anderem Gerät öffnen</b><small>Per QR-Code oder AirDrop. Dort beginnt der Kurs bei null, hier bleibt alles.</small></span></button>
-      <p class="note">Lieber mit deinem Stand weitermachen? Hier kopieren, auf dem anderen Gerät einfügen.</p>
-      <div class="btnrow"><button class="btn" data-export>${icon('copy')}Fortschritt kopieren</button><button class="btn" data-importdata>Fortschritt einfügen</button></div>
+      <h3 class="sec">Fortschritt sichern</h3>
+      <p class="note">Dein Fortschritt liegt nur auf diesem Gerät. ${st.bak && st.bak.at ? `Letzte Sicherung: ${agoTxt(st.bak.at)}.` : 'Du hast ihn noch nie als Datei gesichert.'}</p>
+      ${inTab() ? tabWarn() : ''}
+      <div class="datal">
+        <button class="tool" data-bakout>${icon('share')}<span><b>Als Datei sichern</b><small>In „Dateien“ oder iCloud ablegen oder per AirDrop ans andere Gerät schicken</small></span></button>
+        <button class="tool" data-bakin>${icon('plus')}<span><b>Sicherung laden</b><small>Auch vom anderen Gerät. Beide Stände werden zusammengeführt, es geht nichts verloren.</small></span></button>
+        ${BK.snaps(LS).length ? `<button class="tool" data-snaps>${icon('restart')}<span><b>Frühere Stände</b><small>Vor jedem Update legt GuitarPal eine Kopie an</small></span></button>` : ''}
+        <button class="tool handoffbtn" data-handoff>${icon('qr')}<span><b>Auf anderem Gerät öffnen</b><small>Per QR-Code. Dort beginnt der Kurs bei null, bis du eine Sicherung lädst.</small></span></button>
+      </div>
+      <p class="note">Ohne Dateien geht es auch als Text: <button class="lnk in" data-export>kopieren</button> und auf dem anderen Gerät <button class="lnk in" data-importdata>einfügen</button>.</p>
       <button class="btn ghost danger" data-restart>${icon('restart')}Kurs von vorn beginnen</button>
       <p class="ver">GuitarPal v${VERSION}</p>
     </section>`;
@@ -6606,13 +6921,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const tl = e.target.closest('[data-tool]'); if (tl) return openTool(tl.dataset.tool);
       if (e.target.closest('[data-handoff]')) return openHandoff();
       if (e.target.closest('[data-restart]')) return openRestart();
+      if (e.target.closest('[data-bakout]')) return backupOut();
+      if (e.target.closest('[data-bakin]')) return backupIn();
+      if (e.target.closest('[data-snaps]')) return openSnaps();
       if (e.target.closest('[data-export]')) copyProgress();
-      if (e.target.closest('[data-importdata]')) {
-        textSheet('Fortschritt einfügen', 'Füg den kopierten Text ein. Er ersetzt den Stand auf diesem Gerät.', '', txt => {
-          try { st = merge(blank(), JSON.parse(txt)); save(true); U.toast('Übernommen'); render(); }
-          catch (err) { U.toast('Das war kein gültiger Fortschritt.', 'bad'); }
-        });
-      }
+      if (e.target.closest('[data-importdata]')) textSheet('Fortschritt einfügen', 'Füg den kopierten Text ein. Danach siehst du beide Stände im Vergleich.', '', takeBackup);
     });
   };
 
@@ -6631,9 +6944,120 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     if (onOk) $('[data-ok]', o.el).addEventListener('click', () => { const v = ta.value; o.close(); onOk(v); });
   }
 
+  /* ================= Fortschritt sichern und laden ================= */
+  const agoTxt = at => { const n = dayNo() - dayNo(dayKey(new Date(at))); return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor ${n} Tagen`; };
+  const dateTxt = at => new Date(at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ', ' + new Date(at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  // iPhone und iPad: läuft GuitarPal im Safari-Tab statt vom Home-Bildschirm?
+  const inTab = () => /iPhone|iPad/.test(BK.device()) && !navigator.standalone;
+  const tabWarn = () => `<div class="warnbox"><b>GuitarPal läuft im Browser-Tab</b><p>Safari kann Daten von Webseiten löschen, die du eine Woche lang nicht öffnest. Vom Home-Bildschirm aus passiert das nicht. Diese App dort hat aber einen eigenen Speicher und beginnt leer. Deshalb in dieser Reihenfolge:</p>
+    <ol><li>Hier „Als Datei sichern“.</li><li>In Safari auf Teilen › Zum Home-Bildschirm.</li><li>GuitarPal vom Home-Bildschirm öffnen und unter „Ich“ die Sicherung laden.</li></ol></div>`;
+  // Datei teilen (Handy, Tablet) oder herunterladen
+  function fileOut(name, data, type, done) {
+    const down = () => {
+      const a = document.createElement('a'), url = URL.createObjectURL(new Blob([data], { type }));
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 20000);
+      done();
+    };
+    if (/iPhone|iPad|Android/.test(BK.device()) && navigator.canShare) {
+      for (const [n, t] of [[name, type], [name.replace(/\.json$/, '.txt'), 'text/plain']]) {
+        if (t === 'text/plain' && !/json/.test(type)) continue;
+        let f;
+        try { f = new File([data], n, { type: t }); if (!navigator.canShare({ files: [f] })) continue; } catch (e) { continue; }
+        navigator.share({ files: [f] }).then(done, e => { if (e && e.name !== 'AbortError') down(); });
+        return;
+      }
+    }
+    down();
+  }
+  function backupOut() {
+    flush();
+    const dev = BK.device();
+    fileOut(`GuitarPal-Stand-${dayKey()}-${dev}.json`, BK.pack(st, VERSION, dev), 'application/json', () => {
+      st.bak = { at: Date.now() }; save(true); U.toast('Fortschritt gesichert.', 'good'); if (!stack.length) render();
+    });
+  }
+  function backupIn() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,.txt,application/json,text/plain'; inp.hidden = true; inp.className = 'bakfile';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => takeBackup(r.result);
+      r.onerror = () => U.toast('Die Datei ließ sich nicht lesen.', 'bad');
+      r.readAsText(f);
+    });
+    inp.click();
+  }
+  // Einen anderen Stand übernehmen. Der bisherige bleibt als Kopie unter „Frühere Stände“.
+  function adopt(next, why) {
+    flush();
+    if (hasProgress()) BK.snap(LS, JSON.stringify(st), why, VERSION);
+    st = merge(blank(), next);
+    migrate(st);
+    U.style = st.settings.diag || 'neck';
+    A.latency = st.settings.latency;
+    A.setSens(st.settings.sens);
+    applyCalib();
+    revSeed();
+    checkBadges(true); st.badgesInit = true;
+    save(true);
+    closeAll();
+    render();
+  }
+  function takeBackup(txt) {
+    let u;
+    try { u = BK.unpack(txt); u.state = merge(blank(), u.state); u.state.songs = (u.state.songs || []).filter(x => x && x.id && Array.isArray(x.sections)); }
+    catch (e) { U.toast('Das ist keine Sicherung von GuitarPal.', 'bad'); return; }
+    const a = BK.summary(st), b = BK.summary(u.state), dev = u.info.device || '', same = !dev || dev === BK.device(), here = hasProgress();
+    const rows = [['Lektionen', 'lessons'], ['Etappen', 'stages'], ['Songs gemeistert', 'songs'], ['Übetage', 'days'], ['Minuten geübt', 'min'], ['XP', 'xp']];
+    const o = overlay('sheet', `<div class="sheet-card bakcmp"><h3>${here ? 'Sicherung laden' : 'Mit deinem Stand weitermachen'}</h3>
+      <table><tr><th></th>${here ? '<th>Hier</th>' : ''}<th>Sicherung${dev || u.info.at ? `<small>${esc([dev, u.info.at ? agoTxt(u.info.at) : ''].filter(Boolean).join(', '))}</small>` : ''}</th></tr>
+      ${rows.map(([l, k]) => `<tr><td>${l}</td>${here ? `<td>${a[k]}</td>` : ''}<td>${b[k]}</td></tr>`).join('')}</table>
+      <p>${here ? 'Beim Zusammenführen bleibt von beiden Ständen jeweils das Beste, neue Übungszeit wird addiert. Dein jetziger Stand bleibt zusätzlich als Kopie erhalten.' : 'Sterne, Songs und Übungszeit werden übernommen.'}</p>
+      <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('check')}${here ? 'Zusammenführen' : 'Übernehmen'}</button></div>
+      ${here ? '<button class="lnk" data-repl>Stattdessen den Stand hier durch die Sicherung ersetzen</button>' : ''}</div>`);
+    $('[data-ok]', o.el).addEventListener('click', () => { adopt(here ? BK.merge(st, u.state) : BK.replace(st, u.state, same), 'laden'); U.toast(here ? 'Zusammengeführt.' : 'Übernommen.', 'good'); });
+    const r = $('[data-repl]', o.el);
+    if (r) r.addEventListener('click', () => { adopt(BK.replace(st, u.state, same), 'laden'); U.toast('Ersetzt. Der alte Stand liegt unter „Frühere Stände“.'); });
+  }
+  const SNAPWHY = { update: v => `Vor dem Update${v && v !== 'vor-0.17' ? ` von v${v}` : ' auf v0.17'}`, laden: () => 'Vor dem Laden einer Sicherung', neustart: () => 'Vor „Kurs von vorn“', zurueck: () => 'Vor dem Zurückgehen', beschaedigt: () => 'Beschädigter Stand' };
+  function openSnaps() {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Frühere Stände</h2><span></span></header>
+      <div class="ovb"><p class="note">Diese Kopien legt GuitarPal von selbst an, bevor sich viel ändert. Je Anlass bleiben die zwei neuesten.</p><div class="snapl"></div></div>`);
+    const list = BK.snaps(LS).map(x => { let sm = null; try { sm = BK.summary(JSON.parse(LS.getItem(x.key))); } catch (e) { /* beschädigt */ } return Object.assign(x, { sm }); });
+    $('.snapl', o.el).innerHTML = list.map((x, i) => `<div class="card snap"><div><b>${esc((SNAPWHY[x.why] || (() => 'Kopie'))(x.ver))}</b><small>${esc(dateTxt(x.at))}</small>
+      <p>${x.sm ? `${x.sm.lessons} Lektionen · ${x.sm.stages} Etappen · ${x.sm.min} Min · ${x.sm.xp} XP` : 'Lässt sich nicht lesen'}</p></div>
+      <div class="btnrow">${x.sm ? `<button class="btn" data-back="${i}">${icon('restart')}Zurück zu diesem Stand</button>` : ''}<button class="btn ghost" data-raw="${i}">Als Datei</button></div></div>`).join('') || '<p class="note">Noch keine Kopien.</p>';
+    o.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-back]'), r = e.target.closest('[data-raw]');
+      if (r) { const x = list[+r.dataset.raw]; fileOut(`GuitarPal-Kopie-${dayKey(new Date(x.at))}.json`, LS.getItem(x.key) || '', 'application/json', () => U.toast('Gesichert.', 'good')); }
+      if (b) {
+        const x = list[+b.dataset.back];
+        confirmSheet('Zu diesem Stand zurück?', `Es gilt wieder der Stand vom ${dateTxt(x.at)}. Der jetzige bleibt als Kopie erhalten.`, 'Zurückgehen', () => {
+          let old; try { old = merge(blank(), JSON.parse(LS.getItem(x.key))); } catch (err) { return U.toast('Diese Kopie lässt sich nicht lesen.', 'bad'); }
+          adopt(BK.restore(old), 'zurueck'); U.toast('Alter Stand geladen.');
+        });
+      }
+    });
+  }
+  // Erinnerung auf „Heute“: noch nie gesichert oder länger als zwei Wochen her, obwohl weiter geübt wurde
+  function backupCard() {
+    const b = st.bak || {}, days = Object.keys(st.days).filter(k => st.days[k] >= 60), since = b.at ? days.filter(k => k > dayKey(new Date(b.at))).length : days.length;
+    if (b.later && b.later > Date.now()) return '';
+    const old = b.at ? Date.now() - b.at > 14 * 864e5 && since >= 3 : since >= (inTab() ? 1 : 4);
+    if (!old) return '';
+    return `<article class="card bakcard"><div class="newsh"><span class="kicker">Fortschritt sichern</span><button class="icon-btn" data-baklater aria-label="Später erinnern">${icon('close')}</button></div>
+      ${inTab() ? tabWarn() : `<p>${b.at ? `Zuletzt gesichert: ${agoTxt(b.at)}.` : 'Dein Fortschritt liegt nur auf diesem Gerät.'} Mit einer Datei in iCloud ist er sicher, und du nimmst ihn auch aufs iPad mit.</p>`}
+      <button class="btn primary" data-bakout>${icon('share')}Als Datei sichern</button></article>`;
+  }
+
   /* ================= Gerätewechsel und Neustart ================= */
   function copyProgress() {
-    const txt = JSON.stringify(st);
+    const txt = BK.pack(st, VERSION, BK.device());
     const fallback = () => textSheet('Fortschritt', 'Markiere den Text und kopiere ihn.', txt);
     try { navigator.clipboard.writeText(txt).then(() => U.toast('Kopiert. Auf dem anderen Gerät unter „Ich“ einfügen.'), fallback); } catch (e) { fallback(); }
   }
@@ -6644,11 +7068,13 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   // Einstellungen und eigene Songs (mit YouTube-Verknüpfungen) bleiben, wenn nichts anderes gewünscht ist.
   function startFresh(opt = {}) {
     closeAll();
+    if (hasProgress()) BK.snap(LS, JSON.stringify(st), 'neustart', VERSION);
     const next = blank();
     if (opt.keepSettings !== false) { next.settings = merge(next.settings, st.settings); if (st.calib) next.calib = st.calib; }
     if (opt.keepSongs !== false) { next.songs = st.songs.slice(); next.yt = Object.assign({}, st.yt); }
     next.news = NEWS[0].id;
     st = next;
+    migrate(st);
     checkBadges(true); st.badgesInit = true;
     revSeed(); st.revInit = true;
     U.style = st.settings.diag || 'neck';
@@ -6661,12 +7087,12 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }
   function openRestart() {
     const o = overlay('sheet', `<div class="sheet-card restart"><h3>Kurs von vorn beginnen?</h3>
-      <p>Auf diesem Gerät werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen gelöscht. Danach geht es bei Lektion 1 los. Das lässt sich nicht rückgängig machen.</p>
+      <p>Auf diesem Gerät werden Lektionen, Sterne, Song-Wege, Wiederholungen, Streak und Abzeichen auf null gesetzt. Danach geht es bei Lektion 1 los. Vorher legt GuitarPal eine Kopie an, zu der du unter „Ich“ › „Frühere Stände“ zurückkommst.</p>
       <label class="tg"><input type="checkbox" data-keep="settings" checked><span>Einstellungen behalten <small>Latenz, Erkennung, Ansicht und Tagesziel</small></span></label>
       <label class="tg"><input type="checkbox" data-keep="songs" checked><span>Eigene Songs behalten <small>Mit ihren YouTube-Verknüpfungen</small></span></label>
-      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <button class="lnk" data-backup>Vorher als Datei sichern</button>
       <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
-    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-backup]', o.el).addEventListener('click', backupOut);
     $('[data-ok]', o.el).addEventListener('click', () => {
       const keepSettings = $('[data-keep="settings"]', o.el).checked, keepSongs = $('[data-keep="songs"]', o.el).checked;
       startFresh({ keepSettings, keepSongs });
@@ -6680,7 +7106,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         <p class="hot">Scanne den Code mit der Kamera des iPads oder des anderen Handys. Dort beginnt der Kurs bei null, bei Lektion 1.</p>
         <div class="qrcol"><div class="qrbox">${QR.svg(url, { label: 'QR-Code zum Öffnen von GuitarPal auf einem anderen Gerät' })}</div><p class="qrurl">${esc(url)}</p></div>
         <div class="qract">${navigator.share ? `<button class="btn primary" data-share>${icon('share')}Link senden</button>` : ''}<button class="btn" data-copylink>${icon('copy')}Link kopieren</button></div>
-        <ul class="hlist"><li>Dein Fortschritt hier bleibt, wie er ist.</li><li>Liegt auf dem anderen Gerät schon ein alter Stand, fragt die App vorher nach.</li><li>Dort danach in Safari auf Teilen › Zum Home-Bildschirm, dann startet GuitarPal wie eine App.</li></ul>
+        <ul class="hlist"><li>Dein Fortschritt hier bleibt, wie er ist.</li><li>Willst du dort mit deinem Stand weitermachen: hier unter „Ich“ als Datei sichern, per AirDrop schicken und dort laden.</li><li>Liegt auf dem anderen Gerät schon ein alter Stand, fragt die App vorher nach.</li><li>Dort danach in Safari auf Teilen › Zum Home-Bildschirm, dann startet GuitarPal wie eine App.</li></ul>
       </div>
       <div class="btnrow"><button class="btn" data-close>Fertig</button></div></div>`);
     const share = $('[data-share]', o.el);
@@ -6695,9 +7121,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const n = Object.keys(st.lessons).length;
     const o = overlay('sheet', `<div class="sheet-card"><h3>Kurs von vorn beginnen?</h3>
       <p>Du hast GuitarPal über den Link zum Neustart geöffnet. Auf diesem Gerät gibt es schon einen Stand: ${n} ${n === 1 ? 'Lektion' : 'Lektionen'}, Stufe ${levelOf(st.xp)}. Von vorn heißt: Lektion 1, keine Sterne, nichts freigeschaltet. Einstellungen und eigene Songs bleiben.</p>
-      <button class="lnk" data-backup>Vorher Fortschritt sichern (kopieren)</button>
+      <button class="lnk" data-backup>Vorher als Datei sichern</button>
       <div class="btnrow"><button class="btn" data-close>Weitermachen</button><button class="btn primary" data-ok>${icon('restart')}Von vorn beginnen</button></div></div>`);
-    $('[data-backup]', o.el).addEventListener('click', copyProgress);
+    $('[data-backup]', o.el).addEventListener('click', backupOut);
     $('[data-ok]', o.el).addEventListener('click', () => { startFresh(); U.toast('Neuer Start: Lektion 1 wartet.'); });
   }
 
@@ -8989,6 +9415,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   }
 
   /* ================= Start ================= */
+  if (loadNote) setTimeout(() => U.toast(loadNote, 'bad'), 900);
   if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); }
   if (!st.revInit) { revSeed(); save(); }
   // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)
