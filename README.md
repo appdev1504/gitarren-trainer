@@ -6,7 +6,25 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.16: David Allan Coe, Eddie Rabbitt, Southern Nights
+## Neu in v0.17: Fortschritt gesichert, Training, das zählt, nur deine Griffe
+
+- **Fortschritt sichern.**
+  - Vor jedem Update legt die App von selbst eine genaue Kopie des alten Stands an, ebenso vor dem Laden einer Sicherung, vor „Kurs von vorn beginnen“ und wenn ein Stand beschädigt ist. Unter „Ich“ › Frühere Stände geht es dorthin zurück.
+  - „Als Datei sichern“ schreibt den ganzen Stand in eine Datei für iCloud, „Dateien“ oder AirDrop. „Sicherung laden“ zeigt beide Stände nebeneinander und führt sie zusammen: von Lektionen, Sternen und Bestwerten bleibt jeweils das Beste, Übungszeit und XP von iPhone und iPad werden addiert. Dieselbe Datei zweimal zu laden zählt nichts doppelt.
+  - Läuft die App nur im Safari-Tab, erklärt sie, wie sie samt Fortschritt auf den Home-Bildschirm kommt. Safari kann die Daten einer Webseite löschen, die man sieben Tage nicht nutzt; die App auf dem Home-Bildschirm ist davon nicht betroffen.
+  - Kann eine Seite nicht angezeigt werden, erscheint eine Notfallseite mit „Fortschritt als Datei sichern“ und „Frühere Stände“ statt eines leeren Bildschirms.
+  - Geprüft mit sieben echten alten Versionen (v0.6 bis v0.16) und 60 zufällig beschädigten Ständen: Nichts ging verloren.
+- **Das Training füllt das Tagesziel:** Stimmen, Wiederholen, die nächsten Schritte im Lernpfad (höchstens eine Lektion mit neuen Griffen pro Tag) und zum Schluss ein Song nur mit deinen Griffen. Ist ein Block schneller vorbei als geschätzt, kommt noch einer dazu. Ein ganz geschafftes Training zählt immer als Übetag, auch wenn die Minuten nicht ganz reichen. Die Tagesaufgaben sind dafür weg.
+- **Stimm-Check:** sechs Saiten nacheinander mit klarer Ansage („29 Cent zu tief, Wirbel etwas fester“), als erster Block im Training. Beim Üben schätzt die App aus jedem Griff die Stimmung der leeren Saiten und meldet sich, wenn eine zweimal hintereinander mehr als 28 Cent daneben liegt. Bei erzeugten Griffen mit einer um 35 oder 50 Cent verstimmten Saite wurden alle gefunden. An 1.964 echten Anschlägen gestimmter Gitarren: einzeln 3,4 % Fehlalarm, zweimal hintereinander 0,2 %.
+- **Nur deine Griffe:** Griffe, die du noch nicht kannst, spielt die App, den Rest spielst du. Die App wählt die Stufe, auf der du am meisten selbst spielst, und sagt am Ende, wie viel das war und welche Griffe noch fehlen. Angeboten wird jeder Song, den du mindestens zur Hälfte selbst spielen kannst.
+- **Klang-Check überall:** auch beim Griffwechsel, im Warte-Modus und im Takt mit Band. Im Ergebnis steht, welche Saite bei welchem Griff stumpf klang, mit einem Knopf zum Üben. Mit beigemischtem Schlagzeug (−12, −6, 0 dB): 95,5, 92,5 und 89,4 % der stummen Saiten erkannt, zweimal hintereinander 0,4, 0,4 und 1,3 % Fehlalarm.
+- **„Das war richtig“:** Überhört die App einen richtigen Griff, tippst du darauf. Der Anschlag zählt, und die letzten 1,5 Sekunden Klang bleiben als Aufnahme auf dem Gerät (höchstens 60). Unter „Ich“ lassen sie sich als ZIP teilen oder löschen. Damit lässt sich die Erkennung an deiner Gitarre verbessern.
+- **Bonus-Etappe Country-Anschlag** nach jedem Song-Weg, je nach Groove Boom-Chick, Ab-Auf oder Folk mit 80 % Tempo. Im Laufband steht, welche Basssaite auf 1 und 3 dran ist. Die Etappe zählt nicht für „gemeistert“, an begonnenen Song-Wegen ändert sich nichts.
+- **Takte am Original:** Bei 62 der 82 Songs sind die Taktlängen geschätzt. Läuft das Original im Video der App oder auf einem anderen Gerät, hört GuitarPal zu, legt die bekannte Akkordfolge an die Aufnahme und schlägt korrigierte Taktlängen vor. Danach laufen die Akkorde synchron zum Video, ohne Mittippen. Sterne bleiben, Zurücksetzen geht jederzeit.
+  - Gemessen nur an simulierten Band-Aufnahmen, nicht an den echten Songs: richtige Dauern 72 → 94 %, unter schweren Bedingungen (lauter Gesang, Hall, Rauschen) 72 → 87 %. Ein falscher Song wurde in 1 von 216 Fällen angenommen. Passt es nicht, sagt die App das und ändert nichts.
+- **Kleinigkeiten:** Die Startseite rechnet schneller als in v0.16. Quer steht der Startknopf neben der Überschrift. Meldungen erscheinen oben, damit sie keine Knöpfe verdecken.
+
+## v0.16: David Allan Coe, Eddie Rabbitt, Southern Nights
 
 - **Neue Gruppe David Allan Coe** mit sieben Songs (nur Akkorde, ohne Text; Tonart und Tempo wie im Original, Takte geschätzt): Willie, Waylon and Me (F → G, Kapo 3, 115 BPM, mit Tonartwechsel vor dem Refrain), Cocaine Carolina (G, 90 BPM), You Never Even Called Me by My Name (C, 105 BPM), The Ride (C, Kapo 3, 89 BPM), Longhaired Redneck (G, 91 BPM), Jack Daniel's, If You Please (D, 102 BPM) und Mona Lisa Lost Her Smile (B♭, Kapo 3, 94 BPM). Coe zählt jetzt zu den Lieblings-Interpreten, deren Songs die App bevorzugt vorschlägt.
 - **Unter Klassiker:** Drivin' My Life Away (E, 168 BPM) und I Love a Rainy Night (C, 128 BPM) von Eddie Rabbitt, Southern Nights von Glen Campbell (E, 95 BPM, geschrieben von Allen Toussaint).
@@ -184,7 +202,7 @@ Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**.
 - **Werkzeuge**: Griff-Bibliothek mit Live-Test, 1-Minuten-Wechseltraining, Metronom, Latenzmessung
 - **Motivation**: Sterne, XP, Stufen, Streak mit Tagesziel
 
-Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts gesendet. Fortschritt und eigene Songs liegen nur im Browser des Geräts. Unter „Ich“ kannst du den Fortschritt kopieren und auf einem anderen Gerät einfügen.
+Alles wird auf dem Gerät ausgewertet, gesendet wird nichts. Aufnahmen speichert die App nur, wenn du „Das war richtig“ antippst: die letzten 1,5 Sekunden, nur auf dem Gerät, bis du sie teilst oder löschst. Fortschritt und eigene Songs liegen nur im Browser des Geräts. Unter „Ich“ kannst du den Fortschritt als Datei sichern und auf einem anderen Gerät laden.
 
 ## Aufbau
 
@@ -199,6 +217,8 @@ Alles wird auf dem Gerät ausgewertet. Es wird nichts aufgenommen und nichts ges
 | `src/arrange.js` | Stufen pro Song: Einstieg, Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Mini-Griffe, Akkorde pro Takt) |
 | `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Takt-Uhr aus den Mittipp-Zeiten |
 | `src/parser.js` | Akkord-Sheet-Import |
+| `src/backup.js` | Sicherung als Datei, automatische Kopien, Zusammenführen zweier Geräte ohne Doppelzählung, WAV und ZIP für „Das war richtig“ |
+| `src/align.js` | Bekannte Akkordfolge an eine Aufnahme legen (Halb-Takt-Raster, Viterbi mit Dauern), Tempo, Tonart-Versatz und Taktlängen schätzen, Prüfregel gegen falsche Songs |
 | `src/qr.js` | QR-Code als SVG (Byte-Modus, Fehlerkorrektur M, Version 1–10) für „Auf anderem Gerät öffnen“ |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
@@ -211,13 +231,19 @@ python3 test/gen_audio.py test/audio   # synthetische Nylon-Aufnahmen erzeugen
 node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
+node test/run_backup.js                # Sicherung: zusammenführen, doppelt laden, beschädigte Stände, ZIP
+node test/run_align.js                 # Takte am Original: alle Songs, Abgleich und falsche Songs
+python3 test/umstieg.py                # Fortschritt aus echten alten Versionen (aus der Git-Geschichte) übernehmen, dazu 60 beschädigte Stände; vor jedem Release laufen lassen
 python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
 node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
 python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
 python3 test/e2e.py neustart           # QR-Code (mit OpenCV gelesen), Link mit ?start=neu, Kurs von vorn beginnen
+python3 test/e2e.py sichern training stimmen verstimmt mine klang_song country richtig zuhoeren   # Szenarien zu v0.17
 node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
 node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen
+node test/eval_klang.js --real <Guitar_Only> --mix <schlagzeug.wav> --mixdb -6   # Klang-Check, auch mit Band aus dem Lautsprecher
+node test/eval_tune.js --real <Guitar_Only>   # Warnung vor verstimmten Saiten: Fehlalarme an gestimmten Gitarren
 ```
 
 Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 2012), zum Beispiel unter github.com/maoz-grossman/Chord-recognition im Ordner `jim2012Chords/Guitar_Only`, und der Datensatz zum Poor-Tone-Detector (WASPAA 2023) unter github.com/dkentaogawa/poor-tone-detector-for-classical-guitar, Ordner `dataset`.
@@ -225,10 +251,10 @@ Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 
 ## Fahrplan
 
 - **v1.0, was noch fehlt:**
-  - **Test mit echter Nylon-Gitarre und Diagnose-Aufnahme:** In der App einmal alle Griffe, Einzeltöne und Anschläge aufnehmen und als Datei teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen.
+  - **Test mit echter Nylon-Gitarre am iPhone:** Beim Üben „Das war richtig“ antippen, wenn die App etwas überhört, und die Aufnahmen unter „Ich“ teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen.
+  - **Takte am Original mit echten Songs prüfen:** Der Abgleich ist bisher nur an simulierten Aufnahmen gemessen.
   - **Level 4 „Fingerpicking & Travis“** mit Basston-Erkennung (Wechselbass, Pinch), dazu gezupfte Fassungen wie bei Lady May.
-  - **Backup als Datei** zum Sichern und Wiederherstellen, mit Erinnerung. Bisher gibt es nur Kopieren und Einfügen als Text.
   - **Schriften lokal** statt von Google: läuft dann komplett offline und lädt nichts von fremden Servern.
   - **Bedienungshilfen:** VoiceOver-Beschriftungen überall, Kontraste nach WCAG AA, größere Schrift aus den iOS-Einstellungen.
-  - **Song-Editor:** eigene und mitgelieferte Songs korrigieren (Takte, Teile, Tempo, Kapo) und mit dem Original von YouTube abgleichen. Die mitgelieferten Abläufe sind bisher als ungefähr markiert.
-- **Danach (1.x):** Level 5 „Licks & Intros“ und Level 6 „Volle Barrés“, AirPods-Kalibrierung, Sync zwischen iPhone und iPad, weitere Songs.
+  - **Song-Editor:** eigene und mitgelieferte Songs von Hand korrigieren (Teile, Akkorde, Tempo, Kapo). Taktlängen gleicht die App seit v0.17 am Original ab.
+- **Danach (1.x):** Level 5 „Licks & Intros“ und Level 6 „Volle Barrés“, AirPods-Kalibrierung, automatischer Sync zwischen iPhone und iPad (bisher über die Sicherungsdatei), weitere Songs.

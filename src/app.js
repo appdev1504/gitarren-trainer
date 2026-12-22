@@ -73,7 +73,8 @@
     BK.initLed(s);
     s.ver = VERSION;
   }
-  migrate(st);
+  // Scheitert das Umstellen, startet die App trotzdem: Die genaue Kopie von eben liegt unter „Frühere Stände“
+  try { migrate(st); } catch (e) { console.error(e); loadNote = 'Beim Update ist etwas schiefgegangen. Dein alter Stand liegt unter „Ich“ › Frühere Stände.'; }
   let saveT = null, saveBad = false;
   function save(now) {
     clearTimeout(saveT);

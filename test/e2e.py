@@ -1737,7 +1737,7 @@ def strait(p):
     r['next'] = pg.evaluate("(() => { const n = GTApp.nextNode(); return n.kind + ':' + n.id; })()")
     for sid in ['i-just-want-to-dance-with-you', 'troubadour~einstieg', 'heartland~leicht']:
         pg.evaluate(f"GTApp.openPlayer(GTApp.findSong('{sid}'))"); pg.wait_for_timeout(700)
-        r['player_' + sid] = pg.evaluate("(() => { const o = document.querySelector('.player-ov'); return o ? (o.querySelector('h2') || {}).textContent + ' | ' + [...o.querySelectorAll('.lane .cname, .lane b, .chips b')].slice(0, 6).map(e => e.textContent).join(' ') : 'kein Player'; })()")
+        r['player_' + sid] = pg.evaluate("(() => { const o = document.querySelector('.player-ov'); return o ? o.innerText.split('\\n').slice(0, 3).join(' | ') : 'kein Player'; })()")
         if sid == 'i-just-want-to-dance-with-you': shot(pg, 'strait_player')
         pg.evaluate("[...document.querySelectorAll('.ov.in [data-close]')].reverse().forEach(b => b.click())"); pg.wait_for_timeout(400)
     pg.evaluate("GTApp.openSongWeg('troubadour~einstieg')"); pg.wait_for_timeout(600)
