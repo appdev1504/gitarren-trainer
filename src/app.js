@@ -28,6 +28,7 @@
     tuned: null,     // letzter Stimm-Check: { day, c: [Cent je Saite] }
     mine: {},        // „Nur deine Griffe“: songId -> { n, best (Anteil selbst gespielt), last }
     fix: {},         // Takte am Original korrigiert: songId -> { at, secs, bpm }
+    right: {},       // „Das war richtig“ getippt: Griff -> Anzahl (bis zum Hinweis aufs Einmessen)
     bak: null        // letzte Sicherung als Datei: { at } bzw. Erinnerung verschoben bis { later }
   };
   function merge(a, b) {
@@ -945,7 +946,7 @@
       <div class="gate">
         <div class="gate-ic">${icon('mic')}</div>
         <h3>Mikrofon an</h3>
-        <p>Die App hört deiner Gitarre zu. Alles wird nur auf deinem Gerät ausgewertet, nichts wird aufgenommen oder gesendet.</p>
+        <p>Die App hört deiner Gitarre zu. Alles wird nur auf deinem Gerät ausgewertet, nichts wird gesendet. Ein Anschlag wird nur gespeichert, wenn du „Das war richtig“ tippst, und auch dann nur hier.</p>
         <button class="btn primary big" data-mic>Mikrofon starten</button>
         ${IOS ? '<p class="note small">Klingt die Band danach leiser? Einfach die Lauter-Taste drücken. iOS merkt sich die Lautstärke, solange das Mikro läuft.</p>' : ''}
         <p class="err" hidden></p>
@@ -1020,6 +1021,63 @@
   }
   // Was die letzten Griffe über die Stimmung verraten: größte Abweichung und wie viele Saiten gemessen sind
   const tuneState = () => { const v = Object.entries(TW.prev); return { n: v.length, worst: v.reduce((a, [k, c]) => (Math.abs(c) > Math.abs(a.c) ? { s: +k, c } : a), { s: -1, c: 0 }) }; };
+
+  /* ---------- „Das war richtig“ ----------
+     Hat GuitarPal einen richtigen Griff nicht erkannt, sagt man es mit einem Tipp: Der Anschlag zählt, und knapp zwei
+     Sekunden Klang bleiben auf dem Gerät. Unter „Ich“ lassen sie sich als Datei teilen und damit die Erkennung verbessern. */
+  const RIGHT = '<button class="lnk rightb" data-right hidden>Das war richtig</button>';
+  let clipN = 0;
+  BK.clips.count().then(n => { clipN = n; }, () => {});
+  function rightHelper(box, onRight) {
+    const el = $('[data-right]', box);
+    let cur = null, tm = 0, tg = 0;
+    const grab = c => {
+      const det = A.det;
+      if (c.pcm || !det) return;
+      const from = c.frame - Math.round(0.2 * det.sr), end = Math.min(det.total, c.frame + Math.round(1.6 * det.sr));
+      if (det.total - from > det.size || end <= from) return;
+      const f = det.copy(new Float32Array(end - from), end), p = new Int16Array(f.length);
+      for (let i = 0; i < f.length; i++) p[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+      c.pcm = p; c.sr = det.sr;
+    };
+    const hide = () => { cur = null; clearTimeout(tm); clearTimeout(tg); if (el) el.hidden = true; };
+    if (el) el.addEventListener('click', () => { const c = cur; if (!c) return; grab(c); hide(); saveClip(c); onRight(); });
+    return {
+      hide,
+      // bei jedem „wrong“ aufrufen; ein neuer Anschlag ersetzt den alten
+      wrong(chk, sym, capo, where) {
+        const det = A.det;
+        if (!el || !chk.onset || !det || (cur && cur.frame === chk.onset.frame)) return;
+        const c = cur = { frame: chk.onset.frame, sym, capo, where, hint: chk.hint ? chk.hint.name : null, missing: chk.missing === undefined ? null : chk.missing };
+        el.hidden = false;
+        clearTimeout(tm); clearTimeout(tg);
+        tg = setTimeout(() => grab(c), Math.max(0, 1650 - 1000 * (det.total - c.frame) / det.sr));
+        tm = setTimeout(hide, 12000);
+      }
+    };
+  }
+  function saveClip(c) {
+    st.right[c.sym] = (st.right[c.sym] || 0) + 1;
+    const n = st.right[c.sym], cal = n >= 3;
+    if (cal) st.right[c.sym] = 0;
+    save();
+    const say = () => U.toast(cal ? `${U.cn(c.sym)} hat GuitarPal jetzt dreimal überhört. Miss unter „Werkzeuge“ deine Gitarre ein, dann wird es besser.` : 'Gezählt. Der Klang bleibt nur auf deinem Gerät.');
+    if (!c.pcm) return say();
+    const meta = { at: Date.now(), griff: c.sym, kapo: c.capo, gehoert: c.hint, fehlt: c.missing, wo: c.where, sens: st.settings.sens, stimmung: A.det ? A.det.tune : 0, eingemessen: !!st.calib, version: VERSION, geraet: BK.device() };
+    BK.clips.add(meta, c.sr, c.pcm).then(k => { clipN = k; }, () => {});
+    say();
+  }
+  function clipsOut() {
+    BK.clips.all().then(list => {
+      if (!list.length) return U.toast('Noch keine Aufnahmen gespeichert.');
+      const nm = (x, i) => `${String(i + 1).padStart(2, '0')}_${String(x.meta.griff).replace('*', '-mini').replace('/', '-')}.wav`;
+      const files = [{ name: 'liste.json', data: JSON.stringify(list.map((x, i) => Object.assign({ datei: nm(x, i), sr: x.sr }, x.meta)), null, 1) }, ...list.map((x, i) => ({ name: nm(x, i), data: BK.wav(new Int16Array(x.pcm), x.sr) }))];
+      const zip = BK.zip(files), o = overlay('sheet', `<div class="sheet-card"><h3>Aufnahmen teilen</h3><p>${list.length} ${list.length === 1 ? 'Anschlag' : 'Anschläge'}, die GuitarPal nicht erkannt hat, als ZIP-Datei mit kurzen Klängen und den Griff-Namen.</p>
+        <div class="btnrow"><button class="btn" data-close>Abbrechen</button><button class="btn primary" data-ok>${icon('share')}Teilen</button></div></div>`);
+      // Teilen braucht einen frischen Fingertipp, deshalb der Zwischenschritt
+      $('[data-ok]', o.el).addEventListener('click', () => fileOut(`GuitarPal-Klaenge-${dayKey()}.zip`, zip, 'application/zip', () => { o.close(); U.toast('Fertig.', 'good'); }));
+    }, () => U.toast('Die Aufnahmen lassen sich gerade nicht lesen.', 'bad'));
+  }
 
   /* ---------- Klang mitzählen: pro Griff und Saite, wie oft sie stumpf war ---------- */
   function klangCount(stat, sym, r) {
@@ -1410,6 +1468,7 @@
         <label class="fl">Latenz <output>${Math.round(s.latency * 1000)} ms${s.latencyMeasured ? ' (gemessen)' : ''}</output><input type="range" min="0" max="0.4" step="0.005" value="${s.latency}" data-set="latency"></label>
         <div class="btnrow left"><button class="btn" data-tool="latency">${icon('headphones')}Latenz messen</button><button class="btn" data-tool="calib">${icon('wave')}Gitarre einmessen</button></div>
         <p class="note small">${st.calib ? `Eingemessen am ${new Date(st.calib.at).toLocaleDateString('de-DE')}: ${Object.keys(st.calib.chords || {}).length} Griffe.` : 'Noch nicht eingemessen. Zwei Minuten, dann erkennt GuitarPal deine Gitarre besser.'}</p>
+        ${clipN ? `<div class="clipb"><p class="note small">${clipN} ${clipN === 1 ? 'Anschlag' : 'Anschläge'} gespeichert, die GuitarPal überhört hat. Mit der Datei lässt sich die Erkennung verbessern.</p><div class="btnrow left"><button class="btn" data-clipsout>${icon('share')}Aufnahmen teilen</button><button class="btn ghost" data-clipsdel>${icon('trash')}Löschen</button></div></div>` : ''}
         <label class="tg"><input type="checkbox" data-set="headphones" ${s.headphones ? 'checked' : ''}><span>Ich übe mit Kopfhörern <small>Dann spielt die Band die Gitarre mit vor und lauter.</small></span></label>
         <div class="fl">Griffbilder<div class="seg" data-diag>${[['neck', 'Griffbrett'], ['box', 'Klassisch']].map(([k, l]) => `<button data-dg="${k}" class="${(s.diag || 'neck') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <label class="tg"><input type="checkbox" data-set="lefty" ${s.lefty ? 'checked' : ''}><span>Linkshänder <small>Griffbilder gespiegelt</small></span></label>
@@ -1448,6 +1507,8 @@
       const tl = e.target.closest('[data-tool]'); if (tl) return openTool(tl.dataset.tool);
       if (e.target.closest('[data-handoff]')) return openHandoff();
       if (e.target.closest('[data-restart]')) return openRestart();
+      if (e.target.closest('[data-clipsout]')) return clipsOut();
+      if (e.target.closest('[data-clipsdel]')) return confirmSheet('Aufnahmen löschen?', 'Die gespeicherten Klänge werden von diesem Gerät entfernt. Dein Fortschritt bleibt.', 'Löschen', () => { BK.clips.clear().then(() => { clipN = 0; render(); }, () => {}); });
       if (e.target.closest('[data-bakout]')) return backupOut();
       if (e.target.closest('[data-bakin]')) return backupIn();
       if (e.target.closest('[data-snaps]')) return openSnaps();
@@ -2013,27 +2074,30 @@
     if (capo) $('.ftext', o.el).textContent += ` · mit Kapo im ${capo}. Bund`;
     const box = $('.test', o.el);
     micGate(box, () => {
-      box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p><p class="klang" aria-live="polite"></p></div>${meterHTML()}`;
+      box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p>${RIGHT}<p class="klang" aria-live="polite"></p></div>${meterHTML()}`;
       let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0, kStop = () => {};
       const kw = new R.KlangWatch();
-      let cov = false, wMiss = -1;
+      let cov = false, wMiss = -1, force = false;
+      const rb = rightHelper(box, () => { force = true; });
       const id = setInterval(() => {
         updMeter(box);
         if (covered(box)) { cov = true; return; }
         if (cov) { cov = false; chk.rearm(0.3); }
-        const s = chk.update();
+        const s = force ? 'ok' : chk.update();
+        force = false;
         $('.sim i', box).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
         const msg = $('.msg', box);
         if (s === 'ok') {
+          rb.hide();
           msg.textContent = 'Richtig gegriffen!'; box.classList.add('ok'); okUntil = performance.now() + 1500;
           tuneAfter(chk.onset && chk.onset.frame, sym, capo);
           kStop(); kStop = klangAfter(chk.onset && chk.onset.frame, sym, capo, kw, v => { if (o.closed) return; const tip = klangShow(o.el, sym, v); if (tip) { msg.textContent = tip; box.classList.remove('ok'); okUntil = performance.now() + 4000; } });
           chk.rearm(0.3);
         }
-        else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { if (chk.onset && chk.onset.frame !== wMiss) { wMiss = chk.onset.frame; tuneAfter(wMiss, sym, capo); } msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
+        else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { rb.wrong(chk, sym, capo, 'test'); if (chk.onset && chk.onset.frame !== wMiss) { wMiss = chk.onset.frame; tuneAfter(wMiss, sym, capo); } msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
         else if (performance.now() > okUntil) { box.classList.remove('ok'); if (s === 'idle') msg.textContent = 'Schlag den Akkord an'; }
       }, 50);
-      o.add(() => { clearInterval(id); kStop(); });
+      o.add(() => { clearInterval(id); kStop(); rb.hide(); });
     });
   }
 
@@ -2294,8 +2358,11 @@
       <div class="chg-next"><span class="lbl">Danach</span><div class="cname sm"></div></div>
       <div class="chg-stat"><b class="cnt">0</b><span>${reps ? 'von ' + reps + ' Wechseln' : 'Wechsel'}</span>${secs ? '<b class="tm">' + secs + '</b><span>Sekunden</span>' : ''}</div>
       <p class="ctip" aria-live="polite"></p>
-      <p class="msg">Schlag den Akkord an</p><p class="klang" aria-live="polite"></p>${meterHTML()}
+      <p class="msg">Schlag den Akkord an</p>${RIGHT}<p class="klang" aria-live="polite"></p>${meterHTML()}
       <div class="chg-pause" hidden></div></div>`;
+    let force = false;
+    const rb = rightHelper(box, () => { force = true; });
+    o.add(rb.hide);
     // Klang: nach jedem Griff kurz melden, in der Rundenpause zusammenfassen
     const kws = {}, kstat = {};
     let kStop = () => {}, kT = 0, cov = false, noT = false;
@@ -2377,11 +2444,13 @@
         $('.tm', box).textContent = Math.ceil(left);
         if (left <= 0) return finish();
       }
-      const s = chk.update();
+      const s = force ? 'ok' : chk.update();
+      force = false;
       const msg = $('.msg', box);
       if (s === 'ok') {
         const now = performance.now();
         let dt = 0;
+        rb.hide();
         klangFor(chk.onset && chk.onset.frame, tgt(i));
         if (i > 0) { n++; if (!noT) { dt = (now - lastOk) / 1000; times.push(dt); recordChange(tgt(i - 1), tgt(i), dt); } }
         noT = false;
@@ -2393,7 +2462,7 @@
         show();
         msg.textContent = i === 1 ? 'Gut! Jetzt wechseln.' : dt ? `${fmt1(dt)} s${round === 2 && goal ? (dt <= goal ? ' · unter dem Ziel' : '') : ''}` : '';
         msg.classList.toggle('good', !!(round === 2 && goal && dt && dt <= goal));
-      } else if (s === 'wrong') msg.textContent = wrongHint(chk, tgt(i));
+      } else if (s === 'wrong') { msg.textContent = wrongHint(chk, tgt(i)); rb.wrong(chk, tgt(i), capo, 'wechsel'); }
       else if (!peek && round >= 3 && performance.now() - since > 5000) {
         // Aus dem Kopf, aber hängst du: Griffbild als Hilfe einblenden
         peek = true; root.classList.add('peek');
@@ -2524,7 +2593,7 @@
           <div class="tgl"><span>zu früh</span><b class="tgv">Schlag mit dem Klick</b><span>zu spät</span></div>
           <div class="tgbar"><i class="z1"></i><i class="z0"></i><s></s><span class="tgd"></span></div>
         </div>
-        <div class="pstat"><span class="msg"></span><span class="score"></span></div>
+        <div class="pstat"><span class="msg"></span>${RIGHT}<span class="score"></span></div>
         <div class="pmic"></div>
         <div class="pctrl">
           <button class="icon-btn" data-restart aria-label="Von vorn">${icon('restart')}</button>
@@ -3129,8 +3198,10 @@
         if (state !== 'run' || !wChk) return;
         if (covered(box)) { wCov = true; return; }
         if (wCov) { wCov = false; wChk.rearm(0.3); wT0 = performance.now(); }
-        const s = wChk.update();
+        const s = wForce ? 'ok' : wChk.update();
+        wForce = false;
         if (s === 'ok') {
+          rb.hide();
           const now = performance.now(), wc = wList[wIdx].c, wf = wChk.onset && wChk.onset.frame;
           tuneAfter(wf, wc, P.capo);
           kStopW(); kStopW = klangAfter(wf, wc, P.capo, kws[wc] = kws[wc] || new R.KlangWatch(), (v, r) => {
@@ -3149,6 +3220,7 @@
           wSkip = mid.length > 0;
           if (wSkip) appPlays(mid); else armWait();
         } else if (s === 'wrong' && (wChk.hint || wChk.missing !== null)) {
+          rb.wrong(wChk, wList[wIdx].c, P.capo, 'song');
           if (wChk.onset && wChk.onset.frame !== wMiss) { wMiss = wChk.onset.frame; tuneAfter(wMiss, wList[wIdx].c, P.capo); }
           msg(toneHint(wChk, wList[wIdx].c, P.capo) || hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
@@ -3156,7 +3228,9 @@
       o.add(() => clearInterval(id));
       stopWaitTimer = () => clearInterval(id);
     }
-    let stopWaitTimer = null, wSkip = false, wCov = false, wMiss = -1;
+    let stopWaitTimer = null, wSkip = false, wCov = false, wMiss = -1, wForce = false;
+    const rb = rightHelper(box, () => { wForce = true; });
+    o.add(rb.hide);
     // Die App spielt ihre Griffe im Tempo des Songs, höchstens zwei Takte lang, dann bist du wieder dran
     function appPlays(list) {
       wChk = null;
@@ -3670,7 +3744,7 @@
         ex.innerHTML = `<div class="chordex${s.recall ? ' recall' : ''}"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}${s.recall ? `<button class="btn reveal" data-reveal>${icon('grid')}Griffbild zeigen</button>` : ''}</div>${U.legend()}
           <div class="cname">${U.cnH(s.chord)}</div><p class="ftext">${esc(U.fingerText(s.chord))}${capo ? ` · mit Kapo im ${capo}. Bund` : ''}</p>
           <div class="ndots">${Array.from({ length: s.reps }, () => '<i></i>').join('')}</div>
-          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p><p class="klang" aria-live="polite"></p>${meterHTML()}
+          <div class="sim"><i></i></div><p class="msg">Schlag ${esc(U.cn(s.chord))} an</p>${RIGHT}<p class="klang" aria-live="polite"></p>${meterHTML()}
           <div class="btnrow"><button class="btn" data-hear>${icon('ear')}Anhören</button><button class="btn" data-gc>${icon('tuner')}Saite für Saite</button></div>
           <div class="help" hidden></div></div>`;
         let chk = new R.ChordCheck(A.det, s.chord, capo, st.settings.sens), kStop = () => {};
@@ -3711,17 +3785,21 @@
             if (e.target.closest('[data-hlater]')) { clearInterval(id); revChord(s.chord, 'bad'); nx(0.5); }
           };
         };
-        let hold = 0, cov = false;
+        let hold = 0, cov = false, force = false;
+        const rb = rightHelper(ex, () => { force = true; });
+        sub.add(rb.hide);
         const id = setInterval(() => {
           updMeter(ex);
           // Solange ein anderes Fenster offen ist (Stimmen, Saite für Saite), hört diese Übung nicht mit
           if (covered(ex)) { cov = true; return; }
           if (cov) { cov = false; chk.rearm(0.3); lastOk = tArm = performance.now(); }
           if (performance.now() < hold) return;
-          const r = chk.update();
+          const r = force ? 'ok' : chk.update();
+          force = false;
           $('.sim i', ex).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
           if (r === 'ok') {
             n++;
+            rb.hide();
             lastOk = performance.now();
             times.push((lastOk - tArm) / 1000);
             $$('.ndots i', ex).forEach((d, j) => d.classList.toggle('done', j < n));
@@ -3736,6 +3814,7 @@
           } else if (r === 'wrong') {
             if (chk.onset && chk.onset.frame !== missAt) { missAt = chk.onset.frame; misses++; tuneAfter(missAt, s.chord, capo); }
             $('.msg', ex).textContent = wrongHint(chk, s.chord);
+            rb.wrong(chk, s.chord, capo, 'lektion');
           }
           if (!helped && (misses >= 3 || performance.now() - lastOk > 30000)) showHelp();
         }, 50);

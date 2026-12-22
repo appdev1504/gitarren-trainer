@@ -2063,7 +2063,60 @@ def country(p):
     b.close(); os.remove(tmp)
     results['country'] = r
 
-SCEN = {'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def richtig(p):
+    # v0.17: „Das war richtig“ zählt den Anschlag, speichert den Klang und gibt ihn als ZIP heraus
+    import zipfile, wave, io
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("GTApp.openChordTest('D')"); pg.wait_for_timeout(400); start_mic(pg)
+    n = 0
+    for _ in range(90):
+        pg.wait_for_timeout(200)
+        el = pg.locator('.ov.in [data-right]')
+        if el.count() and el.is_visible():
+            if n == 0: shot(pg, 'richtig_knopf'); pg.wait_for_timeout(500)
+            el.click(); n += 1; pg.wait_for_timeout(300)
+            r.setdefault('meldungen', []).append(pg.locator('.test .msg').inner_text())
+            if n >= 3: break
+    r['getippt'] = n
+    pg.wait_for_timeout(500)
+    r['hinweis'] = pg.evaluate("[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' / ')")
+    pg.evaluate("[...document.querySelectorAll('.ov [data-close]')].forEach(x => x.click())"); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(400)
+    r['ich'] = pg.locator('.clipb').inner_text().replace('\n', ' | ') if pg.locator('.clipb').count() else 'fehlt'
+    pg.locator('[data-clipsout]').click(); pg.wait_for_timeout(500)
+    with pg.expect_download() as d: pg.locator('.ov.in [data-ok]').click()
+    f = d.value.path(); z = zipfile.ZipFile(f); w = wave.open(io.BytesIO(z.read(z.namelist()[1])))
+    import array
+    x = array.array('h', w.readframes(w.getnframes())); sr = w.getframerate()
+    e = lambda a, c: round((sum(v * v for v in x[int(a * sr):int(c * sr)]) / max(1, int((c - a) * sr))) ** 0.5)
+    r['zip'] = {'name': d.value.suggested_filename, 'dateien': z.namelist(), 'sekunden': round(w.getnframes() / sr, 2), 'pegel_vor_nach': [e(0, 0.15), e(0.25, 0.6)], 'liste': json.loads(z.read('liste.json'))[0]}
+    r['stand'] = pg.evaluate("GTApp.st().right")
+    # Lektion, Griffwechsel und Warte-Modus: Knopf bringt die Übung weiter
+    pg.wait_for_timeout(600)
+    for name, op, cnt in [('lektion', "GTApp.openLesson('l1-d')", ".ndots i.done"), ('wechsel', "GTApp.openDrill('D', 'A')", '.cnt'), ('song', "GTApp.openPlayer({ id: 'q', title: 'Q', bpm: 90, beats: 4, sections: [{ name: 'A', lines: ['D A D A'] }] }, { mode: 'wait', capo: 0 })", '.score')]:
+        pg.evaluate(op); pg.wait_for_timeout(500)
+        if name == 'lektion': pg.locator('.ov.in [data-next]').first.click(); pg.wait_for_timeout(400)
+        if name == 'song': pg.locator('.ov.in [data-go]').click()
+        start_mic(pg); k = 0
+        for _ in range(70):
+            pg.wait_for_timeout(200)
+            el = pg.locator('.ov.in').last.locator('[data-right]')
+            if el.count() and el.first.is_visible():
+                if name == 'song' and k == 0: shot(pg, 'richtig_song')
+                el.first.click(); k += 1; pg.wait_for_timeout(250)
+                if k >= 2: break
+        r[name] = [k, pg.locator('.ov.in').last.locator(cnt).count() if name == 'lektion' else pg.locator('.ov.in').last.locator(cnt).first.inner_text()]
+        pg.evaluate("[...document.querySelectorAll('.ov [data-close]')].forEach(x => x.click())"); pg.wait_for_timeout(500)
+    pg.evaluate("GTApp.go('heute')"); pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)
+    pg.locator('[data-clipsdel]').click(); pg.wait_for_timeout(300); pg.locator('.ov.in [data-ok]').click(); pg.wait_for_timeout(500)
+    r['geloescht'] = pg.locator('.clipb').count() == 0
+    r['errors'] = errs[:6]
+    b.close()
+    results['richtig'] = r
+
+SCEN = {'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
