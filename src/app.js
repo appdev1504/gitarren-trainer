@@ -467,13 +467,21 @@
     return best;
   }
   const songMin = (song, tempo = 1) => timeline(song, 0).total / (song.bpm * tempo);
+  // Songs, die ohnehin gerade dran sind: die nächste Station auf dem Pfad und was heute schon im Training war
+  function busySongs() {
+    const nn = nextNode(), n = nn && nn.kind === 'song' ? nn : pathList().find(x => x.kind === 'song' && !nodeDone(x)), song = n && nodeSong(n), out = new Set();
+    if (song) out.add(baseOf(song).id);
+    if (st.workout && st.workout.day === dayKey()) for (const x of st.workout.log || []) if (x.kind === 'song') out.add(x.id.split(':')[1].split('~')[0]);
+    return out;
+  }
   // Vorschläge: viel selbst spielen, Lieblinge zuerst, Abwechslung von Tag zu Tag
   function mineList(n = 8) {
     const known = knownChords(), t = dayNo(), out = [];
     if (knownChords(false).size < 2) return out;
+    const skip = busySongs();
     const wob = id => { let h = 2166136261 ^ t; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
     for (const b of [...DATA.SONGS, ...st.songs]) {
-      if (b.group === 'Übungen') continue;
+      if (b.group === 'Übungen' || skip.has(b.id)) continue;
       const m = mineBest(b, known);
       if (!m || m.n < 2 || m.share < 0.5) continue;
       const r = st.mine[b.id], ago = r && r.last ? t - dayNo(dayKey(new Date(r.last))) : 99;
@@ -486,7 +494,7 @@
   // Song des Tages: bleibt über den Tag gleich, „Anderer Song“ schaltet weiter
   function mineToday() {
     const w = workoutState(), known = knownChords(), cur = w.mine && findSong(w.mine);
-    if (cur) { const m = mineBest(baseOf(cur), known); if (m && m.n >= 2 && m.share >= 0.5) return m; }
+    if (cur && !busySongs().has(w.mine)) { const m = mineBest(baseOf(cur), known); if (m && m.n >= 2 && m.share >= 0.5) return m; }
     const m = mineList(1)[0] || null;
     if (m) { w.mine = m.base.id; save(); }
     return m;
@@ -1764,7 +1772,7 @@
   const tunedToday = () => !!(st.tuned && st.tuned.day === dayKey() && !st.tuned.skip);
   function stimmWidget(box, o, onDone, opt = {}) {
     const first = Array(6).fill(null), ok = Array(6).fill(false), moved = Array(6).fill(false);
-    let cur = 0, list = [0, 1, 2, 3, 4, 5], pass = 1, hist = [], okRun = 0, muteUntil = 0, over = false, hold = 0, wrongN = 0;
+    let cur = 0, list = [0, 1, 2, 3, 4, 5], pass = 1, hist = [], okRun = 0, muteUntil = 0, over = false, hold = 0, wrongN = 0, armed = 0;
     box.innerHTML = `<div class="tuner stimm">
       <div class="tn-note"><b>E</b><small></small></div>
       <svg class="tn-gauge" viewBox="0 0 220 120" aria-hidden="true">
@@ -1782,7 +1790,7 @@
     const root = $('.tuner', box), needle = c => $('.needle', box).setAttribute('transform', `rotate(${(Math.max(-50, Math.min(50, c)) / 50 * 70).toFixed(1)} 110 110)`);
     const say = t => { $('.tn-cents', box).textContent = t; };
     function show() {
-      hist = []; okRun = 0; wrongN = 0;
+      hist = []; okRun = 0; wrongN = 0; armed = A.det ? A.det.total : 0;
       root.classList.remove('ok');
       $('.tn-note b', box).textContent = 'EADGBe'[cur];
       $('.tn-note small', box).textContent = `${6 - cur}. Saite${cur === 0 ? ', die dickste' : cur === 5 ? ', die dünnste' : ''}`;
@@ -1833,7 +1841,8 @@
       if (!p || p.clarity < 0.86) return;
       const want = T.STRING_MIDI[cur], m = R.octaveFix(det, GTDSP.freqToMidi(p.freq), want), d = m - want;
       if (Math.abs(d) > 3.3) {
-        // Andere Saite erwischt? Erst nach mehreren gleichen Messungen melden
+        // Andere Saite erwischt? Nur bei einem neuen Anschlag (sonst klingt die vorige nach) und nach mehreren Messungen
+        if (!on || on.frame < armed) return;
         let k = -1;
         T.STRING_MIDI.forEach((x, i) => { if (Math.abs(m - x) < 1.3) k = i; });
         if (++wrongN >= 4) { root.classList.remove('ok'); say(k >= 0 && k !== cur ? `Das war die ${U.SN[k]}. Zupf die ${U.SN[cur]}.` : `Weit daneben. Dreh erst grob, bis der Ton passt (Knopf „Ton hören“).`); }
@@ -1864,7 +1873,12 @@
     show();
     return { skip: () => end(true) };
   }
-  const tuneSummary = r => r.skip ? 'Übersprungen.' : !r.off.length ? 'Alle Saiten stimmen.' : `Nachgestimmt: ${r.off.map(([i, c]) => `${'EADGBe'[i]} (${c > 0 ? '+' : '−'}${Math.abs(c)} Cent)`).join(', ')}.`;
+  const tuneSummary = r => {
+    if (r.skip) return 'Übersprungen.';
+    if (!r.off.length) return 'Alle Saiten stimmen.';
+    if (r.off.length > 2) return `${r.off.length} Saiten nachgestimmt: ${r.off.map(([i]) => 'EADGBe'[i]).join(', ')}.`;
+    return r.off.map(([i, c]) => `Die ${U.SN[i]} war ${Math.abs(c)} Cent zu ${c < 0 ? 'tief' : 'hoch'}.`).join(' ') + ' Jetzt passt es.';
+  };
   function openStimm(onClose, workout) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Stimmen</h2><button class="link" data-skipall>${workout ? 'Überspringen' : 'Frei'}</button></header><div class="ovb"></div>`, { practice: true, onClose });
     const body = $('.ovb', o.el), sk = $('[data-skipall]', o.el);
@@ -3837,7 +3851,7 @@
     for (const n of list) {
       if (n.kind === 'lesson') {
         const neu = newChordsIn(n.lesson).length > 0;
-        if (neu && fresh) return out;
+        if ((neu && fresh) || did.has('L:' + n.id)) return out;
         if (neu) fresh++;
         out.push(Object.assign(lessonBlock(n.lesson), { fresh: neu }));
         sum += n.lesson.min;
@@ -3871,7 +3885,7 @@
     if (!first) return out;
     const played = new Set(w.log.filter(x => x.kind === 'mine').map(x => x.song));
     for (const m of [first, ...mineList(6).filter(x => x.base.id !== first.base.id)]) {
-      if (played.has(m.base.id) || out.length >= 3) continue;
+      if (played.has(m.base.id) || did + out.length >= 3) continue;   // höchstens drei Songs, dann ist Schluss
       const song = songMin(m.song) > 4.5 ? shortSong(m.song) : m.song;
       out.push({ id: 'mine' + (did + out.length + 1), kind: 'mine', song: m.base.id, ic: 'star', title: m.base.title, sub: m.share > 0.999 ? 'Zum Schluss: spiel den Song durch' : `Zum Schluss: Du spielst ${pct(m.share)}, die App den Rest`,
         min: Math.max(2, Math.round(songMin(song, st.tempo[m.song.id] || (m.song.lv === 'einstieg' ? 1 : 0.85)) + 0.4)), run: cb => openMine(m.base.id, cb, { cut: true, workout: true }) });
@@ -3972,12 +3986,21 @@
   }
   function workoutCard() {
     const { w, next, sum } = workoutPlan(), left = next.reduce((a, b) => a + b.min, 0);
+    const logs = [];
+    for (const b of w.log) {
+      const l = logs[logs.length - 1];
+      if (l && b.kind === 'song' && l.kind === 'song' && l.title === b.title) l.sub += ', ' + String(b.sub || '').split(': ').pop();
+      else logs.push(Object.assign({}, b));
+    }
     const li = (b, cls) => `<li class="${cls}"><span class="wkic">${icon(cls === 'done' ? 'check' : b.ic)}</span><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>${cls !== 'done' && b.min ? `<span class="wkmin">${b.min} Min</span>` : ''}</li>`;
+    // Fertig: nur noch kurz zusammenfassen, damit der Rest der Seite sichtbar wird
+    if (w.fin) return `<article class="card workout fin"><div class="wkhead"><span class="kicker">Dein Training heute</span><span>${icon('check')}Geschafft</span></div>
+      <p class="wkfin">Der Tag zählt. Morgen gibt es ein neues Training.</p>${logs.length ? `<p class="wksum">${logs.map(b => esc(b.title)).join(' · ')}</p>` : ''}</article>`;
     return `<article class="card workout${next.length ? '' : ' fin'}">
       <div class="wkhead"><span class="kicker">Dein Training heute</span><span>${next.length ? `${w.log.length ? 'noch ' : ''}${Math.round(left)} Min` : 'Geschafft'}</span></div>
-      <ol class="wklist">${w.log.map(b => li(b, 'done')).join('')}${next.map((b, i) => li(b, i ? '' : 'cur')).join('')}</ol>
+      <ol class="wklist">${logs.map(b => li(b, 'done')).join('')}${next.map((b, i) => li(b, i ? '' : 'cur')).join('')}</ol>
       ${next.length ? `<button class="btn primary big wide" data-workout>${icon('play')}${w.log.length ? 'Weiter trainieren' : 'Training starten'}</button>`
-        : w.fin ? `<p class="wkfin">Training geschafft, der Tag zählt. Morgen gibt es ein neues.</p>` : `<button class="btn primary big wide" data-workout>${icon('check')}Training abschließen</button>`}
+        : `<button class="btn primary big wide" data-workout>${icon('check')}Training abschließen</button>`}
     </article>`;
   }
 

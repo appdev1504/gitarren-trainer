@@ -439,7 +439,7 @@ def lernpfad(p):
     shot(pg, 'a7_ich_faehigkeiten')
     pg.locator('#tabs [data-tab="songs"]').click(); pg.wait_for_timeout(400)
     shot(pg, 'a8_songs')
-    info = pg.evaluate("(() => { const s = GTApp.st(); return { badges: Object.keys(s.badges), missions: s.missions.items.map(m => m.id), next: GTApp.nextSong().song.id }; })()")
+    info = pg.evaluate("(() => { const s = GTApp.st(); return { badges: Object.keys(s.badges), training: GTApp.workoutPlan().next.map(x => x.id), next: GTApp.nextSong().song.id }; })()")
     b.close()
     results['lernpfad'] = {'paths': summary, 'info': info, 'errors': (errs + errs2)[:12]}
 
@@ -514,7 +514,7 @@ def songweg_run(p):
     log.append(pg.locator('.lesson .step.done h2').first.inner_text() if pg.locator('.lesson .step.done').count() else 'kein Abschluss 4')
     pg.locator('.lesson [data-close]').last.click(); pg.wait_for_timeout(500)
     shot(pg, 'b9_songweg_danach')
-    stt = pg.evaluate("(() => { const s = GTApp.st(); return { stages: s.stages, chg: s.chg, known: Object.keys(s.known), missions: s.missions.items, xp: s.xp, goal: s.goal }; })()")
+    stt = pg.evaluate("(() => { const s = GTApp.st(); return { stages: s.stages, chg: s.chg, known: Object.keys(s.known), xp: s.xp, goal: s.goal }; })()")
     results['songweg_run'] = {'log': log, 'state': stt, 'errors': errs[:12]}
     b.close()
 
@@ -834,20 +834,18 @@ def ux(p):
         pg.locator('[data-workout]').click(); pg.wait_for_timeout(500)
         r['b1_title'] = pg.evaluate("[...document.querySelectorAll('.ov')].pop().className")
         pg.evaluate("GTApp.st().xp += 15"); pg.evaluate(close_ov); pg.wait_for_timeout(700)
-        r['between'] = pg.locator('.wkbetween h3').inner_text() if pg.locator('.wkbetween').count() else ''
-        r['between_next'] = pg.locator('.wknext b').inner_text() if pg.locator('.wknext').count() else ''
-        shot(pg, f'u_{tag}_between')
-        # Block 2 abbrechen: ohne Fortschritt zurück nach Heute
-        pg.locator('[data-wgo]').click(); pg.wait_for_timeout(600)
+        r['nach_block1'] = pg.locator('.card.workout .wklist li.done').count()
+        # Block 2 abbrechen: ohne Fortschritt wird nichts abgehakt
+        pg.locator('[data-workout]').click(); pg.wait_for_timeout(600)
         pg.evaluate(close_ov); pg.wait_for_timeout(700)
         r['after_abort_btn'] = pg.locator('[data-workout]').inner_text()
         r['after_abort_done'] = pg.locator('.card.workout .wklist li.done').count()
-        # Block 2 und 3 mit Fortschritt
-        pg.locator('[data-workout]').click(); pg.wait_for_timeout(600)
-        pg.evaluate("GTApp.st().xp += 30"); pg.evaluate(close_ov); pg.wait_for_timeout(700)
-        if pg.locator('[data-wgo]').count():
-            pg.locator('[data-wgo]').click(); pg.wait_for_timeout(700)
-            pg.evaluate("GTApp.st().xp += 10"); pg.evaluate(close_ov); pg.wait_for_timeout(900)
+        # Restliche Blöcke mit simuliertem Fortschritt
+        for _ in range(9):
+            if pg.locator('.wkdone').count(): break
+            pg.locator('[data-workout]').click(); pg.wait_for_timeout(500)
+            pg.evaluate("GTApp.st().xp += 10"); pg.evaluate(close_ov); pg.wait_for_timeout(700)
+        pg.wait_for_timeout(300)
         r['done_title'] = pg.locator('.wkdone h3').inner_text() if pg.locator('.wkdone').count() else ''
         r['done_text'] = pg.locator('.wkdone p').first.inner_text() if pg.locator('.wkdone').count() else ''
         r['confetti'] = pg.locator('canvas.confetti').count()
@@ -897,7 +895,6 @@ def anfang(p):
     r['l0_nodes'] = pg.locator('.lvl').first.locator('.pn').count()
     shot(pg, 'n1_kurs')
     pg.locator('#tabs [data-tab="heute"]').click(); pg.wait_for_timeout(300)
-    r['heute_next'] = pg.locator('.card.next h2').inner_text()
     r['wk'] = [x.replace('\n', ' | ') for x in pg.locator('.card.workout .wklist li').all_inner_texts()]
     shot(pg, 'n2_heute')
     # 2) Fingernummern, Mini-G (Mikro spielt Mini-G)
@@ -1854,7 +1851,112 @@ def mine(p):
     if os.path.exists(tmp): os.remove(tmp)
     results['mine'] = out
 
-SCEN = {'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+FEEDNOW = """async url => { const ctx = GTAudio.ctx, ab = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()); const s = ctx.createBufferSource(); s.buffer = ab; s.connect(window.__micIn); s.start(); window.__fed = s; return ab.duration; }"""
+
+
+def patched(b, state, w=390, h=844, bleed=False):
+    ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, has_touch=True)
+    pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', " + json.dumps(json.dumps(state)) + "); }")
+    pg.add_init_script(BLEED_PATCH if bleed else MIC_PATCH)
+    pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(600)
+    return pg, errs
+
+
+def stimmen(p):
+    # v0.17: Stimm-Check. A-Saite ist 30 Cent zu tief und wird in zwei Schritten nachgestimmt, bei G zupft man erst die B-Saite
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'test'))
+    from gen_audio import pluck, write, SR
+    out = {}
+    plan = [(0, 0), (1, -30), (1, -14), (1, 2), (2, 3), (4, 0), (3, -4), (4, 1), (5, 5), (1, -3)]
+    parts = []
+    for (i, c) in plan:
+        x = pluck([40, 45, 50, 55, 59, 64][i], 2.6, amp=0.5, detune=c); k = int(0.05 * SR); x[-k:] *= np.linspace(1, 0, k); parts += [x, np.zeros(int(0.25 * SR))]
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_stimm.wav'); write(tmp, np.concatenate(parts))
+    for tag, w, h in [('h', 390, 844), ('q', 844, 390)]:
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.17'}, w, h)
+        r = {}
+        pg.evaluate("GTApp.openStimm()"); pg.wait_for_timeout(400); start_mic(pg)
+        pg.evaluate(FEEDNOW, '/test/e2e/tmp_stimm.wav')
+        seen = []
+        for k in range(140):
+            pg.wait_for_timeout(200)
+            if pg.locator('.ov.in .step.done').count(): break
+            t = pg.evaluate("(document.querySelector('.stimm .tn-note b') || {}).textContent + ': ' + (document.querySelector('.stimm .tn-cents') || {}).textContent")
+            if not seen or seen[-1] != t: seen.append(t)
+            if k == 20: shot(pg, f'stimm_{tag}')
+        r['ablauf'] = seen if tag == 'h' else len(seen)
+        r['ende'] = pg.locator('.ov.in .step.done').inner_text().replace('\n', ' | ') if pg.locator('.ov.in .step.done').count() else 'nicht fertig'
+        r['stand'] = pg.evaluate("GTApp.st().tuned")
+        shot(pg, f'stimm_{tag}_ende')
+        # „Ton hören“ spielt aus dem Lautsprecher und darf nicht als gestimmt zählen
+        pg.evaluate("document.querySelectorAll('.ov [data-close]').forEach(b => b.click())"); pg.wait_for_timeout(400)
+        r['errors'] = errs[:5]; out[tag] = r
+        b.close()
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+    pg, errs = patched(b, {'onboarded': True, 'news': '0.17'}, bleed=True)
+    pg.evaluate("window.__bleed = 0.5; GTApp.openStimm()"); pg.wait_for_timeout(400); start_mic(pg)
+    pg.locator('.stimm [data-ref]').click(); pg.wait_for_timeout(500); pegel = pg.evaluate("Math.round(GTAudio.det.peakLevel)"); pg.wait_for_timeout(3700)
+    out['referenzton'] = {'saite': pg.locator('.stimm .tn-note b').inner_text(), 'pegel': pegel, 'gestimmt': pg.locator('.stimm .tstr.done').count(), 'errors': errs[:4]}
+    b.close(); os.remove(tmp)
+    results['stimmen'] = out
+
+
+def training(p):
+    # v0.17: ganzes Training von „Heute“ aus: Blöcke laufen nahtlos, Abbruch zählt nicht, am Ende zählt der Tag
+    r = {}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+    L = ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d']
+    pg, errs = patched(b, {'onboarded': True, 'news': '0.17', 'lessons': {k: {'stars': 3, 'plays': 1} for k in L}})
+    top = lambda: pg.locator('.ov.in').last
+    r['plan'] = pg.evaluate("GTApp.workoutPlan().next.map(b => b.id + ' ' + b.min)")
+    r['karte'] = pg.locator('.card.workout').inner_text().replace('\n', ' | ')[:260]
+    r['aufgaben_weg'] = pg.locator('.missions').count() == 0
+    r['serie_vorher'] = pg.evaluate("GTApp.streak()")
+    # Abbrechen: nichts wird abgehakt
+    pg.locator('[data-workout]').click(); pg.wait_for_timeout(500); start_mic(pg)
+    top().locator('.ovh [data-close]').click(); pg.wait_for_timeout(700)
+    r['nach_abbruch'] = pg.locator('.wklist li.done').count()
+    pg.locator('[data-workout]').click(); pg.wait_for_timeout(500)
+    log = []
+    for k in range(260):
+        pg.wait_for_timeout(220)
+        if pg.locator('.wkdone').count(): break
+        t = top()
+        if t.locator('[data-wnext]').count() and t.locator('[data-wnext]').last.is_visible():
+            head = t.locator('h2, h3').first.inner_text(); nxt = t.locator('.wknext b').inner_text() if t.locator('.wknext').count() else 'Ende'
+            log.append(f'{head} → {nxt}')
+            if len(log) == 2: shot(pg, 'training_weiter')
+            t.locator('[data-wnext]').last.click(); pg.wait_for_timeout(700); continue
+        if t.locator('[data-skipall]').count(): t.locator('[data-skipall]').click(); continue
+        if t.locator('.pbox').count():   # Schlusssong: ohne zu spielen bis zum Ergebnis vorspulen
+            pg.evaluate("(() => { const d = document.querySelector('.player-ov .pbox')._dbg; d.showResult({ stars: 2, score: 0.7, chordAcc: 0.7, timing: 0.7, mode: 'play', combo: 5 }); })()"); pg.wait_for_timeout(400); continue
+        if t.locator('.psheet:not([hidden]) [data-next]').count(): t.locator('.psheet:not([hidden]) [data-next]').click(); continue
+        if t.locator('[data-next]').count() and t.locator('[data-next]').first.is_visible(): t.locator('[data-next]').first.click(); continue
+        if t.locator('[data-skip]').count() and t.locator('[data-skip]').first.is_visible(): t.locator('[data-skip]').first.click(); continue
+    r['verlauf'] = log
+    r['ende'] = pg.locator('.wkdone').inner_text().replace('\n', ' | ')[:300] if pg.locator('.wkdone').count() else 'nicht fertig'
+    shot(pg, 'training_ende')
+    r['tag_zaehlt'] = pg.evaluate("[GTApp.streak(), Object.keys(GTApp.st().trained).length, Math.round((GTApp.st().days[Object.keys(GTApp.st().trained)[0]] || 0))]")
+    r['bloecke'] = pg.evaluate("GTApp.st().workout.log.map(x => x.id + ' ' + x.sec + 's')")
+    pg.locator('.wkdone [data-close]').click(); pg.wait_for_timeout(600)
+    r['karte_danach'] = pg.locator('.card.workout').inner_text().replace('\n', ' | ')[:300]
+    r['ring'] = pg.locator('.goal').inner_text().replace('\n', ' | ')
+    r['pfadkarte'] = pg.locator('.card.next h2').first.inner_text() if pg.locator('.card.next').count() else 'keine'
+    shot(pg, 'training_heute_danach')
+    pg.reload(); pg.wait_for_timeout(600)
+    r['nach_neustart'] = pg.evaluate("[GTApp.workoutPlan().next.length, GTApp.streak()]")
+    pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)
+    r['woche'] = pg.locator('.wgoal').inner_text(); r['abzeichen'] = pg.evaluate("[...document.querySelectorAll('.bd.on b')].map(b => b.textContent)")
+    r['errors'] = errs[:6]
+    b.close()
+    results['training'] = r
+
+SCEN = {'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
