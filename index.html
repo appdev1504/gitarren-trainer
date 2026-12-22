@@ -1324,7 +1324,14 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   const ALIAS = { Leersaiten: 'Em11' };
 
   // "F#m7/C#" → {root, bass, intervals, pcs, name}
+  // Dieselben Akkordnamen kommen tausendfach vor: einmal zerlegen, danach nur noch eine Kopie ausgeben
+  const parsed = new Map();
   function parseChord(sym) {
+    if (!parsed.has(sym)) parsed.set(sym, readChord(sym));
+    const c = parsed.get(sym);
+    return c && Object.assign({}, c, { iv: c.iv.slice(), pcs: c.pcs.slice() });
+  }
+  function readChord(sym) {
     if (!sym) return null;
     let s = String(sym).trim().replace(/[()]/g, '');
     if (ALIAS[s]) { const a = parseChord(ALIAS[s]); return a && Object.assign(a, { sym: s }); }
@@ -5814,8 +5821,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   };
   B.snap = function (ls, raw, why, ver, now) {
     if (!raw) return null;
-    const have = B.snaps(ls), twin = have.find(x => ls.getItem(x.key) === raw);
-    if (twin) return twin.key;     // genau dieser Stand ist schon gesichert
+    const have = B.snaps(ls), twin = have.find(x => x.why === why && ls.getItem(x.key) === raw);
+    if (twin) return twin.key;     // genau dieser Stand ist aus diesem Anlass schon gesichert
     let at = now || Date.now();
     while (have.some(x => x.at === at)) at++;
     const key = `${SP}${at}.${why}.${ver || '0'}`;
@@ -6100,7 +6107,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
-    for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? merge(a[k], b[k]) : b[k];
+    for (const k in b) if (!(b[k] === null && a[k] && typeof a[k] === 'object')) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) ? merge(a[k], b[k]) : b[k];
     return o;
   }
   // Immer eine frische Kopie: Teilt st Objekte mit DEFAULTS, landet Fortschritt in DEFAULTS und käme nach einem Neustart zurück
@@ -6121,6 +6128,14 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   }
   // Alte Stände auf den heutigen Aufbau bringen (beim Start und beim Laden einer Sicherung). Hier wird nie etwas gelöscht.
   function migrate(s) {
+    // Kaputte Stellen (leere Einträge, falscher Typ) dürfen keine Seite lahmlegen. Echte Daten bleiben unberührt.
+    for (const k of ['settings', 'lessons', 'songStats', 'changes', 'days', 'tempo', 'stages', 'paths', 'known', 'chg', 'badges', 'yt', 'rev', 'trained', 'mine', 'fix', 'right']) {
+      if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = JSON.parse(JSON.stringify(DEFAULTS[k] || {}));
+      for (const i in s[k]) if (s[k][i] === null || s[k][i] === undefined) delete s[k][i];
+    }
+    s.settings = Object.assign({}, DEFAULTS.settings, s.settings);
+    s.songs = (Array.isArray(s.songs) ? s.songs : []).filter(x => x && x.id && Array.isArray(x.sections));
+    if (s.workout && (typeof s.workout !== 'object' || !s.workout.day)) s.workout = null;
     if ((s.settings.ui || 0) < 3) { s.settings.view = 'band'; s.settings.diag = 'neck'; s.settings.ui = 3; }
     // v0.9: Lektionen umgezogen (Level 0 „Erste Schritte“), Fortschritt mitnehmen
     for (const [a, b] of [['l1-saiten', 'l0-halten'], ['l1-em', 'l0-em'], ['l1-bass', 'l2-bass']]) {
@@ -6196,17 +6211,17 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
      „Langsam im Takt“ bestanden), auf ihrer Stufe oder einer schwereren. */
   const stationKey = ms => ms.song + (ms.lv && ms.lv !== 'orig' ? '~' + ms.lv : '');
   function stationSong(ms) { const base = findSong(ms.song); return base ? lvSong(base, ms.lv || 'orig') : null; }
-  function stageOk(song, sid) {
-    const p = pathState(song), sg = p.stages.find(x => x.id === sid);
-    return sg ? !!sg.passed : !!p.mastered;
-  }
+  // Sterne, ab denen „Langsam im Takt“ geschafft ist. Einstieg: Hier reicht ein Stern, damit der Weg für Anfänger nicht
+  // an der ersten Takt-Etappe hängt.
+  const slowPass = song => (song.lv === 'einstieg' ? 1 : 2);
+  function slowOk(song) { const r = st.stages[song.id + ':langsam']; return !!(r && r.stars >= slowPass(song)); }
   function stationDone(ms) {
     const base = findSong(ms.song);
     if (!base) return true;
     const L = lvList(base);
     let i = L.findIndex(x => x.lv === (ms.lv || 'orig'));
     if (i < 0) i = L.length - 1;
-    return L.slice(i).some(x => isMastered(x.song.id) || stageOk(x.song, 'langsam'));
+    return L.slice(i).some(x => isMastered(x.song.id) || slowOk(x.song));
   }
   function pathList() {
     const out = [];
@@ -6219,7 +6234,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     }
     return out;
   }
-  const nodeDone = n => (n.kind === 'lesson' ? lessonDone(n.id) : n.festigen ? stageOk(nodeSong(n), 'langsam') : stationDone(n.ms));
+  const nodeDone = n => (n.kind === 'lesson' ? lessonDone(n.id) : n.festigen ? slowOk(nodeSong(n)) : stationDone(n.ms));
   const nodeSong = n => (n.kind !== 'song' ? null : n.festigen ? findSong(n.id) : stationSong(n.ms));
   // Nächster Schritt auf dem Pfad. Vor einer Lektion mit neuen Griffen kann ein Festigen-Song stehen.
   function nextNode() {
@@ -6263,7 +6278,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       if (f.done) return null;
       const song = findSong(f.song);
       if (!song) return null;
-      if (stageOk(song, 'langsam')) { f.done = true; save(); return null; }
+      if (slowOk(song)) { f.done = true; save(); return null; }
       return { kind: 'song', festigen: true, id: f.song, why: f.why, before: n.id, L: n.L };
     }
     const pairs = shakyPairs();
@@ -6296,7 +6311,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       }
     }
     cands.sort((a, b) => b.score - a.score);
-    for (const c of cands.slice(0, 12)) if (!stageOk(c.song, 'langsam')) return c.song;
+    for (const c of cands.slice(0, 12)) if (!slowOk(c.song)) return c.song;
     return null;
   }
   function learnedChords() {
@@ -6539,7 +6554,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   function busySongs() {
     const nn = nextNode(), n = nn && nn.kind === 'song' ? nn : pathList().find(x => x.kind === 'song' && !nodeDone(x)), song = n && nodeSong(n), out = new Set();
     if (song) out.add(baseOf(song).id);
-    if (st.workout && st.workout.day === dayKey()) for (const x of st.workout.log || []) if (x.kind === 'song') out.add(x.id.split(':')[1].split('~')[0]);
+    if (st.workout && st.workout.day === dayKey()) for (const x of st.workout.log || []) { const m = /^S:([^:~]+)/.exec(x.id); if (m) out.add(m[1]); }
     return out;
   }
   // Vorschläge: viel selbst spielen, Lieblinge zuerst, Abwechslung von Tag zu Tag
@@ -6666,9 +6681,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
     // Langsam: Schläge auf 1 und 3, außer die Stufe hat ohnehin nur einen Schlag pro Takt (Leicht)
     const slow = pat === 'w' ? 'w' : 'h', slowTxt = slow === 'w' || beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3';
-    // Einstieg: Hier reicht ein Stern, damit der Weg für Anfänger nicht an der ersten Takt-Etappe hängt
-    const easy = song.lv === 'einstieg', slowPass = easy ? 1 : 2;
-    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: slowPass, min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
+    const easy = song.lv === 'einstieg';
+    stages.push({ id: 'langsam', ic: 'metro', title: 'Langsam im Takt', sub: `70 % Tempo · ${slowTxt} · ${shortTxt}`, pass: slowPass(song), min: Math.max(1, Math.round(sb / (song.bpm * 0.7) + 0.3)),
       steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.7, pattern: slow, capo, title: 'Langsam im Takt', text: `70 % Tempo, ${slowTxt}. ${easy ? 'Schon ein Stern öffnet die nächste Etappe.' : 'Ab zwei Sternen geht die nächste Etappe auf.'}${capoTxt}` }] });
     stages.push({ id: 'schneller', ic: 'metro', title: 'Schneller', sub: `85 % Tempo · ${(DATA.PATTERNS[pat] || DATA.PATTERNS.q).name} · ${shortTxt}`, pass: 2, min: Math.max(1, Math.round(sb / (song.bpm * 0.85) + 0.3)),
       steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.85, pattern: pat, capo, title: 'Schneller', text: `85 % Tempo mit ${song.lv ? 'dem Anschlag dieser Stufe' : 'dem Original-Anschlag'}. Ab zwei Sternen geht es weiter.${capoTxt}` }] });
@@ -6975,9 +6989,26 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   function render() {
     // frisches Element, damit sich Event-Listener nicht stapeln
     const old = $('#view'), v = old.cloneNode(false);
-    v.innerHTML = VIEWS[tab]();
+    let html = '', bad = null;
+    try { html = VIEWS[tab](); } catch (e) { bad = e; console.error(e); html = rescueHTML(e); }
+    v.innerHTML = html;
     old.replaceWith(v);
-    if (BIND[tab]) BIND[tab](v);
+    if (bad) bindRescue(v); else if (BIND[tab]) BIND[tab](v);
+  }
+  // Notfall: Statt einer leeren Seite gibt es den Fortschritt als Datei und den Weg zurück zu einer Kopie
+  function rescueHTML(e) {
+    return `<header class="top"><h1>Hier klemmt etwas</h1></header><section class="pad rescue"><p>GuitarPal kann diese Seite gerade nicht anzeigen. Dein Fortschritt ist noch da.</p>
+      <div class="datal"><button class="tool" data-rfile>${icon('share')}<span><b>Fortschritt als Datei sichern</b><small>Am besten zuerst</small></span></button>
+      <button class="tool" data-rsnap>${icon('restart')}<span><b>Frühere Stände</b><small>Zurück zu einer automatischen Kopie</small></span></button>
+      <button class="tool" data-rload>${icon('loop')}<span><b>Neu laden</b><small>Holt auch die neueste Version</small></span></button></div>
+      <p class="note small">${esc(String((e && e.message) || e))} · v${VERSION}</p></section>`;
+  }
+  function bindRescue(v) {
+    v.addEventListener('click', e => {
+      if (e.target.closest('[data-rfile]')) { let raw = ''; try { raw = LS.getItem(KEY) || JSON.stringify(st); } catch (x) { raw = JSON.stringify(st); } fileOut(`GuitarPal-Stand-${dayKey()}.json`, raw, 'application/json', () => U.toast('Gesichert.', 'good')); }
+      if (e.target.closest('[data-rsnap]')) openSnaps();
+      if (e.target.closest('[data-rload]')) location.reload();
+    });
   }
 
   function overlay(cls, html, opts = {}) {
@@ -7657,7 +7688,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   function backupOut() {
     flush();
     const dev = BK.device();
-    fileOut(`GuitarPal-Stand-${dayKey()}-${dev}.json`, BK.pack(st, VERSION, dev), 'application/json', () => {
+    fileOut(`GuitarPal-Stand-${dayKey()}-${dev.replace('ä', 'ae')}.json`, BK.pack(st, VERSION, dev), 'application/json', () => {
       st.bak = { at: Date.now() }; save(true); U.toast('Fortschritt gesichert.', 'good'); if (!stack.length) render();
     });
   }
@@ -10622,11 +10653,13 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     });
   }
 
-  /* ================= Start ================= */
-  applyFixes();
+  /* ================= Start =================
+     Kein Fehler in den Daten darf den Start verhindern: Jeder Schritt ist abgesichert, die Ansichten fängt render() ab. */
+  const safe = fn => { try { return fn(); } catch (e) { console.error(e); return undefined; } };
+  safe(applyFixes);
   if (loadNote) setTimeout(() => U.toast(loadNote, 'bad'), 900);
-  if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); }
-  if (!st.revInit) { revSeed(); save(); }
+  safe(() => { if (!st.badgesInit) { checkBadges(true); st.badgesInit = true; save(); } });
+  safe(() => { if (!st.revInit) { revSeed(); save(); } });
   // Neuigkeiten nur für alle, die schon vorher geübt haben (neue Nutzer starten ohnehin mit allem)
   if (st.news !== NEWS[0].id && !Object.keys(st.lessons).length) { st.news = NEWS[0].id; save(); }
   // Über QR-Code oder Link „?start=neu“ geöffnet: Kurs hier von null beginnen, Parameter gleich wieder entfernen

@@ -2188,7 +2188,58 @@ def zuhoeren(p):
     os.remove(tmp)
     results['zuhoeren'] = out
 
-SCEN = {'zuhoeren': zuhoeren, 'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def sichern(p):
+    # v0.17: Datei sichern, auf dem zweiten Gerät zusammenführen, frühere Stände, beschädigter Speicher, Neustart mit Rückweg
+    r = {}
+    day = time.strftime('%Y-%m-%d')
+    phone = {'onboarded': True, 'news': '0.17', 'xp': 340, 'days': {'2026-12-18': 640, day: 300}, 'lessons': {'l0-em': {'stars': 3, 'plays': 2, 'last': 5}, 'l0-g': {'stars': 1, 'plays': 1, 'last': 6}}, 'stages': {'lady-may~einstieg:auftritt': {'stars': 2, 'plays': 1, 'last': 9}}, 'known': {'Em': 100}, 'settings': {'sens': 1.2, 'latency': 0.11, 'goal': 15}}
+    pad = {'onboarded': True, 'news': '0.17', 'xp': 50, 'days': {'2026-12-19': 200}, 'lessons': {'l0-em': {'stars': 2, 'plays': 5, 'last': 8}, 'l0-halten': {'stars': 3, 'plays': 1, 'last': 2}}, 'settings': {'sens': 0.8, 'latency': 0.2}}
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+    A_, ea = patched(b, phone); A_.evaluate("GTApp.st().xp += 60"); A_.evaluate("GTApp.go('ich')"); A_.wait_for_timeout(300)
+    with A_.expect_download() as d: A_.locator('#view [data-bakout], [data-bakout]').first.click()
+    f = d.value.path(); r['datei'] = d.value.suggested_filename; A_.wait_for_timeout(400)
+    r['status'] = A_.evaluate("[...document.querySelectorAll('.note')].map(x => x.textContent).find(t => /Sicherung/.test(t))")
+    B_, eb = patched(b, pad); B_.evaluate("GTApp.go('ich')"); B_.wait_for_timeout(300)
+    def load(pg, path):
+        with pg.expect_file_chooser() as fc: pg.locator('[data-bakin]').first.click()
+        fc.value.set_files(path); pg.wait_for_timeout(500)
+    load(B_, f)
+    r['vergleich'] = B_.locator('.bakcmp').inner_text().replace('\n', ' | ').replace('\t', ' ')[:300]
+    B_.locator('.bakcmp [data-ok]').click(); B_.wait_for_timeout(500)
+    get = lambda pg: pg.evaluate("(() => { const s = GTApp.st(); return { xp: s.xp, tage: s.days, lektionen: Object.fromEntries(Object.entries(s.lessons).map(([k, v]) => [k, v.stars])), gemeistert: Object.keys(s.stages), latenz: s.settings.latency, streng: s.settings.sens }; })()")
+    r['zusammen'] = get(B_)
+    load(B_, f); B_.locator('.bakcmp [data-ok]').click(); B_.wait_for_timeout(500)
+    r['nochmal_gleich'] = get(B_) == r['zusammen']
+    # Neues, leeres Gerät: Stand übernehmen
+    C_, ec = patched(b, {'onboarded': True, 'news': '0.17'}); C_.evaluate("GTApp.go('ich')"); C_.wait_for_timeout(300); load(C_, f)
+    r['neues_geraet'] = [C_.locator('.bakcmp h3').inner_text(), C_.locator('.bakcmp [data-ok]').inner_text()]
+    C_.locator('.bakcmp [data-ok]').click(); C_.wait_for_timeout(500); r['neu_stand'] = get(C_)['xp']
+    # Kurs von vorn und zurück
+    B_.evaluate("GTApp.go('ich')"); B_.wait_for_timeout(200)
+    B_.locator('[data-restart]').click(); B_.wait_for_timeout(300); B_.locator('.restart [data-ok]').click(); B_.wait_for_timeout(1200)
+    r['nach_neustart'] = [get(B_)['xp'], len(get(B_)['lektionen'])]
+    B_.evaluate("[...document.querySelectorAll('.ov [data-close]')].forEach(x => x.click())"); B_.wait_for_timeout(400)
+    B_.evaluate("GTApp.go('ich')"); B_.wait_for_timeout(300); B_.locator('[data-snaps]').click(); B_.wait_for_timeout(300)
+    r['kopien'] = [x.split('\n')[0] for x in B_.locator('.snap').all_inner_texts()]
+    B_.locator('.snap [data-back]').first.click(); B_.wait_for_timeout(300); B_.locator('.ov.in').last.locator('[data-ok]').click(); B_.wait_for_timeout(600)
+    x = get(B_); r['zurueckgeholt'] = [x['xp'] == r['zusammen']['xp'], x['lektionen'] == r['zusammen']['lektionen'], x['tage'] == r['zusammen']['tage']]
+    # Falsche Datei
+    bad = os.path.join(ROOT, 'test/e2e/tmp_bad.json'); open(bad, 'w').write('{"foo": 1}')
+    B_.evaluate("GTApp.go('ich')"); B_.wait_for_timeout(200); load(B_, bad); r['falsche_datei'] = [B_.locator('.bakcmp').count(), get(B_) == x]; os.remove(bad)
+    # Beschädigter Speicher: jüngste Kopie gilt, das Beschädigte bleibt beiseitegelegt
+    D_, ed = patched(b, phone); D_.wait_for_timeout(300)
+    D_.evaluate("localStorage.setItem('guitarpal.v1', localStorage.getItem('guitarpal.v1').slice(0, 300))"); D_.evaluate("(() => { const s = localStorage.getItem('guitarpal.v1'); window.onpagehide = null; })()")
+    D_.reload(); D_.wait_for_timeout(1300)
+    r['beschaedigt'] = [get(D_)['xp'], len(get(D_)['lektionen']), D_.evaluate("Object.keys(localStorage).filter(k => k.includes('snap')).map(k => k.split('.')[3]).sort().join(',')"), D_.evaluate("(document.querySelector('#toast') || {}).textContent")]
+    r['errors'] = (ea + eb + ec + ed)[:6]
+    # Safari-Tab: Warnung mit richtiger Reihenfolge, auf „Heute“ als Karte
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')
+    S_ = ctx.new_page(); S_.add_init_script("localStorage.setItem('guitarpal.v1', " + json.dumps(json.dumps(phone)) + ")"); S_.goto(f'http://localhost:{PORT}/index.html'); S_.wait_for_timeout(600)
+    r['tab_warnung'] = S_.locator('.bakcard .warnbox li').all_inner_texts()
+    b.close()
+    results['sichern'] = r
+
+SCEN = {'sichern': sichern, 'zuhoeren': zuhoeren, 'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

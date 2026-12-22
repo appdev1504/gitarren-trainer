@@ -55,7 +55,7 @@ out = {}
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
-        for v in (sys.argv[1:] or VER):
+        for v in ([] if sys.argv[1:] == ['fuzz'] else sys.argv[1:] or VER):
             old = os.path.join(tmp, v + '.html')
             with open(old, 'wb') as f:
                 f.write(subprocess.check_output(['git', '-C', ROOT, 'show', VER[v] + ':index.html']))
@@ -76,6 +76,9 @@ try:
             before = pg.evaluate("JSON.parse(localStorage.getItem('guitarpal.v1'))")
             pg.unroute('**/index.html*')
             pg.goto(url); pg.wait_for_timeout(900)
+            if not pg.evaluate("typeof GTApp !== 'undefined'"):      # Start gescheitert: Fehler zeigen, weiter mit der nächsten Version
+                out['v' + v] = {'START_GESCHEITERT': errs[:3], 'speicher_unveraendert': pg.evaluate("localStorage.getItem('guitarpal.v1')") == json.dumps(before, separators=(',', ':'), ensure_ascii=False)}
+                ctx.close(); continue
             r = pg.evaluate(CHECK + '(' + json.dumps(before) + ')')
             for t in ['kurs', 'songs', 'werkzeuge', 'ich', 'heute']:
                 pg.evaluate(f"GTApp.go('{t}')"); pg.wait_for_timeout(150)
@@ -89,6 +92,44 @@ try:
                 pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)
                 pg.screenshot(path=os.path.join(SHOTS, 'umstieg_ich.png'), full_page=True)
             out['v' + v] = r
+            ctx.close()
+        # Zufällig beschädigte und lückenhafte Stände: Die App muss immer starten, alle Seiten zeigen und behalten, was da ist
+        if not sys.argv[1:] or sys.argv[1:] == ['fuzz']:
+            ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True); pg = ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: errs.append('konsole: ' + m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+            url = f'http://localhost:{PORT}/index.html'; pg.goto(url); pg.wait_for_timeout(500); pg.evaluate(FILL)
+            base = pg.evaluate("JSON.parse(localStorage.getItem('guitarpal.v1'))"); bad = []; n = 0
+            import random, copy; rnd = random.Random(5); today = time.strftime('%Y-%m-%d')
+            def mutate(k):
+                s = copy.deepcopy(base); note = []
+                for q in ['ver', 'led', 'dev', 'trained', 'tuned', 'mine', 'fix', 'right', 'bak']: s.pop(q, None)
+                for _ in range(rnd.randint(1, 5)):
+                    w = rnd.choice(['weg', 'null', 'kindweg', 'fremd', 'training'])
+                    key = rnd.choice([x for x in s if x not in ('onboarded',)])
+                    if w == 'weg': s.pop(key); note.append('-' + key)
+                    elif w == 'null': s[key] = None; note.append(key + '=null')
+                    elif w == 'kindweg' and isinstance(s.get(key), dict) and s[key]: c = rnd.choice(list(s[key])); s[key].pop(c); note.append(f'-{key}.{c}')
+                    elif w == 'fremd':
+                        s.setdefault('stages', {}); s['goal'] = rnd.choice(['gibts-nicht', 'gibts-nicht~leicht', 'lady-may~einstieg', 'lady-may#0-1']); note.append('goal=' + s['goal'])
+                        if isinstance(s['stages'], dict): s['stages']['gibts-nicht~leicht:auftritt'] = {'stars': 3, 'plays': 1}
+                        if isinstance(s.get('rev'), dict): s['rev']['c:Xyz9'] = {'box': 2, 'due': 1, 'last': 1, 'n': 1}
+                        if isinstance(s.get('festigen'), dict): s['festigen']['l0-c'] = {'song': 'gibts-nicht', 'why': 'x'}
+                    elif w == 'training':
+                        done = rnd.sample(['warm', 'learn', 'song'], rnd.randint(0, 3)); s['workout'] = {'day': rnd.choice([today, '2026-12-01']), 'done': done, 'xp0': 5, 'fin': rnd.random() < 0.5}; note.append('training=' + ','.join(done))
+                return s, note
+            for k in range(60):
+                s, note = mutate(k); errs.clear()
+                pg.goto('about:blank'); pg.goto(f'http://localhost:{PORT}/tools/build.mjs'); pg.evaluate("s => { localStorage.clear(); localStorage.setItem('guitarpal.v1', JSON.stringify(s)); }", s)
+                pg.goto(url); pg.wait_for_timeout(180)
+                res = pg.evaluate('''old => { if (typeof GTApp === 'undefined') return ['START']; const f = [], n = GTApp.st();
+                  for (const t of ['kurs', 'songs', 'werkzeuge', 'ich', 'heute']) { GTApp.go(t); if (document.querySelector('.rescue')) f.push('Seite ' + t); }
+                  try { GTApp.workoutPlan(); GTApp.nextSong(); GTApp.mineList(5); } catch (e) { f.push('Plan: ' + e.message); }
+                  for (const k of ['lessons', 'stages', 'songStats', 'known', 'chg', 'songs', 'yt']) if (old[k]) for (const i in old[k]) if (!(n[k] || {})[i]) f.push('verloren ' + k + '.' + i);
+                  if (old.xp > n.xp) f.push('xp'); for (const d in old.days || {}) if (old.days[d] && !(n.days[d] >= old.days[d])) f.push('days.' + d);
+                  return f; }''', s)
+                n += 1
+                if res or errs: bad.append({'stand': note, 'fehler': res, 'konsole': list(errs)[:3]})
+            out['zufall'] = {'geprueft': n, 'fehler': bad[:8], 'anzahl_fehler': len(bad)}
             ctx.close()
         b.close()
 finally:

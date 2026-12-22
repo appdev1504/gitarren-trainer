@@ -163,8 +163,8 @@
   };
   B.snap = function (ls, raw, why, ver, now) {
     if (!raw) return null;
-    const have = B.snaps(ls), twin = have.find(x => ls.getItem(x.key) === raw);
-    if (twin) return twin.key;     // genau dieser Stand ist schon gesichert
+    const have = B.snaps(ls), twin = have.find(x => x.why === why && ls.getItem(x.key) === raw);
+    if (twin) return twin.key;     // genau dieser Stand ist aus diesem Anlass schon gesichert
     let at = now || Date.now();
     while (have.some(x => x.at === at)) at++;
     const key = `${SP}${at}.${why}.${ver || '0'}`;

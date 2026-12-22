@@ -34,7 +34,14 @@
   const ALIAS = { Leersaiten: 'Em11' };
 
   // "F#m7/C#" → {root, bass, intervals, pcs, name}
+  // Dieselben Akkordnamen kommen tausendfach vor: einmal zerlegen, danach nur noch eine Kopie ausgeben
+  const parsed = new Map();
   function parseChord(sym) {
+    if (!parsed.has(sym)) parsed.set(sym, readChord(sym));
+    const c = parsed.get(sym);
+    return c && Object.assign({}, c, { iv: c.iv.slice(), pcs: c.pcs.slice() });
+  }
+  function readChord(sym) {
     if (!sym) return null;
     let s = String(sym).trim().replace(/[()]/g, '');
     if (ALIAS[s]) { const a = parseChord(ALIAS[s]); return a && Object.assign(a, { sym: s }); }
