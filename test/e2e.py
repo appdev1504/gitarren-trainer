@@ -1956,7 +1956,66 @@ def training(p):
     b.close()
     results['training'] = r
 
-SCEN = {'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+def verstimmt(p):
+    # v0.17: Eine verstimmte leere Saite wird aus dem Griff erkannt; die Leiste führt direkt zum Stimmen dieser Saite
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'test'))
+    import gen_audio as G
+    out = {}
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_verst.wav')
+    def strums(cents, n=6):
+        parts = []
+        for _ in range(n):
+            x = np.zeros(int(1.5 * G.SR))
+            for j, (i, f) in enumerate([(i, f) for i, f in enumerate(G.SHAPES['Em']) if f >= 0]):
+                st = int(j * 0.016 * G.SR); y = G.pluck(G.STRINGS[i] + f, 1.5 - st / G.SR, 0.45, cents.get(i, 0)); x[st:st + len(y)] += y
+            parts.append(x)
+        G.write(tmp, np.concatenate(parts))
+    for tag, cents in [('g_saite_38_tief', {3: -38}), ('hohe_e_40_hoch', {5: 40}), ('gestimmt', {3: 6, 4: -7, 5: 9, 0: -5})]:
+        strums(cents)
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.17'})
+        pg.evaluate("GTApp.openChordTest('Em')"); pg.wait_for_timeout(400); start_mic(pg)
+        pg.evaluate(FEEDNOW, '/test/e2e/tmp_verst.wav')
+        r = {'leiste': 'keine'}
+        for _ in range(48):
+            pg.wait_for_timeout(200)
+            if pg.locator('.tunebar').count():
+                r['leiste'] = pg.locator('.tunebar span').inner_text(); shot(pg, 'verst_' + tag); break
+        if pg.locator('.tunebar').count():
+            pg.locator('[data-tunego]').click(); pg.wait_for_timeout(700)
+            r['stimmt_saite'] = pg.evaluate("document.querySelector('.stimm .tn-note').textContent")
+        r['errors'] = errs[:4]; out[tag] = r
+        b.close()
+    os.remove(tmp)
+    results['verstimmt'] = out
+
+
+def klang_song(p):
+    # v0.17: Klang-Check beim Spielen mit Band (auch aus dem Lautsprecher): bei G ist die D-Saite stumm
+    out = {}
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_ks.wav')
+    D = "document.querySelector('.player-ov .pbox')._dbg"
+    for tag, mute in [('d_saite_stumm', True), ('sauber', False)]:
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.17', 'known': {'G': 1, 'C': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}}, bleed=True)
+        pg.evaluate("window.__bleed = 0.35; GTApp.openPlayer({ id: 'ks', title: 'Klangtest', bpm: 92, beats: 4, pattern: 'h', groove: 'two', sections: [{ name: 'A', lines: ['G C G C', 'G C G C'] }] }, { mode: 'play', capo: 0, tempo: 1 })"); pg.wait_for_timeout(400)
+        info = pg.evaluate("(() => { const d = %s, spb = 60 / 92; return { total: d.tl.total * spb, ev: d.hits.map(h => [h.at * spb, h.ev.c, spb * 2]) }; })()" % D)
+        G = [3, 2, -1 if mute else 0, 0, 0, 3]; C = [-1, 3, 2, 0, 1, 0]
+        render_part([(t, G if c == 'G' else C, d) for (t, c, d) in info['ev']], info['total'], tmp)
+        pg.locator('.player-ov [data-go]').click(); pg.wait_for_timeout(300); pg.locator('.player-ov [data-mic]').click(); pg.wait_for_timeout(400)
+        pg.evaluate(FEED, [D, '/test/e2e/tmp_ks.wav', 0.0])
+        for _ in range(160):
+            pg.wait_for_timeout(250)
+            if pg.locator('.player-ov .psheet.result:not([hidden])').count(): break
+        pg.wait_for_timeout(900)
+        r = {'klang': pg.locator('.kline').inner_text().replace('\n', ' | ') if pg.locator('.kline').count() else 'keine Zeile', 'treffer': pg.evaluate(D + ".hits.map(h => h.res).join(' ')"), 'leiste': pg.locator('.tunebar').count(), 'errors': errs[:4]}
+        shot(pg, 'klangsong_' + tag); out[tag] = r
+        b.close()
+    os.remove(tmp)
+    results['klang_song'] = out
+
+SCEN = {'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

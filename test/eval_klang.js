@@ -1,6 +1,7 @@
 // Klang-Check messen: Erkennt GuitarPal, welche Saite eines Griffs nicht klingt?
 //   node test/eval_klang.js --syn <Ordner von test/gen_klang.py>      erzeugte Griffe mit je einer stummen Saite
 //   node test/eval_klang.js --real <Guitar_Only-Ordner> [--n 40]      echte, saubere Griffe: Fehlalarme zählen
+//   --mix <wav> [--mixdb -6]   Schlagzeug aus dem Lautsprecher beimischen (Pegel relativ zum Anschlag), wie beim Spielen mit Band
 // Ausgabe: erkannte stumme Saiten, falsche Meldungen, je Griff.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -31,6 +32,18 @@ function readWav(file) {
   return { sr, x };
 }
 
+const MIX = opt('--mix') ? readWav(opt('--mix')) : null, MIXDB = +(opt('--mixdb') || -6);
+let mixPos = 0;
+function mixIn(sig, sr, x) {
+  let e = 0, m = 0;
+  const n = Math.min(x.length, Math.round(0.5 * sr));
+  for (let i = 0; i < n; i++) e += x[i] * x[i];
+  for (const v of MIX.x) m += v * v;
+  const g = Math.sqrt(e / n) / Math.sqrt(m / MIX.x.length) * Math.pow(10, MIXDB / 20), step = MIX.sr / sr;
+  mixPos = (mixPos + 7919 * 13) % MIX.x.length;
+  for (let i = 0; i < sig.length; i++) sig[i] += g * MIX.x[Math.floor(mixPos + i * step) % MIX.x.length];
+}
+
 // Spielt die Datei durch den Detektor und prüft den ersten echten Anschlag
 function check(file, sym, capo = 0) {
   const { sr, x } = readWav(file);
@@ -38,6 +51,7 @@ function check(file, sym, capo = 0) {
   const pre = new Float32Array(Math.round(0.4 * sr));
   for (let i = 0; i < pre.length; i++) pre[i] = (Math.random() - 0.5) * 1e-3;
   const sig = new Float32Array(pre.length + x.length); sig.set(pre); sig.set(x, pre.length);
+  if (MIX) mixIn(sig, sr, x);
   // Der lauteste echte Anschlag in den ersten 2 s (davor kann Rauschen einen Schein-Anschlag auslösen)
   const lim = Math.min(sig.length, pre.length + Math.round(2.2 * sr));
   for (let i = 0; i + 1024 <= lim; i += 1024) det.push(sig.subarray(i, i + 1024));

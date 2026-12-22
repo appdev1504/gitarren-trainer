@@ -1192,3 +1192,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .ovh .link{white-space:nowrap;padding:8px 10px;font-size:15px}
 .psheet .wknext{margin:12px 0 2px;text-align:left}
 .ovh:has(>.link){grid-template-columns:48px minmax(0,1fr) auto}
+
+/* ---------- v0.17: Verstimmte Saite, Klang in Wechseln und Songs ---------- */
+.tunebar{position:absolute;z-index:6;left:max(10px,var(--sl));right:max(10px,var(--sr));top:calc(var(--st) + 62px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:10px 8px 10px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--straw);box-shadow:0 8px 26px rgb(0 0 0/.22);font-size:15px;line-height:1.35;animation:tbin .25s ease-out}
+@keyframes tbin{from{transform:translateY(-12px);opacity:0}}
+.tunebar .btn{min-height:42px;padding:8px 14px}
+.chg .klang{grid-column:1/-1;justify-self:center;margin:0}
+.ksum{margin:6px 0;font-size:15px;line-height:1.4}.ksum.ok,.kline.ok{color:var(--ok);font-weight:650}
+.ksum .ic,.kline.ok .ic{width:18px;height:18px;vertical-align:-3px;margin-right:5px}
+.kline{margin:10px 0;font-size:15px;line-height:1.4}
+.kline.bad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--straw) 13%,var(--card));border:1px solid color-mix(in srgb,var(--straw) 45%,var(--line))}
+.kline.bad b,.kline.bad span,.kline.bad small{display:block}.kline.bad small{color:var(--muted);font-size:13.5px;margin-top:2px}

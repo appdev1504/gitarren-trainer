@@ -1212,6 +1212,17 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .psheet .wknext{margin:12px 0 2px;text-align:left}
 .ovh:has(>.link){grid-template-columns:48px minmax(0,1fr) auto}
 
+/* ---------- v0.17: Verstimmte Saite, Klang in Wechseln und Songs ---------- */
+.tunebar{position:absolute;z-index:6;left:max(10px,var(--sl));right:max(10px,var(--sr));top:calc(var(--st) + 62px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;max-width:560px;margin:0 auto;padding:10px 8px 10px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--straw);box-shadow:0 8px 26px rgb(0 0 0/.22);font-size:15px;line-height:1.35;animation:tbin .25s ease-out}
+@keyframes tbin{from{transform:translateY(-12px);opacity:0}}
+.tunebar .btn{min-height:42px;padding:8px 14px}
+.chg .klang{grid-column:1/-1;justify-self:center;margin:0}
+.ksum{margin:6px 0;font-size:15px;line-height:1.4}.ksum.ok,.kline.ok{color:var(--ok);font-weight:650}
+.ksum .ic,.kline.ok .ic{width:18px;height:18px;vertical-align:-3px;margin-right:5px}
+.kline{margin:10px 0;font-size:15px;line-height:1.4}
+.kline.bad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--straw) 13%,var(--card));border:1px solid color-mix(in srgb,var(--straw) 45%,var(--line))}
+.kline.bad b,.kline.bad span,.kline.bad small{display:block}.kline.bad small{color:var(--muted);font-size:13.5px;margin-top:2px}
+
 </style>
 </head>
 <body>
@@ -2510,7 +2521,99 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, KLANG_T1, setPersonal, Collect };
+  /* ---------- Verstimmte Saiten im Griff erkennen ----------
+     Für jede leere Saite des Griffs: Teiltöne, die keine andere Saite hat, genau messen (Fenster 0,34 s) und mit der
+     Lage der übrigen Saiten vergleichen. Gegriffene Saiten zählen nur als Vergleich, denn wer sie zur Seite zieht,
+     macht den Ton höher. Liefert { cents: {Saite: Abweichung}, ref } oder null, solange nicht genug Klang da ist. */
+  const TUNE_N = 16384;
+  function stringTune(det, onsetFrame, sym, capo = 0) {
+    const n = TUNE_N * (det.sr > 60000 ? 2 : 1), end = onsetFrame + Math.round(0.09 * det.sr) + n;
+    if (det.total < end || det.total - end > det.size - n) return null;
+    const v = voicing(sym, capo), sh = T.shapeFor(sym);
+    if (!v || !sh) return null;
+    if (!det.specT) { det.specT = new D.Spectrum(n); det.bufT = new Float32Array(n); }
+    const pk = D.peaks(det.specT.run(det.copy(det.bufT, end)), n, det.sr, 70, 2600, 120);
+    let mx = 0;
+    for (const p of pk) if (p.a > mx) mx = p.a;
+    if (!mx) return null;
+    const notes = v.map((m, s) => (m === null ? null : { s, f: D.midiToFreq(m) })).filter(Boolean);
+    const cent = (a, b) => 1200 * Math.log2(a / b), dev = {}, split = {}, hid = [];
+    const KS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    for (const nt of notes) {
+      const got = [];
+      let alone = false;
+      for (let h = 1; h <= 7; h++) {
+        const f = nt.f * h;
+        if (f > 2500) break;
+        // Teilton nur nehmen, wenn keine andere Saite (auch leicht verstimmt) dort einen hat
+        if (notes.some(o => o !== nt && KS.some(k => Math.abs(cent(o.f * k, f)) < 130))) continue;
+        alone = true;
+        let b = null;
+        for (const p of pk) if (Math.abs(cent(p.f, f)) < 70 && (!b || p.a > b.a)) b = p;
+        if (b && b.a > 0.015 * mx) got.push({ c: cent(b.f, f), w: b.a });
+      }
+      if (!alone) { hid.push(nt); continue; }
+      if (!got.length) continue;
+      const w = got.reduce((a, x) => a + x.w, 0), m = got.reduce((a, x) => a + x.w * x.c, 0) / w;
+      const sd = Math.sqrt(got.reduce((a, x) => a + x.w * (x.c - m) ** 2, 0) / w);
+      if (sd > 14) continue;       // Teiltöne widersprechen sich: Messung verwerfen
+      dev[nt.s] = m;
+    }
+    // Saiten, deren Teiltöne alle auf Obertönen anderer Saiten liegen (Oktave, Duodezime): Stimmt die Saite, fallen die
+    // Töne zusammen. Ist sie verstimmt, steht neben jedem Oberton ein zweiter Ton, immer gleich viele Cent daneben.
+    // Erklärt eine andere Saite (mit ihrer gemessenen Lage) den Ton, zählt er nicht. Die Saite mit den meisten Belegen zuerst.
+    const used = new Set(), at = o => o.f * Math.pow(2, (dev[o.s] || split[o.s] || 0) / 1200);
+    for (let left = hid.slice(); left.length;) {
+      let top = null;
+      for (const nt of left) {
+        const c2 = [];
+        for (let h = 1; h <= 6; h++) {
+          const f = nt.f * h;
+          if (f > 2500) break;
+          for (const p of pk) {
+            const c = cent(p.f, f);
+            if (used.has(p) || Math.abs(c) < 14 || Math.abs(c) > 62 || p.a < 0.02 * mx) continue;
+            if (notes.some(o => o !== nt && KS.some(k => Math.abs(cent(at(o) * k, p.f)) < 13))) continue;
+            c2.push({ h, c, p });
+          }
+        }
+        for (const x of c2) {
+          const g = c2.filter(y => Math.abs(y.c - x.c) <= 7), hs = new Set(g.map(y => y.h)).size, w = g.reduce((q, y) => q + y.p.a, 0);
+          if (hs >= 2 && (!top || hs > top.hs || (hs === top.hs && w > top.w))) top = { nt, hs, w, g, c: g.reduce((q, y) => q + y.p.a * y.c, 0) / w };
+        }
+      }
+      if (!top) break;
+      split[top.nt.s] = top.c;
+      top.g.forEach(y => used.add(y.p));
+      left = left.filter(x => x !== top.nt);
+    }
+    const all = Object.values(dev).sort((a, b) => a - b);
+    if (all.length < 2) return { cents: {}, ref: 0, n: all.length, dev };
+    const ref = all.length % 2 ? all[all.length >> 1] : (all[all.length / 2 - 1] + all[all.length / 2]) / 2, cents = {};
+    for (const s in dev) if (sh.f[s] === 0) cents[s] = dev[s] - ref;
+    for (const s in split) if (sh.f[s] === 0) cents[s] = split[s] - ref;
+    return { cents, ref, n: all.length, dev, split };
+  }
+
+  // Meldet eine leere Saite erst, wenn sie zweimal hintereinander ähnlich weit daneben lag. Gemessen an 1964 echten
+  // Anschlägen gestimmter Gitarren: 0,2 % Fehlalarme (einzeln 3,4 %). Um 35 oder 50 Cent verstimmte Saiten in erzeugten
+  // Griffen: alle gefunden, Fehler der Schätzung unter 1 Cent.
+  class TuneWatch {
+    constructor(lim = 28) { this.lim = lim; this.prev = {}; }
+    reset() { this.prev = {}; }
+    push(r) {
+      if (!r) return null;
+      let hit = null;
+      for (const s in r.cents) {
+        const c = r.cents[s], p = this.prev[s];
+        if (Math.abs(c) > this.lim && p !== undefined && Math.abs(p) > this.lim && Math.abs(p - c) < 12 && (!hit || Math.abs(c) > Math.abs(hit.c))) hit = { s: +s, c };
+        this.prev[s] = c;
+      }
+      return hit;
+    }
+  }
+
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -6615,14 +6718,75 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const who = nb >= 0 && g[nb] ? `Wahrscheinlich liegt dein ${U.FN[g[nb]]} von der ${U.SN[nb]} daran.` : 'Ein Finger liegt daran.';
     return `Die leere ${U.SN[str]} klingt stumpf. ${who} Stell die Finger steiler, wie kleine Bögen.`;
   }
-  // Prüft den Anschlag ab Sample frame; cb({state, strings}) einmal, sobald genug Klang da ist. Liefert eine Stopp-Funktion.
+  // Liegt ein anderes Fenster über diesem Element? Dann darf die Übung darunter nicht mithören.
+  const covered = el => { const t = stack[stack.length - 1]; return !!t && !t.el.contains(el); };
+  // Kam zwischen den Samples a und b ein neuer echter Anschlag? (Schlagzeug aus dem Lautsprecher zählt nicht)
+  const strumBetween = (det, a, b) => det.onsets.some(x => x.frame > a && x.frame < b && R.strumIsReal(det, x, 9, true));
+
+  /* ---------- Verstimmte Saite erkannt ----------
+     Hört bei jedem Griff mit. Liegt eine leere Saite zweimal hintereinander ähnlich weit daneben, erscheint eine Leiste. */
+  const TW = new R.TuneWatch(), tuneTold = new Set();
+  function tunePush(frame, sym, capo) {      // true, sobald genug Klang da war (oder nichts mehr kommt)
+    const det = A.det, sr = det.sr;
+    if (det.total - frame > 1.6 * sr) return true;
+    const r = R.stringTune(det, frame, sym, capo);
+    if (!r) return false;
+    if (!strumBetween(det, frame + 0.06 * sr, frame + 0.42 * sr)) { const hit = TW.push(r); if (hit && !tuneTold.has(hit.s)) tuneBar(hit); }
+    return true;
+  }
+  function tuneAfter(frame, sym, capo) {
+    if (!A.det || frame === null || frame === undefined) return;
+    const det = A.det, id = setInterval(() => {
+      let end = true;
+      try { end = det !== A.det || !stack.length || tunePush(frame, sym, capo); } catch (e) { /* */ }
+      if (end) clearInterval(id);
+    }, 70);
+  }
+  function tuneBar(hit) {
+    const o = stack[stack.length - 1];
+    if (!o || $('.tunebar', o.el)) return;
+    tuneTold.add(hit.s);
+    const b = document.createElement('div');
+    b.className = 'tunebar'; b.setAttribute('role', 'status');
+    b.innerHTML = `<span>Die <b>${U.SN[hit.s]}</b> klingt verstimmt, rund ${Math.abs(Math.round(hit.c))} Cent zu ${hit.c < 0 ? 'tief' : 'hoch'}.</span><button class="btn primary" data-tunego>${icon('tuner')}Stimmen</button><button class="icon-btn" data-tunex aria-label="Ausblenden">${icon('close')}</button>`;
+    o.el.appendChild(b);
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.closest('[data-tunex]')) b.remove();
+      if (e.target.closest('[data-tunego]')) { b.remove(); document.dispatchEvent(new CustomEvent('gt-pause')); openStimm(null, false, hit.s); }
+    });
+    setTimeout(() => b.remove(), 14000);
+  }
+  // Was die letzten Griffe über die Stimmung verraten: größte Abweichung und wie viele Saiten gemessen sind
+  const tuneState = () => { const v = Object.entries(TW.prev); return { n: v.length, worst: v.reduce((a, [k, c]) => (Math.abs(c) > Math.abs(a.c) ? { s: +k, c } : a), { s: -1, c: 0 }) }; };
+
+  /* ---------- Klang mitzählen: pro Griff und Saite, wie oft sie stumpf war ---------- */
+  function klangCount(stat, sym, r) {
+    if (!r || r.silent || !r.notes.some(n => !r.unsure.includes(n.s))) return;
+    const e = stat[sym] = stat[sym] || { n: 0, dead: {} };
+    e.n++;
+    for (const d of r.dead) e.dead[d] = (e.dead[d] || 0) + 1;
+  }
+  // Auffällig: mindestens dreimal und bei mindestens 40 % der Anschläge. Einzelne Fehlalarme (je Saite bis 16 % mit
+  // Schlagzeug aus dem Lautsprecher) reichen dafür nicht.
+  function klangBad(stat) {
+    return Object.entries(stat).flatMap(([c, e]) => (e.n < 4 ? [] : Object.entries(e.dead).filter(([, k]) => k >= 3 && k / e.n >= 0.4).map(([d, k]) => ({ c, s: +d, k, n: e.n })))).sort((a, b) => b.k / b.n - a.k / a.n);
+  }
+  const klangN = stat => Object.values(stat).reduce((a, e) => a + e.n, 0);
+  function klangLine(stat) {
+    const bad = klangBad(stat);
+    if (bad.length) return `<div class="kline bad"><div><b>Klang: ${U.cnH(bad[0].c)}</b><span>Die ${U.SN[bad[0].s]} klang bei ${bad[0].k} von ${bad[0].n} Anschlägen stumpf.</span><small>${esc(klangTip(bad[0].c, bad[0].s).replace(/^Die [^.]*klingt stumpf\. /, ''))}</small></div><button class="btn" data-ctest="${esc(bad[0].c)}">${icon('grid')}Üben</button></div>`;
+    return klangN(stat) >= 8 ? `<p class="kline ok">${icon('check')}Deine Griffe klingen sauber.</p>` : '';
+  }
+
+  // Prüft den Anschlag ab Sample frame; cb({state, strings}, roh) einmal, sobald genug Klang da ist. Liefert eine Stopp-Funktion.
   function klangAfter(frame, sym, capo, kw, cb) {
     if (!A.det || frame === null || frame === undefined) return () => {};
     const t0 = performance.now();
     const id = setInterval(() => {
       let r = null;
       try { r = R.klang(A.det, frame, sym, capo); } catch (e) { clearInterval(id); return; }
-      if (r) { clearInterval(id); cb(kw.push(r)); }
+      if (r) { clearInterval(id); if (!strumBetween(A.det, frame + 0.05 * A.det.sr, frame + 0.28 * A.det.sr)) cb(kw.push(r), r); }
       else if (performance.now() - t0 > 1500) clearInterval(id);
     }, 40);
     return () => clearInterval(id);
@@ -7442,7 +7606,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
   const tunedToday = () => !!(st.tuned && st.tuned.day === dayKey() && !st.tuned.skip);
   function stimmWidget(box, o, onDone, opt = {}) {
     const first = Array(6).fill(null), ok = Array(6).fill(false), moved = Array(6).fill(false);
-    let cur = 0, list = [0, 1, 2, 3, 4, 5], pass = 1, hist = [], okRun = 0, muteUntil = 0, over = false, hold = 0, wrongN = 0, armed = 0;
+    let cur = opt.start || 0, list = [0, 1, 2, 3, 4, 5].map(i => (i + (opt.start || 0)) % 6), pass = 1, hist = [], okRun = 0, muteUntil = 0, over = false, hold = 0, wrongN = 0, armed = 0;
     box.innerHTML = `<div class="tuner stimm">
       <div class="tn-note"><b>E</b><small></small></div>
       <svg class="tn-gauge" viewBox="0 0 220 120" aria-hidden="true">
@@ -7487,6 +7651,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const c = first.map(x => (x === null ? null : Math.round(x))), off = c.map((x, i) => [i, x]).filter(([, x]) => x !== null && Math.abs(x) > TUNE_OK);
       st.tuned = Object.assign({ day: dayKey(), at: Date.now() }, skip && !c.some(x => x !== null) ? { skip: true } : { c });
       save();
+      TW.reset(); tuneTold.clear();
       onDone({ skip, off, c });
     }
     root.addEventListener('click', e => {
@@ -7549,7 +7714,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     if (r.off.length > 2) return `${r.off.length} Saiten nachgestimmt: ${r.off.map(([i]) => 'EADGBe'[i]).join(', ')}.`;
     return r.off.map(([i, c]) => `Die ${U.SN[i]} war ${Math.abs(c)} Cent zu ${c < 0 ? 'tief' : 'hoch'}.`).join(' ') + ' Jetzt passt es.';
   };
-  function openStimm(onClose, workout) {
+  function openStimm(onClose, workout, start) {
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Stimmen</h2><button class="link" data-skipall>${workout ? 'Überspringen' : 'Frei'}</button></header><div class="ovb"></div>`, { practice: true, onClose });
     const body = $('.ovb', o.el), sk = $('[data-skipall]', o.el);
     let w = null;
@@ -7558,7 +7723,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       body.innerHTML = `<div class="step done"><div class="gate-ic okic">${icon('check')}</div><h2>${r.skip ? 'Weiter geht’s' : 'Gestimmt'}</h2><p class="lead">${esc(tuneSummary(r))}</p>${workout ? workoutFoot() : '<div class="btnrow"><button class="btn primary big" data-close>Fertig</button></div>'}</div>`;
     };
     sk.addEventListener('click', () => { if (!workout) { o.close(); return openTuner(true); } if (w) w.skip(); else { st.tuned = { day: dayKey(), at: Date.now(), skip: true }; save(); done({ skip: true, off: [] }); } });
-    micGate(body, () => { w = stimmWidget(body, o, done); });
+    micGate(body, () => { w = stimmWidget(body, o, done, { start }); });
     return o;
   }
   // free: einzelne Töne frei anzeigen, ohne Führung
@@ -7590,17 +7755,21 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       box.innerHTML = `<div class="live"><div class="sim"><i></i></div><p class="msg">Schlag den Akkord an</p><p class="klang" aria-live="polite"></p></div>${meterHTML()}`;
       let chk = new R.ChordCheck(A.det, sym, capo, st.settings.sens), okUntil = 0, kStop = () => {};
       const kw = new R.KlangWatch();
+      let cov = false, wMiss = -1;
       const id = setInterval(() => {
         updMeter(box);
+        if (covered(box)) { cov = true; return; }
+        if (cov) { cov = false; chk.rearm(0.3); }
         const s = chk.update();
         $('.sim i', box).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
         const msg = $('.msg', box);
         if (s === 'ok') {
           msg.textContent = 'Richtig gegriffen!'; box.classList.add('ok'); okUntil = performance.now() + 1500;
+          tuneAfter(chk.onset && chk.onset.frame, sym, capo);
           kStop(); kStop = klangAfter(chk.onset && chk.onset.frame, sym, capo, kw, v => { if (o.closed) return; const tip = klangShow(o.el, sym, v); if (tip) { msg.textContent = tip; box.classList.remove('ok'); okUntil = performance.now() + 4000; } });
           chk.rearm(0.3);
         }
-        else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
+        else if (s === 'wrong' && (chk.hint || chk.missing !== null)) { if (chk.onset && chk.onset.frame !== wMiss) { wMiss = chk.onset.frame; tuneAfter(wMiss, sym, capo); } msg.textContent = toneHint(chk, sym) || `Klingt eher nach ${chk.hint.name}. Prüf die Finger.`; box.classList.remove('ok'); }
         else if (performance.now() > okUntil) { box.classList.remove('ok'); if (s === 'idle') msg.textContent = 'Schlag den Akkord an'; }
       }, 50);
       o.add(() => { clearInterval(id); kStop(); });
@@ -7864,8 +8033,24 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       <div class="chg-next"><span class="lbl">Danach</span><div class="cname sm"></div></div>
       <div class="chg-stat"><b class="cnt">0</b><span>${reps ? 'von ' + reps + ' Wechseln' : 'Wechsel'}</span>${secs ? '<b class="tm">' + secs + '</b><span>Sekunden</span>' : ''}</div>
       <p class="ctip" aria-live="polite"></p>
-      <p class="msg">Schlag den Akkord an</p>${meterHTML()}
+      <p class="msg">Schlag den Akkord an</p><p class="klang" aria-live="polite"></p>${meterHTML()}
       <div class="chg-pause" hidden></div></div>`;
+    // Klang: nach jedem Griff kurz melden, in der Rundenpause zusammenfassen
+    const kws = {}, kstat = {};
+    let kStop = () => {}, kT = 0, cov = false, noT = false;
+    const klangFor = (frame, c) => {
+      tuneAfter(frame, c, capo);
+      kStop(); kStop = klangAfter(frame, c, capo, kws[c] = kws[c] || new R.KlangWatch(), (v, r) => {
+        klangCount(kstat, c, r);
+        const k = $('.klang', box);
+        if (!k) return;
+        clearTimeout(kT);
+        if (v.state === 'dead') { k.className = 'klang dead'; k.innerHTML = `${U.cnH(c)}: ${esc(v.strings.map(d => U.SN[d]).join(', '))} stumpf`; kT = setTimeout(() => { k.className = 'klang'; k.textContent = ''; }, 3200); }
+        else if (v.state === 'clean') { k.className = 'klang clean'; k.innerHTML = `${icon('check')}${U.cnH(c)} sauber`; kT = setTimeout(() => { k.className = 'klang'; k.textContent = ''; }, 1500); }
+      });
+    };
+    o.add(() => { kStop(); clearTimeout(kT); });
+    const klangSum = () => { const b = klangBad(kstat)[0]; return b ? `<p class="ksum bad">${U.cnH(b.c)}: Die ${U.SN[b.s]} klang ${b.k}-mal von ${b.n} stumpf. ${esc(klangTip(b.c, b.s).replace(/^Die [^.]*klingt stumpf\. /, ''))}</p>` : klangN(kstat) >= 4 ? `<p class="ksum ok">${icon('check')}Die Griffe klingen sauber.</p>` : ''; };
     const root = $('.chg', box);
     let since = performance.now(), tipped = false;
     const roundHead = () => {
@@ -7905,7 +8090,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const nextName = RN[Math.min(round + 1, 3) - 1];
       const nextTxt = round + 1 === 2 ? `Runde 2: zügiger. Ziel: unter ${fmt1(goal)} s.` : `Runde ${round + 1}: ${nextName.toLowerCase()}. Das Griffbild kommt nur, wenn du hängst.`;
       const pz = $('.chg-pause', box);
-      pz.innerHTML = `<h3>Runde ${round} geschafft</h3><p>Ø ${fmt1(avg)} s pro Wechsel${best ? `, schnellster ${fmt1(best)} s` : ''}.${round === 2 && goal ? (avg <= goal ? ' Ziel erreicht!' : ' Fast, das Ziel bleibt.') : ''}</p><p class="nxr">${esc(nextTxt)}</p><button class="btn primary" data-goon>Weiter <span class="cd">4</span></button>`;
+      pz.innerHTML = `<h3>Runde ${round} geschafft</h3><p>Ø ${fmt1(avg)} s pro Wechsel${best ? `, schnellster ${fmt1(best)} s` : ''}.${round === 2 && goal ? (avg <= goal ? ' Ziel erreicht!' : ' Fast, das Ziel bleibt.') : ''}</p>${klangSum()}<p class="nxr">${esc(nextTxt)}</p><button class="btn primary" data-goon>Weiter <span class="cd">4</span></button>`;
       pz.hidden = false;
       let left = 4;
       const go = () => {
@@ -7924,6 +8109,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     const id = setInterval(() => {
       updMeter(box);
       if (paused) return;
+      if (covered(box)) { cov = true; return; }
+      if (cov) { cov = false; chk.rearm(0.3); since = performance.now(); noT = true; }   // unterbrochen: dieser Wechsel zählt ohne Zeit
       if (secs) {
         const left = Math.max(0, secs - (performance.now() - t0) / 1000);
         $('.tm', box).textContent = Math.ceil(left);
@@ -7934,7 +8121,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       if (s === 'ok') {
         const now = performance.now();
         let dt = 0;
-        if (i > 0) { n++; dt = (now - lastOk) / 1000; times.push(dt); recordChange(tgt(i - 1), tgt(i), dt); }
+        klangFor(chk.onset && chk.onset.frame, tgt(i));
+        if (i > 0) { n++; if (!noT) { dt = (now - lastOk) / 1000; times.push(dt); recordChange(tgt(i - 1), tgt(i), dt); } }
+        noT = false;
         lastOk = now;
         $('.cnt', box).textContent = n;
         box.classList.add('flash'); setTimeout(() => box.classList.remove('flash'), 250);
@@ -8041,6 +8230,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       loop: null       // { a, b, ramp, start, n }: Teile a bis b in Schleife
     };
     let share = 1, wAuto = null, autoT = [];
+    let kstat = {}, kq = [], kws = {}, kStopW = () => {};   // Klang: gezählte stumpfe Saiten, Warteschlange im Takt, Wächter je Griff
     const loopOk = !opts.rhythm && !opts.lock;
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
@@ -8116,6 +8306,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       wAuto = null; autoT.forEach(clearTimeout); autoT = [];
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
       strums = []; gaugeReset();
+      kstat = {}; kq = []; kws = {}; kStopW();
       metaText();
       $$('.shbody .shs', box).forEach(el => el.classList.toggle('outloop', !!P.loop && !(+el.dataset.fi >= P.loop.a && +el.dataset.fi <= P.loop.b)));
       const lb = $('[data-loop]', box);
@@ -8446,6 +8637,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           combo++;
           if (combo > bestCombo) bestCombo = combo;
           strums.push({ b, dt: bd, h: best });
+          if (best.k !== 'b' && best.dir !== 'up' && !opts.rhythm && T.shapeFor(best.ev.c)) kq.push({ f: on.frame, c: best.ev.c, k: false, t: false });
           gaugeAdd(bd);
           if ([8, 16, 32, 64, 128].includes(combo)) feedback(`Serie ${combo}!`, 'good');
           else feedback(timingWord(bd), best.res === 'perfect' ? 'good' : 'mid');
@@ -8453,6 +8645,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         return false;
       });
       scanUps(beatNow);
+      klangQueue();
       // Abschläge, die nicht kamen, sind Fehler. Ein überhörter Aufschlag zählt nicht als Fehler und reißt keine Serie.
       // Erst aufgeben, wenn auch ein später Anschlag (170 ms) samt Mikro-Latenz und Prüfzeit (gut 100 ms) da wäre.
       const giveUp = 0.17 + A.latency + 0.16;
@@ -8462,6 +8655,19 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       }
       const sc = timingOf(hits);
       $('.score', box).innerHTML = sc !== null ? `${combo >= 4 ? `<b class="combo">Serie ${combo}</b>` : ''}Timing ${Math.round(sc * 100)} %` : '';
+    }
+    // Klang und Stimmung jedes getroffenen Anschlags, sobald er lange genug klingt (nur zählen, beim Spielen nicht stören)
+    function klangQueue() {
+      const det = A.det, sr = det.sr;
+      kq = kq.filter(q => {
+        if (det.total - q.f > 1.6 * sr) return false;
+        if (!q.k) {
+          const r = R.klang(det, q.f, q.c, P.capo);
+          if (r) { q.k = true; if (!strumBetween(det, q.f + 0.05 * sr, q.f + 0.28 * sr)) klangCount(kstat, q.c, r); }
+        }
+        if (q.k && !q.t) q.t = tunePush(q.f, q.c, P.capo);
+        return !(q.k && q.t);
+      });
     }
     // Timing: Abschläge zählen voll. Ein überhörter Aufschlag ist kein Fehler und reißt keine Serie. In Rhythmus-Übungen
     // gibt er aber nur Teilpunkte, damit die Hand wirklich pendelt (wer alle Aufschläge auslässt, bekommt höchstens zwei Sterne).
@@ -8620,7 +8826,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       const byChord = Object.entries(per).map(([c, rs]) => ({ c, acc: rs.reduce((a, b) => a + b, 0) / rs.length, n: rs.length })).sort((a, b) => a.acc - b.acc);
       if (!opts.rhythm && !P.loop) for (const x of byChord) if (x.n >= 2) revChord(x.c, x.acc >= 0.75 ? 'good' : x.acc >= 0.4 ? 'ok' : 'bad');
       if (P.loop) return loopPass({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups, tstats });
-      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups, tstats });
+      showResult({ stars, score, chordAcc, timing, mode: 'play', combo: bestCombo, spot, byChord, ups, tstats, klang: kstat });
     }
 
     function secOf(ev) { for (let j = tl.events.indexOf(ev); j >= 0; j--) if (tl.events[j].sec) return tl.events[j].sec; return ''; }
@@ -8642,13 +8848,21 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         wOff = shown;
         if (P.view === 'band') draw(shown);
         updMeter(box);
+        if (fb && performance.now() > fbT) { fb = null; if (!wAuto) wPrompt(); }
       };
       step();
       const id = setInterval(() => {
         if (state !== 'run' || !wChk) return;
+        if (covered(box)) { wCov = true; return; }
+        if (wCov) { wCov = false; wChk.rearm(0.3); wT0 = performance.now(); }
         const s = wChk.update();
         if (s === 'ok') {
-          const now = performance.now();
+          const now = performance.now(), wc = wList[wIdx].c, wf = wChk.onset && wChk.onset.frame;
+          tuneAfter(wf, wc, P.capo);
+          kStopW(); kStopW = klangAfter(wf, wc, P.capo, kws[wc] = kws[wc] || new R.KlangWatch(), (v, r) => {
+            klangCount(kstat, wc, r);
+            if (v.state === 'dead' && state === 'run') { fb = `${U.cn(wc)}: ${U.SN[v.strings[0]]} klingt stumpf`; fbK = 'bad'; fbT = performance.now() + 2200; msg(fb, 'bad'); }
+          });
           if (wIdx > 0 && !wSkip) { const dt = (now - wT0) / 1000; wTimes.push(dt); wPairs.push([wList[wIdx - 1].c, wList[wIdx].c, dt, wList[wIdx]]); recordChange(wList[wIdx - 1].c, wList[wIdx].c, dt); }
           wT0 = now;
           feedback(wIdx === 0 ? 'Los geht’s' : 'Richtig!', 'good');
@@ -8661,13 +8875,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           wSkip = mid.length > 0;
           if (wSkip) appPlays(mid); else armWait();
         } else if (s === 'wrong' && (wChk.hint || wChk.missing !== null)) {
+          if (wChk.onset && wChk.onset.frame !== wMiss) { wMiss = wChk.onset.frame; tuneAfter(wMiss, wList[wIdx].c, P.capo); }
           msg(toneHint(wChk, wList[wIdx].c, P.capo) || hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
       }, 50);
       o.add(() => clearInterval(id));
       stopWaitTimer = () => clearInterval(id);
     }
-    let stopWaitTimer = null, wSkip = false;
+    let stopWaitTimer = null, wSkip = false, wCov = false, wMiss = -1;
     // Die App spielt ihre Griffe im Tempo des Songs, höchstens zwei Takte lang, dann bist du wieder dran
     function appPlays(list) {
       wChk = null;
@@ -8698,8 +8913,11 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       setChord(ev, wList[wIdx + 1]);
       markRef(ev.refs[0].ref);
       wChk = A.det ? new R.ChordCheck(A.det, ev.c, P.capo, st.settings.sens, wIdx > 0 ? 0.25 : 0) : null;
-      const pv = wIdx > 0 ? wList[wIdx - 1].c : null, tip = pv && pv !== ev.c ? changeTip(pv, ev.c, 1) : '';
-      if (!fb) msg(tip ? `${U.cn(ev.c)}: ${tip}` : `Spiel ${U.cn(ev.c)}`);
+      if (!fb) wPrompt();
+    }
+    function wPrompt() {
+      const ev = wList[wIdx], pv = wIdx > 0 ? wList[wIdx - 1].c : null, tip = ev && pv && pv !== ev.c ? changeTip(pv, ev.c, 1) : '';
+      if (ev) msg(tip ? `${U.cn(ev.c)}: ${tip}` : `Spiel ${U.cn(ev.c)}`);
     }
     function finishWait() {
       state = 'done';
@@ -8713,7 +8931,8 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
       for (const [a, b, dt] of wPairs) { if (a === b) continue; const k = chgKey(a, b); (byPair[k] = byPair[k] || []).push(dt); }
       if (!opts.rhythm) for (const [k, ts] of Object.entries(byPair)) if (ts.length >= 2) { const [a, b] = k.split('|'); revChange(a, b, ts.reduce((x, y) => x + y, 0) / ts.length); }
       if (P.loop) return loopPass({ stars, avg, mode: 'wait', score: stars / 3, spot });
-      showResult({ stars, avg, mode: 'wait', score: stars / 3, spot });
+      // Der Klang des letzten Griffs kommt gut 0,3 s nach dem Anschlag: so lange warten
+      setTimeout(() => { if (state === 'done') showResult({ stars, avg, mode: 'wait', score: stars / 3, spot, klang: kstat }); }, 380);
     }
 
     /* ----- Ergebnis ----- */
@@ -8789,6 +9008,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
         <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Dranbleiben'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
           : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${timingLine(r.tstats)}${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}${upsLine(r.ups)}`}
+        ${r.klang && !opts.rhythm ? klangLine(r.klang) : ''}
         ${part ? `<p class="minep"><b>${pct(share)}</b> des Songs hast du selbst gespielt${was !== null && share > was + 0.02 ? `, beim letzten Mal waren es ${pct(was)}` : ''}. ${(() => { const mi = songChords(song).filter(c => !knownChords().has(c)); return mi.length ? `Den Rest schaffst du mit ${U.cnList(mi.slice(0, 4))}.` : ''; })()}</p>` : ''}
         ${r.byChord && r.byChord.length >= 2 ? `<div class="cacc" aria-label="Treffer pro Griff">${r.byChord.slice(0, 6).map(x => `<button class="cac ${x.acc < 0.5 ? 'bad' : x.acc < 0.75 ? 'mid' : 'good'}" data-ctest="${esc(x.c)}">${U.cnH(x.c)}<b>${Math.round(x.acc * 100)} %</b></button>`).join('')}</div>` : ''}
         ${r.stars === 0 && opts.onDone ? '<p class="note">Jeder Durchgang zählt. Du kannst auch weitermachen und später zurückkommen.</p>' : ''}
@@ -9068,8 +9288,9 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
     };
     const onVis = () => { if (document.visibilityState === 'hidden') halt(); };
     document.addEventListener('gt-miclost', halt);
+    document.addEventListener('gt-pause', halt);
     document.addEventListener('visibilitychange', onVis);
-    o.add(() => { clearTimeout(loopT); document.removeEventListener('gt-miclost', halt); document.removeEventListener('visibilitychange', onVis); });
+    o.add(() => { clearTimeout(loopT); document.removeEventListener('gt-miclost', halt); document.removeEventListener('gt-pause', halt); kStopW(); autoT.forEach(clearTimeout); document.removeEventListener('visibilitychange', onVis); });
     const ro = new ResizeObserver(() => { if (P.view === 'band') draw(state === 'run' && tr ? tr.beatAt(A.ctx.currentTime) : (P.mode === 'wait' ? wOff : -tl.beats)); });
     ro.observe(cv);
     o.add(() => { ro.disconnect(); if (tr) tr.stop(); cancelAnimationFrame(raf); if (stopWaitTimer) stopWaitTimer(); });
@@ -9195,12 +9416,15 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
           h.hidden = false;
           // Kasten ins Bild holen (quer und auf kleinen Handys liegt er sonst unter dem Rand)
           requestAnimationFrame(() => { try { h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { /* alte Browser */ } });
-          const tuneFirst = !tunedToday();
-          h.innerHTML = `<b>${tuneFirst ? 'Klappt noch nicht? Oft ist nur die Gitarre verstimmt.' : 'Klappt noch nicht? Ganz normal am Anfang.'}</b><p>${tuneFirst ? 'Nylonsaiten verstimmen sich über Nacht. Dann erkennt GuitarPal auch richtige Griffe nicht.' : esc(chordTip(s.chord))}</p>
+          // Erst stimmen? Ja, wenn die Griffe eine schiefe Saite verraten, oder wenn heute noch nicht geprüft wurde und
+          // die Messung nichts hergibt. Klingt es klar nach einem anderen Griff, liegt es an den Fingern.
+          const ts = tuneState(), offS = Math.abs(ts.worst.c) > 22 ? ts.worst : null, other = chk.hint && chk.hint.kind === 'chord' && ts.n > 0;
+          const tuneFirst = !!offS || (!tunedToday() && ts.n < 2 && !other);
+          h.innerHTML = `<b>${tuneFirst ? 'Klappt noch nicht? Oft ist nur die Gitarre verstimmt.' : 'Klappt noch nicht? Ganz normal am Anfang.'}</b><p>${offS ? `Die ${U.SN[offS.s]} klingt rund ${Math.abs(Math.round(offS.c))} Cent zu ${offS.c < 0 ? 'tief' : 'hoch'}. Dann erkennt GuitarPal auch richtige Griffe schlecht.` : tuneFirst ? 'Nylonsaiten verstimmen sich über Nacht. Dann erkennt GuitarPal auch richtige Griffe schlecht.' : esc(chordTip(s.chord))}</p>
             <div class="btnrow">${tuneFirst ? `<button class="btn primary" data-htune>${icon('tuner')}Erst stimmen</button>` : ''}<button class="btn${tuneFirst ? '' : ' primary'}" data-hgc>${icon('tuner')}Saite für Saite prüfen</button>${st.settings.sens < 1.35 ? '<button class="btn" data-hloose>Erkennung lockerer</button>' : ''}<button class="btn ghost" data-hlater>Später üben</button></div>`;
           h.onclick = e => {
             if (e.target.closest('[data-hgc]')) openStringCheck(s.chord, capo, () => chk.rearm(0.3));
-            if (e.target.closest('[data-htune]')) { h.hidden = true; helped = false; misses = 0; openStimm(() => { lastOk = performance.now(); chk.rearm(0.3); }); return; }
+            if (e.target.closest('[data-htune]')) { h.hidden = true; helped = false; misses = 0; openStimm(null, false, offS ? offS.s : 0); return; }
             const lo = e.target.closest('[data-hloose]');
             if (lo) {
               st.settings.sens = Math.min(1.4, Math.round((st.settings.sens + 0.2) * 10) / 10);
@@ -9213,9 +9437,12 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
             if (e.target.closest('[data-hlater]')) { clearInterval(id); revChord(s.chord, 'bad'); nx(0.5); }
           };
         };
-        let hold = 0;
+        let hold = 0, cov = false;
         const id = setInterval(() => {
           updMeter(ex);
+          // Solange ein anderes Fenster offen ist (Stimmen, Saite für Saite), hört diese Übung nicht mit
+          if (covered(ex)) { cov = true; return; }
+          if (cov) { cov = false; chk.rearm(0.3); lastOk = tArm = performance.now(); }
           if (performance.now() < hold) return;
           const r = chk.update();
           $('.sim i', ex).style.transform = `scaleX(${Math.max(0, (chk.live - 0.5) / 0.5).toFixed(3)})`;
@@ -9226,13 +9453,14 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
             $$('.ndots i', ex).forEach((d, j) => d.classList.toggle('done', j < n));
             ex.classList.add('flash'); setTimeout(() => ex.classList.remove('flash'), 250);
             const last = n >= s.reps;
+            tuneAfter(chk.onset && chk.onset.frame, s.chord, capo);
             kStop(); kStop = klangAfter(chk.onset && chk.onset.frame, s.chord, capo, kw, v => { const tip = klangShow(ex, s.chord, v); if (tip && !last) $('.msg', ex).textContent = tip; });
             if (last) { clearInterval(id); markKnown(s.chord); revChord(s.chord, verdict()); $('.msg', ex).textContent = 'Geschafft!'; setTimeout(() => nx(1), 700); return; }
             $('.msg', ex).textContent = 'Richtig! Finger lösen, neu greifen, nochmal.';
             hold = performance.now() + 700;
             setTimeout(() => { chk.rearm(0); tArm = performance.now(); }, 650);
           } else if (r === 'wrong') {
-            if (chk.onset && chk.onset.frame !== missAt) { missAt = chk.onset.frame; misses++; }
+            if (chk.onset && chk.onset.frame !== missAt) { missAt = chk.onset.frame; misses++; tuneAfter(missAt, s.chord, capo); }
             $('.msg', ex).textContent = wrongHint(chk, s.chord);
           }
           if (!helped && (misses >= 3 || performance.now() - lastOk > 30000)) showHelp();

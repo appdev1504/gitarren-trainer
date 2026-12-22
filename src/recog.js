@@ -469,7 +469,99 @@
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, KLANG_T1, setPersonal, Collect };
+  /* ---------- Verstimmte Saiten im Griff erkennen ----------
+     Für jede leere Saite des Griffs: Teiltöne, die keine andere Saite hat, genau messen (Fenster 0,34 s) und mit der
+     Lage der übrigen Saiten vergleichen. Gegriffene Saiten zählen nur als Vergleich, denn wer sie zur Seite zieht,
+     macht den Ton höher. Liefert { cents: {Saite: Abweichung}, ref } oder null, solange nicht genug Klang da ist. */
+  const TUNE_N = 16384;
+  function stringTune(det, onsetFrame, sym, capo = 0) {
+    const n = TUNE_N * (det.sr > 60000 ? 2 : 1), end = onsetFrame + Math.round(0.09 * det.sr) + n;
+    if (det.total < end || det.total - end > det.size - n) return null;
+    const v = voicing(sym, capo), sh = T.shapeFor(sym);
+    if (!v || !sh) return null;
+    if (!det.specT) { det.specT = new D.Spectrum(n); det.bufT = new Float32Array(n); }
+    const pk = D.peaks(det.specT.run(det.copy(det.bufT, end)), n, det.sr, 70, 2600, 120);
+    let mx = 0;
+    for (const p of pk) if (p.a > mx) mx = p.a;
+    if (!mx) return null;
+    const notes = v.map((m, s) => (m === null ? null : { s, f: D.midiToFreq(m) })).filter(Boolean);
+    const cent = (a, b) => 1200 * Math.log2(a / b), dev = {}, split = {}, hid = [];
+    const KS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    for (const nt of notes) {
+      const got = [];
+      let alone = false;
+      for (let h = 1; h <= 7; h++) {
+        const f = nt.f * h;
+        if (f > 2500) break;
+        // Teilton nur nehmen, wenn keine andere Saite (auch leicht verstimmt) dort einen hat
+        if (notes.some(o => o !== nt && KS.some(k => Math.abs(cent(o.f * k, f)) < 130))) continue;
+        alone = true;
+        let b = null;
+        for (const p of pk) if (Math.abs(cent(p.f, f)) < 70 && (!b || p.a > b.a)) b = p;
+        if (b && b.a > 0.015 * mx) got.push({ c: cent(b.f, f), w: b.a });
+      }
+      if (!alone) { hid.push(nt); continue; }
+      if (!got.length) continue;
+      const w = got.reduce((a, x) => a + x.w, 0), m = got.reduce((a, x) => a + x.w * x.c, 0) / w;
+      const sd = Math.sqrt(got.reduce((a, x) => a + x.w * (x.c - m) ** 2, 0) / w);
+      if (sd > 14) continue;       // Teiltöne widersprechen sich: Messung verwerfen
+      dev[nt.s] = m;
+    }
+    // Saiten, deren Teiltöne alle auf Obertönen anderer Saiten liegen (Oktave, Duodezime): Stimmt die Saite, fallen die
+    // Töne zusammen. Ist sie verstimmt, steht neben jedem Oberton ein zweiter Ton, immer gleich viele Cent daneben.
+    // Erklärt eine andere Saite (mit ihrer gemessenen Lage) den Ton, zählt er nicht. Die Saite mit den meisten Belegen zuerst.
+    const used = new Set(), at = o => o.f * Math.pow(2, (dev[o.s] || split[o.s] || 0) / 1200);
+    for (let left = hid.slice(); left.length;) {
+      let top = null;
+      for (const nt of left) {
+        const c2 = [];
+        for (let h = 1; h <= 6; h++) {
+          const f = nt.f * h;
+          if (f > 2500) break;
+          for (const p of pk) {
+            const c = cent(p.f, f);
+            if (used.has(p) || Math.abs(c) < 14 || Math.abs(c) > 62 || p.a < 0.02 * mx) continue;
+            if (notes.some(o => o !== nt && KS.some(k => Math.abs(cent(at(o) * k, p.f)) < 13))) continue;
+            c2.push({ h, c, p });
+          }
+        }
+        for (const x of c2) {
+          const g = c2.filter(y => Math.abs(y.c - x.c) <= 7), hs = new Set(g.map(y => y.h)).size, w = g.reduce((q, y) => q + y.p.a, 0);
+          if (hs >= 2 && (!top || hs > top.hs || (hs === top.hs && w > top.w))) top = { nt, hs, w, g, c: g.reduce((q, y) => q + y.p.a * y.c, 0) / w };
+        }
+      }
+      if (!top) break;
+      split[top.nt.s] = top.c;
+      top.g.forEach(y => used.add(y.p));
+      left = left.filter(x => x !== top.nt);
+    }
+    const all = Object.values(dev).sort((a, b) => a - b);
+    if (all.length < 2) return { cents: {}, ref: 0, n: all.length, dev };
+    const ref = all.length % 2 ? all[all.length >> 1] : (all[all.length / 2 - 1] + all[all.length / 2]) / 2, cents = {};
+    for (const s in dev) if (sh.f[s] === 0) cents[s] = dev[s] - ref;
+    for (const s in split) if (sh.f[s] === 0) cents[s] = split[s] - ref;
+    return { cents, ref, n: all.length, dev, split };
+  }
+
+  // Meldet eine leere Saite erst, wenn sie zweimal hintereinander ähnlich weit daneben lag. Gemessen an 1964 echten
+  // Anschlägen gestimmter Gitarren: 0,2 % Fehlalarme (einzeln 3,4 %). Um 35 oder 50 Cent verstimmte Saiten in erzeugten
+  // Griffen: alle gefunden, Fehler der Schätzung unter 1 Cent.
+  class TuneWatch {
+    constructor(lim = 28) { this.lim = lim; this.prev = {}; }
+    reset() { this.prev = {}; }
+    push(r) {
+      if (!r) return null;
+      let hit = null;
+      for (const s in r.cents) {
+        const c = r.cents[s], p = this.prev[s];
+        if (Math.abs(c) > this.lim && p !== undefined && Math.abs(p) > this.lim && Math.abs(p - c) < 12 && (!hit || Math.abs(c) > Math.abs(hit.c))) hit = { s: +s, c };
+        this.prev[s] = c;
+      }
+      return hit;
+    }
+  }
+
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
