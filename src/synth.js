@@ -187,7 +187,7 @@
     }
     beat(b, t) {
       const o = this.o, beats = this.tl.beats, inBar = ((b % beats) + beats) % beats, spb = this.spb;
-      const dB = bus.drums, out = this.out;
+      const dB = bus.drums;
       if (b < 0) { // Einzählen
         play(inBar === 0 ? B.clickHi : B.click, t, 1, bus.click);
         return;
@@ -223,7 +223,18 @@
             bassNote(alt ? fifth : root, t, spb * (beats === 3 ? 2.5 : 1.8), bus.bass);
           }
         }
-        if (o.guide && o.patHits) {
+        // Gitarre spielt vor, oder sie übernimmt nur einzelne Griffe (ev.auto, „Nur deine Griffe“). Übernommene Griffe
+        // werden kurz vor deinem Einsatz abgedämpft, damit das Mikrofon nur noch dich hört.
+        let out = this.out;
+        if (ev.auto && !o.guide) {
+          if (!ev._g || ev._g.context !== ctx || ev._gt !== this) {
+            ev._gt = this; ev._g = ctx.createGain(); ev._g.connect(this.out);
+            const tE = this.timeOf(ev.start + ev.dur);
+            ev._g.gain.setValueAtTime(1, Math.max(ctx.currentTime, t)); ev._g.gain.setTargetAtTime(0, Math.max(t + 0.1, tE - 0.09), 0.025);
+          }
+          out = ev._g;
+        }
+        if ((o.guide || ev.auto) && o.patHits) {
           for (const h of o.patHits) {
             if (Math.floor(h.at) !== inBar) continue;
             const dt = (h.at - inBar) * spb;

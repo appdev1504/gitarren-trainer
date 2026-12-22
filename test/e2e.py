@@ -1777,7 +1777,84 @@ def coe(p):
     b.close()
     results['coe'] = r
 
-SCEN = {'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+# Lautsprecher-Übersprechen: Was die App abspielt, landet leiser und leicht verzögert auch im Mikrofon
+BLEED_PATCH = MIC_PATCH + """;
+(() => { const N = AudioNode.prototype.connect; window.__bleed = 0;
+  AudioNode.prototype.connect = function (d, ...r) { const x = N.call(this, d, ...r);
+    if (d === this.context.destination && !this.__bl && this.context.createDelay) { this.__bl = 1; const c = this.context, dl = c.createDelay(0.1), g = c.createGain(); dl.delayTime.value = 0.012; g.gain.value = window.__bleed; window.__bleedG = g; N.call(this, dl); N.call(dl, g); const t = setInterval(() => { if (window.__micIn) { clearInterval(t); N.call(g, window.__micIn); } }, 30); }
+    return x; }; })();"""
+
+
+def render_part(events, total, path, amp=0.45, late=0.0):
+    """Eigene Gitarre als WAV: events = [(Zeit in s, Bünde, Dauer in s)]. Unabhängig vom Klang der App."""
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'test'))
+    from gen_audio import strum, write, SR
+    out = np.zeros(int((total + 1.5) * SR))
+    for (t, frets, dur) in events:
+        x = strum(frets, dur=max(0.25, dur), amp=amp)
+        k = int(0.03 * SR); x[-k:] *= np.linspace(1, 0, k)
+        i = int((t + late) * SR); x = x[:max(0, len(out) - i)]
+        out[i:i + len(x)] += x
+    write(path, out)
+
+
+def mine(p):
+    # v0.17: Nur deine Griffe. Unbekannte Griffe spielt die App (auch hörbar im Mikro), gewertet werden nur die eigenen
+    out = {}
+    tmp = os.path.join(ROOT, 'test/e2e/tmp_mine.wav')
+    for tag, bleed, plays in [('ohne_lautsprecher', 0, True), ('mit_lautsprecher', 0.35, True), ('nur_app', 0.35, False)]:
+        b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errs.append(f'console.{m.type}: {m.text}') if m.type == 'error' else None)
+        pg.add_init_script("localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.17', known:{Em:1,'G*':1,'D*':1}, settings:{latencyMeasured:true, latency:0.06}}))")
+        pg.add_init_script(BLEED_PATCH)
+        pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(600)
+        r = {}
+        r['anteil'] = pg.evaluate("(() => { const m = GTApp.mineBest(GTApp.findSong('a-bar-song')); return [m.song.lv, Math.round(m.share * 100), m.miss]; })()")
+        pg.evaluate("window.__bleed = %s; const s0 = GTApp.mineBest(GTApp.findSong('a-bar-song')).song; window.__o = GTApp.openPlayer(Object.assign({}, s0, { form: [0, 1] }), { mine: 'a-bar-song', mode: 'play', capo: 0, tempo: 1 })" % bleed)
+        pg.wait_for_timeout(500)
+        D = "document.querySelector('.player-ov .pbox')._dbg"
+        info = pg.evaluate("""(() => { const d = %s, bpm = Math.round(d.tl ? GTApp.mineBest(GTApp.findSong('a-bar-song')).song.bpm * d.P.tempo : 0), spb = 60 / bpm;
+          return { spb, total: d.tl.total * spb, auto: d.tl.events.filter(e => e.auto).length, eigene: d.tl.events.filter(e => !e.auto).length,
+            ev: d.hits.map(h => [h.at * spb, GTTheory.shapeFor(h.ev.c).f, (h.ev.start + h.ev.dur - h.at) * spb]) }; })()""" % D)
+        r['griffe'] = {'app': info['auto'], 'eigene': info['eigene'], 'dauer_s': round(info['total'])}
+        render_part(info['ev'] if plays else [], info['total'], tmp)
+        pg.locator('.player-ov [data-go]').click(); pg.wait_for_timeout(500)
+        if pg.locator('.player-ov [data-mic]').count(): pg.locator('.player-ov [data-mic]').click(); pg.wait_for_timeout(400)
+        r['feed'] = pg.evaluate(FEED, [D, '/test/e2e/tmp_mine.wav', 0.0])
+        for _ in range(int(info['total'] * 4) + 40):
+            pg.wait_for_timeout(250)
+            if pg.locator('.player-ov .psheet.result:not([hidden])').count(): break
+        h = pg.evaluate(D + ".hits.map(h => h.res)")
+        r['anschlaege'] = {k: h.count(k) for k in set(h)}
+        r['griffe_ok'] = pg.evaluate(D + ".tl.events.filter(e => e.tgt && !e.auto).map(e => e.frames ? Math.round(100 * Math.min(1, e.ok / (e.frames * 0.5))) : -1).join(' ')")
+        r['ergebnis'] = pg.locator('.player-ov .psheet').inner_text().replace('\n', ' | ')[:420]
+        r['stand'] = pg.evaluate("[GTApp.st().mine, GTApp.st().songStats]")
+        if tag == 'mit_lautsprecher': shot(pg, 'mine_ergebnis')
+        r['errors'] = errs[:5]
+        out[tag] = r
+        ctx.close(); b.close()
+    # Warte-Modus: die App spielt ihren Griff dazwischen, danach wartet sie wieder
+    b = browser(p, os.path.join(ROOT, 'test/e2e/g_mini.wav'))
+    pg, errs = page_for(b)
+    pg.evaluate("Object.assign(GTApp.st().known, {'G*': 1, 'D*': 1}); const s1 = { id: 'x', title: 'Test', bpm: 90, beats: 4, pattern: 'w', sections: [{ name: 'A', lines: ['G* C* G* C* C* G*'] }] }; GTApp.openPlayer(s1, { mine: 'x', mode: 'wait', capo: 0 })")
+    pg.wait_for_timeout(400)
+    pg.locator('.player-ov [data-go]').click(); start_mic(pg)
+    seen = []
+    for _ in range(140):
+        pg.wait_for_timeout(200)
+        t = pg.evaluate("(() => { const q = s => (document.querySelector('.player-ov ' + s) || {}).textContent || ''; return q('.pnow .lbl') + ' ' + q('.pnow .cname') + ' → ' + q('.pnext .lbl') + ' ' + q('.pnext .cname') + ' [' + q('.score') + ']'; })()")
+        if not seen or seen[-1] != t: seen.append(t)
+        if pg.locator('.player-ov .psheet.result:not([hidden])').count(): break
+    out['warten'] = {'ablauf': seen[:16], 'fertig': pg.locator('.player-ov .psheet.result:not([hidden])').count(), 'errors': errs[:5]}
+    b.close()
+    if os.path.exists(tmp): os.remove(tmp)
+    results['mine'] = out
+
+SCEN = {'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):

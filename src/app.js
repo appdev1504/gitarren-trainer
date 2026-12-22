@@ -89,13 +89,23 @@
   /* ================= Fortschritt ================= */
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const todaySec = () => st.days[dayKey()] || 0;
+  // Ein Tag zählt, wenn das Tagesziel erreicht oder das Training ganz geschafft ist
+  const dayOk = k => !!(st.trained && st.trained[k]) || (st.days[k] || 0) >= st.settings.goal * 60;
   function streak() {
-    const goal = st.settings.goal * 60;
     let n = 0;
     const d = new Date();
-    if ((st.days[dayKey(d)] || 0) < goal) d.setDate(d.getDate() - 1);
-    while ((st.days[dayKey(d)] || 0) >= goal) { n++; d.setDate(d.getDate() - 1); }
+    if (!dayOk(dayKey(d))) d.setDate(d.getDate() - 1);
+    while (dayOk(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
     return n;
+  }
+  function bestStreak() {
+    let best = 0, run = 0, prev = null;
+    for (const k of [...new Set([...Object.keys(st.days), ...Object.keys(st.trained || {})])].sort()) {
+      run = dayOk(k) ? (prev && dayNo(k) - dayNo(prev) === 1 ? run + 1 : 1) : 0;
+      prev = k;
+      best = Math.max(best, run);
+    }
+    return Math.max(best, streak());
   }
   const levelOf = xp => Math.floor((1 + Math.sqrt(1 + 8 * xp / 100)) / 2);
   const xpFor = lv => 50 * lv * (lv - 1);
@@ -387,43 +397,8 @@
     st.revInit = true;
   }
 
-  // Tagesaufgaben: drei pro Tag, jeden Tag andere
-  const MISSIONS = {
-    etappe: { text: 'Schaff eine Etappe auf einem Song-Weg', goal: 1, xp: 30 },
-    lektion: { text: 'Schließ eine Lektion ab', goal: 1, xp: 25 },
-    wechsel: { text: 'Schaff 30 Griffwechsel', goal: 30, xp: 25 },
-    sterne: { text: 'Hol drei Sterne in einer Übung', goal: 1, xp: 25 },
-    takt: { text: 'Spiel einen Song im Takt mit zwei Sternen', goal: 1, xp: 30 },
-    serie: { text: 'Schaff eine Serie von 16 Treffern im Takt', goal: 16, xp: 25, max: true },
-    aufwaermen: { text: 'Mach das Aufwärmen', goal: 1, xp: 15 }
-  };
-  function ensureMissions() {
-    const day = dayKey();
-    if (st.missions && st.missions.day === day && st.missions.items) return st.missions;
-    let a = Math.floor(new Date(day + 'T12:00:00').getTime() / 864e5);
-    const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const pool = Object.keys(MISSIONS).filter(id => id !== 'lektion' || nextLesson());
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    const pick = pool.slice(0, 3);
-    if (!pick.some(id => id === 'etappe' || id === 'takt')) pick[2] = pool.find(id => id === 'etappe' || id === 'takt');
-    st.missions = { day, bonus: false, items: pick.map(id => ({ id, n: 0, done: false })) };
-    save();
-    return st.missions;
-  }
-  function track(id, v = 1) {
-    const m = ensureMissions(), it = m.items.find(x => x.id === id), def = MISSIONS[id];
-    if (it && def && !it.done) {
-      it.n = def.max ? Math.max(it.n, v) : it.n + v;
-      if (it.n >= def.goal) {
-        it.done = true; it.n = def.goal;
-        addXP(def.xp);
-        notify(`Tagesaufgabe geschafft · +${def.xp} XP`, 'good');
-        if (m.items.every(x => x.done) && !m.bonus) { m.bonus = true; addXP(30); notify('Alle Tagesaufgaben geschafft · +30 XP Bonus', 'good'); }
-      }
-      save();
-    }
-    checkBadges();
-  }
+  // Nach jedem Fortschritt: neues Abzeichen? (Die Tagesaufgaben gibt es seit v0.17 nicht mehr, das Training deckt sie ab.)
+  function track() { checkBadges(); }
 
   // Abzeichen
   const BADGES = [
@@ -437,7 +412,7 @@
     { id: 'streak7', name: 'Eine Woche', text: '7 Tage am Stück geübt', ic: 'flame', ok: () => streak() >= 7 },
     { id: 'serie32', name: '32er-Serie', text: '32 Treffer in Folge im Takt', ic: 'metro', ok: () => st.bestCombo >= 32 },
     { id: 'wechsel30', name: 'Schnelle Hand', text: '30 Wechsel in einer Minute', ic: 'swap', ok: () => Object.entries(st.changes).some(([k, v]) => k !== 'last' && v >= 30) },
-    { id: 'tag', name: 'Fleißig', text: 'Alle Tagesaufgaben an einem Tag', ic: 'check', ok: () => !!(st.missions && st.missions.bonus) }
+    { id: 'tag', name: 'Fleißig', text: 'Einen Übetag ganz geschafft', ic: 'check', ok: () => Object.keys(st.trained || {}).length > 0 }
   ];
   function checkBadges(silent) {
     for (const b of BADGES) {
@@ -466,6 +441,70 @@
     ];
   }
 
+  /* ================= Nur deine Griffe =================
+     Fast jeder Song wird sofort spielbar: Griffe, die du noch nicht kannst, spielt die App, den Rest spielst du.
+     Pro Song gilt die Stufe, auf der du am meisten selbst spielst. */
+  const beatCache = new WeakMap();
+  function chordBeats(song) {   // Griff -> Zählzeiten im ganzen Song
+    if (!beatCache.has(song)) {
+      const m = new Map();
+      for (const e of timeline(song, 0).events) if (!e.nc) m.set(e.c, (m.get(e.c) || 0) + e.dur);
+      beatCache.set(song, m);
+    }
+    return beatCache.get(song);
+  }
+  function mineShare(song, known = knownChords()) {
+    let a = 0, t = 0;
+    for (const [c, b] of chordBeats(song)) { t += b; if (known.has(c)) a += b; }
+    return t ? a / t : 0;
+  }
+  function mineBest(base, known = knownChords()) {
+    let best = null;
+    for (const L of lvList(base)) {
+      const share = mineShare(L.song, known);
+      if (!best || share > best.share + 0.02 || (share > 0.999 && share >= best.share)) best = { base, song: L.song, share, miss: songChords(L.song).filter(c => !known.has(c)), n: songChords(L.song).filter(c => known.has(c)).length };
+    }
+    return best;
+  }
+  const songMin = (song, tempo = 1) => timeline(song, 0).total / (song.bpm * tempo);
+  // Vorschläge: viel selbst spielen, Lieblinge zuerst, Abwechslung von Tag zu Tag
+  function mineList(n = 8) {
+    const known = knownChords(), t = dayNo(), out = [];
+    if (knownChords(false).size < 2) return out;
+    const wob = id => { let h = 2166136261 ^ t; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+    for (const b of [...DATA.SONGS, ...st.songs]) {
+      if (b.group === 'Übungen') continue;
+      const m = mineBest(b, known);
+      if (!m || m.n < 2 || m.share < 0.5) continue;
+      const r = st.mine[b.id], ago = r && r.last ? t - dayNo(dayKey(new Date(r.last))) : 99;
+      m.score = m.share * 2 + (FAV.includes(b.group) || b.mix ? 0.5 : 0) + 0.15 * Math.min(4, m.n) + wob(b.id) * 0.5 - (ago < 1 ? 3 : ago < 3 ? 1.2 : ago < 7 ? 0.4 : 0);
+      out.push(m);
+    }
+    return out.sort((x, y) => y.score - x.score).slice(0, n);
+  }
+  const pct = x => Math.round(x * 100) + ' %';
+  // Song des Tages: bleibt über den Tag gleich, „Anderer Song“ schaltet weiter
+  function mineToday() {
+    const w = workoutState(), known = knownChords(), cur = w.mine && findSong(w.mine);
+    if (cur) { const m = mineBest(baseOf(cur), known); if (m && m.n >= 2 && m.share >= 0.5) return m; }
+    const m = mineList(1)[0] || null;
+    if (m) { w.mine = m.base.id; save(); }
+    return m;
+  }
+  function mineNext() {
+    const w = workoutState(), seen = new Set([w.mine, ...(w.mineSeen || [])]);
+    let m = mineList(24).find(x => !seen.has(x.base.id));
+    if (!m) { w.mineSeen = []; m = mineList(2).find(x => x.base.id !== w.mine); } else w.mineSeen = [...seen].filter(Boolean);
+    if (m) { w.mine = m.base.id; save(); }
+  }
+  // cut: im Training höchstens gut vier Minuten, sonst jeder Teil einmal
+  function openMine(id, onClose, o = {}) {
+    const b = findSong(id);
+    if (!b) return;
+    const base = baseOf(b), m = mineBest(base), song = o.cut && songMin(m.song) > 4.5 ? shortSong(m.song) : m.song;
+    return openPlayer(song, { mine: base.id, mode: 'play', capo: pathCapo(m.song), tempo: st.tempo[m.song.id], onClose, workout: o.workout });
+  }
+
   /* ================= Song-Weg ================= */
   const isMastered = id => !!(st.stages[id + ':auftritt'] && st.stages[id + ':auftritt'].stars >= 2);
   const masteredCount = () => new Set(Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).map(([k]) => k.split(':')[0].split('~')[0])).size;
@@ -484,7 +523,13 @@
   }
   const partSong = (song, form, suffix) => Object.assign({}, song, { id: song.id + '#' + form.join('-'), title: song.title + (suffix ? ' · ' + suffix : ''), form });
   function shortSong(song) {
-    const us = uniqueSections(song), full = timeline(song, 0).total, part = partSong(song, us, 'Kurzfassung');
+    const us = uniqueSections(song), full = timeline(song, 0).total;
+    let part = partSong(song, us, 'Kurzfassung');
+    // Immer noch über drei Minuten: von jedem Teil (Strophe, Refrain …) nur die erste Fassung
+    if (songMin(part) > 3) {
+      const seen = new Set(), one = us.filter(si => { const n = secName(song, si); if (seen.has(n)) return false; seen.add(n); return true; });
+      if (one.length >= 2) part = partSong(song, one, 'Kurzfassung');
+    }
     return timeline(part, 0).total >= 0.75 * full ? song : part;
   }
   // Wie viele Finger beim Wechsel umgesetzt werden (grob), Barré zählt extra
@@ -554,8 +599,16 @@
     stages.push({ id: 'auftritt', ic: 'star', title: 'Auftritt', sub: `ganzer Song · ${song.bpm} BPM`, pass: 2, min: Math.max(1, Math.round(fb / song.bpm + 0.3)),
       steps: [{ t: 'song', songObj: song, mode: 'play', tempo: 1, pattern: pat, capo, title: 'Auftritt', award: true, text: `Der ganze Song ${easy ? 'im ruhigen Einstiegs-Tempo' : 'im Originaltempo'}. Mit zwei Sternen hast du ${song.lv ? `die Stufe ${song.lvLabel}` : 'ihn'} gemeistert.${capoTxt}` }] });
     // 0 Erst anhören: Wer den Song im Ohr hat, lernt ihn schneller (Gitarre spielt vor, du schaust mit)
-    stages.unshift({ id: 'anhoeren', ic: 'ear', title: 'Anhören', sub: `${shortTxt} · Gitarre spielt vor`, pass: 1, min: Math.max(1, Math.round(sb / song.bpm + 0.3)),
-      steps: [{ t: 'song', songObj: short, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
+    // Höchstens gut zwei Minuten: Strophe und Refrain reichen, um den Song im Ohr zu haben
+    let ear = short;
+    if (sb / song.bpm > 2.3) {
+      const pick = [];
+      for (const si of uniqueSections(song)) { pick.push(si); if (songMin(partSong(song, pick)) >= 1.5) break; }
+      ear = partSong(song, pick, 'Hörprobe');
+    }
+    const eb = songMin(ear);
+    stages.unshift({ id: 'anhoeren', ic: 'ear', title: 'Anhören', sub: `${ear === short ? shortTxt : 'Hörprobe'} · Gitarre spielt vor`, pass: 1, min: Math.max(1, Math.round(eb + 0.3)),
+      steps: [{ t: 'song', songObj: ear, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
     return { song, capo, stages };
   }
   function pathState(song) {
@@ -688,7 +741,7 @@
       const at = b * tl.beats + h.at;
       if (at >= tl.total) continue;
       const ev = eventAt(tl, at);
-      if (!ev || ev.nc) continue;
+      if (!ev || ev.nc || ev.auto) continue;
       hits.push({ at, k: h.k, dir: h.dir, ev, res: null });
     }
     return hits;
@@ -956,33 +1009,43 @@
     return `<article class="card news"><div class="newsh"><span class="kicker">${esc(fresh.length > 1 ? 'Neu in GuitarPal' : fresh[0].title)}</span><button class="icon-btn" data-newsx aria-label="Hinweis ausblenden">${icon('close')}</button></div>
       <ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${btns.length ? `<div class="btnrow">${btns.map(([k, ic, l]) => `<button class="btn" data-newsgo="${k}">${icon(ic)}${esc(l)}</button>`).join('')}</div>` : ''}</article>`;
   }
+  // Karte „Nur deine Griffe“: ein Song, der jetzt schon geht
+  function mineCard(m) {
+    const r = st.mine[m.base.id];
+    return `<article class="card mcard">
+      <span class="kicker">Nur deine Griffe</span>
+      <div class="mcrow">${cover(m.base)}<div><h2>${esc(m.base.title)}</h2><p>${esc(m.base.artist || 'Eigener Song')}${m.song.lvLabel ? ` · ${esc(m.song.lvLabel)}` : ''}</p></div></div>
+      <div class="mshare" role="img" aria-label="${pct(m.share)} spielst du selbst"><i style="width:${Math.round(m.share * 100)}%"></i></div>
+      <p class="mst2">${m.share > 0.999 ? 'Alle Griffe sitzen: Du spielst den ganzen Song.' : `Du spielst <b>${pct(m.share)}</b>, ${U.cnList(m.miss.slice(0, 3))}${m.miss.length > 3 ? ' und mehr' : ''} übernimmt die App.`}${r && r.n ? ` Schon ${r.n}-mal gespielt.` : ''}</p>
+      <div class="btnrow"><button class="btn" data-minenext>${icon('swap')}Anderer Song</button><button class="btn primary" data-mine="${esc(m.base.id)}">${icon('play')}Spielen</button></div>
+    </article>`;
+  }
   VIEWS.heute = () => {
-    const goal = st.settings.goal, sec = todaySec(), pct = Math.min(1, sec / (goal * 60));
+    const goal = st.settings.goal, sec = todaySec(), pc = Math.min(1, sec / (goal * 60));
     const nn = nextNode(), nl = nn && nn.kind === 'lesson' ? allLessons().find(l => l.id === nn.id) : null, stk = streak(), lv = levelOf(st.xp);
     const nsong = nn && nn.kind === 'song' ? nodeSong(nn) : null, nsp = nsong ? pathState(nsong) : null;
-    const known = knownChords();
-    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && !bestMastered(s) && songChords(curSong(s)).every(c => known.has(c))).slice(0, 3);
+    const known = knownChords(), wDone = !workoutPlan().next.length, mine = mineToday();
+    const playable = DATA.SONGS.filter(s => s.group !== 'Übungen' && !bestMastered(s) && !(mine && mine.base.id === s.id) && songChords(curSong(s)).every(c => known.has(c))).slice(0, 3);
     const hour = new Date().getHours();
     const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
     const r = 34, C = 2 * Math.PI * r;
-    const ns = nextSong(), np = ns ? pathState(ns.song) : null;
-    const m = ensureMissions(), mDone = m.items.filter(x => x.done).length;
+    const ns = nextSong(), np = ns ? pathState(ns.song) : null, dayDone = dayOk(dayKey());
     return `
       <header class="hero">
         <div class="hero-top">
           <h1>${hi}!</h1>
           <div class="chips">
-            <span class="chip fire" title="Tage in Folge mit erreichtem Tagesziel">${icon('flame')}${stk} ${stk === 1 ? 'Tag' : 'Tage'}</span>
+            <span class="chip fire" title="Tage in Folge geübt">${icon('flame')}${stk} ${stk === 1 ? 'Tag' : 'Tage'}</span>
             <span class="chip xp">${icon('star')}Stufe ${lv}</span>
           </div>
         </div>
         <div class="goal">
-          <svg viewBox="0 0 80 80" class="ring" aria-hidden="true"><circle cx="40" cy="40" r="${r}" class="bg"/><circle cx="40" cy="40" r="${r}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
-          <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pct >= 1 ? 'Tagesziel erreicht. Stark!' : 'Tagesziel heute'}</span></div>
+          <svg viewBox="0 0 80 80" class="ring" aria-hidden="true"><circle cx="40" cy="40" r="${r}" class="bg"/><circle cx="40" cy="40" r="${r}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - (dayDone ? 1 : pc))).toFixed(1)}"/></svg>
+          <div><b>${Math.floor(sec / 60)} von ${goal} Minuten</b><span>${pc >= 1 ? 'Tagesziel erreicht. Stark!' : dayDone ? 'Training geschafft, der Tag zählt' : 'Tagesziel heute'}</span></div>
         </div>
       </header>
       <section class="pad">${workoutCard()}${newsCard()}${backupCard()}<div class="home"><div class="hc">
-        ${nl ? `
+        ${!wDone ? '' : nl ? `
         <article class="card next">
           <span class="kicker">Lernpfad · ${esc(nl.level.title)}</span>
           <h2>${esc(nl.title)}</h2>
@@ -996,7 +1059,7 @@
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * nsp.done / nsp.total)}%"></i></div><b>${nsp.done}/${nsp.total}</b></div>
           <button class="btn primary big wide" data-sw="${esc(nsong.id)}" data-st="${nsp.cur}">${icon('play')}${nsp.cur >= 0 ? `Etappe ${nsp.cur + 1}: ${esc(nsp.stages[nsp.cur].title)}` : 'Song-Weg öffnen'}</button>
         </article>` : `<article class="card next"><span class="kicker">Lernpfad</span><h2>Alle Lektionen geschafft</h2><p>Level 4 mit Fingerpicking kommt bald. Bis dahin: Song-Wege!</p></article>`}
-        ${ns && np && !(nsong && ns.song.id === nsong.id) ? `
+        ${wDone && ns && np && !(nsong && ns.song.id === nsong.id) ? `
         <article class="card swcard">
           <span class="kicker">${ns.goal ? 'Dein Song-Weg' : 'Dein nächster Song'}</span>
           <h2>${esc(ns.song.title)}${ns.song.lvLabel ? ` <span class="lvchip">${esc(ns.song.lvLabel)}</span>` : ''}</h2>
@@ -1004,11 +1067,8 @@
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * np.done / np.total)}%"></i></div><b>${np.done}/${np.total}</b></div>
           <button class="btn ${nl ? '' : 'primary '}big wide" data-sw="${esc(ns.song.id)}" data-st="${np.cur}">${icon(np.cur >= 0 ? 'play' : 'star')}${np.cur >= 0 ? `Etappe ${np.cur + 1}: ${esc(np.stages[np.cur].title)}` : 'Song-Weg ansehen'}</button>
         </article>` : ''}
+        ${mine ? mineCard(mine) : ''}
         </div><div class="hc">
-        <article class="card missions">
-          <div class="mhead"><h3>Tagesaufgaben</h3><span>${mDone} von 3${m.bonus ? ' · Bonus geholt' : ''}</span></div>
-          ${m.items.map(it => { const d = MISSIONS[it.id]; return `<div class="mi${it.done ? ' done' : ''}"><span class="mc">${it.done ? icon('check') : ''}</span><div class="mt"><b>${esc(d.text)}</b>${d.goal > 1 ? `<div class="mbar"><i style="width:${Math.round(100 * Math.min(1, it.n / d.goal))}%"></i></div><small>${Math.min(it.n, d.goal)} von ${d.goal}</small>` : ''}</div><span class="mxp">+${d.xp} XP</span></div>`; }).join('')}
-        </article>
         <div class="quick four">
           <button data-warm>${icon('wave')}<span>Aufwärmen</span></button>
           <button data-tool="tuner">${icon('tuner')}<span>Stimmen</span></button>
@@ -1016,7 +1076,7 @@
           <button data-tool="change">${icon('swap')}<span>Wechsel</span></button>
         </div>
         </div></div>
-        ${playable.length ? `<h3 class="sec">Das kannst du schon spielen</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
+        ${playable.length ? `<h3 class="sec">Hier sitzen schon alle Griffe</h3><div class="list">${playable.map(songRow).join('')}</div>` : ''}
         ${inTab() && !hasProgress() ? `<p class="hint">${icon('plus')} Tipp: In Safari auf „Teilen“ › „Zum Home-Bildschirm“ und von dort öffnen. Dann startet GuitarPal wie eine App, läuft auch offline, und dein Fortschritt ist sicherer.</p>` : ''}
       </section>`;
   };
@@ -1027,6 +1087,8 @@
       if (e.target.closest('[data-baklater]')) { st.bak = Object.assign({}, st.bak, { later: Date.now() + 7 * 864e5 }); save(); return render(); }
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
       if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
+      if (e.target.closest('[data-minenext]')) { mineNext(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+      const mi = e.target.closest('[data-mine]'); if (mi) return openMine(mi.dataset.mine);
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
       const w = e.target.closest('[data-sw]'); if (w) return openSongWeg(w.dataset.sw, +w.dataset.st);
       if (e.target.closest('[data-warm]')) return openWarmup();
@@ -1163,8 +1225,11 @@
       .map(x => { const a = curSong(x); return { x, a, miss: songChords(a).filter(c => !known.has(c)).length, fav: x.group === 'Country Mix' || x.mix ? 2 : FAV.includes(x.group) ? 1 : 0 }; })
       .sort((p, q) => p.miss - q.miss || q.fav - p.fav);
     const now = pool.filter(o => !o.miss), pick = (now.length >= 3 ? now : pool).slice(0, 10);
-    if (!pick.length) return '';
-    return `<h3 class="sec">${now.length >= 3 ? 'Für dich: jetzt spielbar' : 'Für dich: fast spielbar'}</h3>
+    const part = mineList(60).filter(m => m.share < 0.999 && (group !== 'Country Mix' || m.base.group === 'Country Mix' || m.base.mix)).slice(0, 10);
+    const mineH = part.length < 2 ? '' : `<h3 class="sec">Sofort spielen: nur deine Griffe</h3><p class="note">Griffe, die du noch nicht kannst, spielt die App.</p>
+      <div class="hscroll fy">${part.map(m => `<button class="scard" data-mine="${esc(m.base.id)}">${cover(m.base, 'm')}<b>${esc(m.base.title)}</b><small>${esc(m.base.artist || '')}</small><span class="sctag">Du spielst ${pct(m.share)}</span></button>`).join('')}</div>`;
+    if (!pick.length || (mineH && now.length < 3)) return mineH;
+    return mineH + `<h3 class="sec">${now.length >= 3 ? 'Für dich: jetzt spielbar' : 'Für dich: fast spielbar'}</h3>
       <div class="hscroll fy">${pick.map(o => `<button class="scard" data-song="${esc(o.x.id)}">${cover(o.x, 'm')}<b>${esc(o.x.title)}</b><small>${esc(o.x.artist || '')}</small><span class="sctag">${o.a.lvLabel ? esc(o.a.lvLabel) : 'Original'}${o.miss ? ` · ${o.miss} neu` : ''}</span></button>`).join('')}</div>`;
   }
   function songSearchHTML() {
@@ -1191,13 +1256,14 @@
       const s = st.songs.find(x => x.id === d.dataset.del);
       return confirmSheet('Song löschen?', `„${s.title}“ wird von diesem Gerät entfernt.`, 'Löschen', () => { st.songs = st.songs.filter(x => x !== s); save(true); render(); });
     }
+    const mi = e.target.closest('[data-mine]'); if (mi) return openMine(mi.dataset.mine);
     const s = e.target.closest('[data-song]'); if (s) openSongWeg(s.dataset.song);
     });
   };
 
   VIEWS.werkzeuge = () => `<header class="top"><h1>Werkzeuge</h1></header>
     <section class="pad tools">
-      ${[['tuner', 'tuner', 'Stimmgerät', 'Automatische Saitenerkennung, Standardstimmung'],
+      ${[['tuner', 'tuner', 'Stimmen', 'Saite für Saite, in einer halben Minute. Auch als freies Stimmgerät'],
          ['griffe', 'star', 'Meine Griffe', 'Was sitzt und was du heute wiederholen solltest'],
          ['chords', 'grid', 'Griff-Bibliothek', 'Alle Griffe zum Anhören und Testen'],
          ['change', 'swap', 'Wechsel-Training', 'Eine Minute, zwei Akkorde, so viele Wechsel wie möglich'],
@@ -1210,29 +1276,21 @@
 
   function weekBars() {
     const goal = st.settings.goal, DN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-    const w = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - (6 - k)); return { n: DN[d.getDay()], m: Math.floor((st.days[dayKey(d)] || 0) / 60), today: k === 6 }; });
+    const w = [...Array(7)].map((_, k) => { const d = new Date(); d.setDate(d.getDate() - (6 - k)); return { n: DN[d.getDay()], m: Math.floor((st.days[dayKey(d)] || 0) / 60), ok: dayOk(dayKey(d)), today: k === 6 }; });
     const mx = Math.max(goal, ...w.map(x => x.m));
-    return w.map(x => `<div class="wd${x.m >= goal ? ' ok' : ''}${x.today ? ' today' : ''}" title="${x.m} Minuten"><b>${x.m || ''}</b><div class="wb"><i style="height:${Math.max(3, Math.round(100 * x.m / mx))}%"></i></div><span>${x.n}</span></div>`).join('') +
-      `<p class="wgoal">Tagesziel ${goal} Min · ${w.filter(x => x.m >= goal).length} von 7 Tagen geschafft</p>`;
+    return w.map(x => `<div class="wd${x.ok ? ' ok' : ''}${x.today ? ' today' : ''}" title="${x.m} Minuten"><b>${x.m || ''}</b><div class="wb"><i style="height:${Math.max(3, Math.round(100 * x.m / mx))}%"></i></div><span>${x.n}</span></div>`).join('') +
+      `<p class="wgoal">${w.filter(x => x.ok).length} von 7 Tagen geschafft. Ein Tag zählt ab ${goal} Minuten oder mit einem ganzen Training.</p>`;
   }
   VIEWS.ich = () => {
     const s = st.settings, lv = levelOf(st.xp), next = xpFor(lv + 1), prev = xpFor(lv);
     const total = Object.values(st.days).reduce((a, b) => a + b, 0);
-    let best = 0, run = 0;
-    Object.keys(st.days).sort().forEach((k, i, arr) => {
-      const ok = st.days[k] >= s.goal * 60;
-      const prevK = i ? arr[i - 1] : null;
-      const consecutive = prevK && (new Date(k) - new Date(prevK)) / 864e5 === 1;
-      run = ok ? (consecutive ? run + 1 : 1) : 0;
-      best = Math.max(best, run);
-    });
     return `<header class="top"><h1>Ich</h1></header>
     <section class="pad">
       <div class="stats">
         <div><b>${lv}</b><span>Stufe</span></div>
         <div><b>${st.xp}</b><span>XP · noch ${next - st.xp} bis Stufe ${lv + 1}</span></div>
         <div><b>${Math.round(total / 60)}</b><span>Minuten geübt</span></div>
-        <div><b>${Math.max(best, streak())}</b><span>längste Streak</span></div>
+        <div><b>${bestStreak()}</b><span>längste Streak</span></div>
       </div>
       <div class="xpbar"><i style="width:${Math.round(100 * (st.xp - prev) / (next - prev))}%"></i></div>
       <h3 class="sec">Diese Woche</h3>
@@ -1661,15 +1719,15 @@
       ${onDone ? '<button class="btn primary big wide" data-done>Gestimmt, weiter</button>' : ''}
     </div>`;
     const hist = [], good = {};
-    let holdStart = 0, holdStr = null;
+    let holdStart = 0, holdStr = null, muteUntil = 0;
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-ref]');
-      if (b) { A.unlock(); S.note(T.STRING_MIDI[6 - +b.dataset.ref], 0, 0.9); }
+      if (b) { A.unlock(); S.note(T.STRING_MIDI[6 - +b.dataset.ref], 0, 0.9); muteUntil = performance.now() + 2600; hist.length = 0; }
       if (e.target.closest('[data-done]')) onDone();
     });
     const id = setInterval(() => {
       updMeter(box);
-      if (!A.det) return;
+      if (!A.det || performance.now() < muteUntil) return;
       const det = A.det;
       const p = det.detectPitch(undefined, 60, 1100);
       const quiet = det.level < -58;
@@ -1699,7 +1757,129 @@
     }, 45);
     o.add(() => clearInterval(id));
   }
-  function openTuner() {
+  /* ================= Stimm-Check =================
+     Saite für Saite: zupfen, Abweichung sehen, nachdrehen, weiter. Stimmt alles, dauert es eine halbe Minute.
+     Schon 30 Cent daneben kosten ein Drittel der Griffe bei der Erkennung, deshalb steht er am Anfang des Trainings. */
+  const TUNE_OK = 8;    // Cent
+  const tunedToday = () => !!(st.tuned && st.tuned.day === dayKey() && !st.tuned.skip);
+  function stimmWidget(box, o, onDone, opt = {}) {
+    const first = Array(6).fill(null), ok = Array(6).fill(false), moved = Array(6).fill(false);
+    let cur = 0, list = [0, 1, 2, 3, 4, 5], pass = 1, hist = [], okRun = 0, muteUntil = 0, over = false, hold = 0, wrongN = 0;
+    box.innerHTML = `<div class="tuner stimm">
+      <div class="tn-note"><b>E</b><small></small></div>
+      <svg class="tn-gauge" viewBox="0 0 220 120" aria-hidden="true">
+        <path d="M20 110 A90 90 0 0 1 200 110" class="arc"/>
+        <path d="M95.9 21.1 A90 90 0 0 1 124.1 21.1" class="zone"/>
+        ${[-50, -25, 0, 25, 50].map(c => { const a = (c / 50) * 70 * Math.PI / 180; return `<line x1="${110 + 82 * Math.sin(a)}" y1="${110 - 82 * Math.cos(a)}" x2="${110 + 92 * Math.sin(a)}" y2="${110 - 92 * Math.cos(a)}" class="tick"/>`; }).join('')}
+        <line x1="110" y1="110" x2="110" y2="26" class="needle"/>
+        <circle cx="110" cy="110" r="6" class="hub"/>
+      </svg>
+      <div class="tn-cents" aria-live="polite"></div>
+      <div class="tn-strings">${[0, 1, 2, 3, 4, 5].map(i => `<button data-str="${i}" class="tstr"><b>${'EADGBe'[i]}</b><small>${6 - i}</small></button>`).join('')}</div>
+      <p class="note">${opt.why || 'Tippe auf eine Saite, um sie noch einmal zu prüfen.'}</p>
+      ${meterHTML()}
+      <div class="btnrow"><button class="btn" data-ref>${icon('ear')}Ton hören</button><button class="btn ghost" data-next1>Saite überspringen</button></div></div>`;
+    const root = $('.tuner', box), needle = c => $('.needle', box).setAttribute('transform', `rotate(${(Math.max(-50, Math.min(50, c)) / 50 * 70).toFixed(1)} 110 110)`);
+    const say = t => { $('.tn-cents', box).textContent = t; };
+    function show() {
+      hist = []; okRun = 0; wrongN = 0;
+      root.classList.remove('ok');
+      $('.tn-note b', box).textContent = 'EADGBe'[cur];
+      $('.tn-note small', box).textContent = `${6 - cur}. Saite${cur === 0 ? ', die dickste' : cur === 5 ? ', die dünnste' : ''}`;
+      needle(0);
+      say(`Zupf die ${U.SN[cur]}`);
+      $$('.tstr', box).forEach((b, i) => { b.classList.toggle('cur', i === cur); b.classList.toggle('done', ok[i]); });
+    }
+    function advance() {
+      const k = list.indexOf(cur), rest = [...list.slice(k + 1), ...list.slice(0, k)].filter(i => !ok[i]);
+      if (rest.length) { cur = rest[0]; return show(); }
+      // Neu gestimmte Nylonsaiten geben sofort wieder nach: diese noch einmal prüfen
+      const again = moved.map((m, i) => (m ? i : -1)).filter(i => i >= 0);
+      if (pass === 1 && again.length) {
+        pass = 2; list = again; again.forEach(i => { ok[i] = false; }); moved.fill(false); cur = again[0]; show();
+        say(`Noch einmal die ${U.SN[cur]}: Frisch gestimmte Saiten geben gern nach.`);
+        return;
+      }
+      end(false);
+    }
+    function end(skip) {
+      if (over) return;
+      over = true;
+      clearInterval(id);
+      const c = first.map(x => (x === null ? null : Math.round(x))), off = c.map((x, i) => [i, x]).filter(([, x]) => x !== null && Math.abs(x) > TUNE_OK);
+      st.tuned = Object.assign({ day: dayKey(), at: Date.now() }, skip && !c.some(x => x !== null) ? { skip: true } : { c });
+      save();
+      onDone({ skip, off, c });
+    }
+    root.addEventListener('click', e => {
+      if (over) return;
+      const b = e.target.closest('[data-str]');
+      if (b) { cur = +b.dataset.str; ok[cur] = false; if (!list.includes(cur)) list.push(cur); hold = 0; return show(); }
+      if (e.target.closest('[data-ref]')) {
+        // Den eigenen Ton aus dem Lautsprecher nicht als gestimmte Saite werten
+        A.unlock(); S.note(T.STRING_MIDI[cur], 0, 0.9);
+        muteUntil = performance.now() + 2600; hist = []; okRun = 0; say('Hör zu, dann zupf selbst.');
+      }
+      if (e.target.closest('[data-next1]')) { ok[cur] = true; hold = 0; advance(); }
+    });
+    const id = setInterval(() => {
+      updMeter(box);
+      const now = performance.now(), det = A.det;
+      if (!det || over || now < muteUntil || now < hold) return;
+      const on = det.onsets[det.onsets.length - 1], age = on ? (det.total - on.frame) / det.sr : 9;
+      // Direkt nach dem Zupfen klingt eine Saite etwas zu hoch: erst danach messen
+      if (det.level < -58 || age < det.pitchN / det.sr + 0.1) return;
+      const p = det.detectPitch(undefined, 60, 1100);
+      if (!p || p.clarity < 0.86) return;
+      const want = T.STRING_MIDI[cur], m = R.octaveFix(det, GTDSP.freqToMidi(p.freq), want), d = m - want;
+      if (Math.abs(d) > 3.3) {
+        // Andere Saite erwischt? Erst nach mehreren gleichen Messungen melden
+        let k = -1;
+        T.STRING_MIDI.forEach((x, i) => { if (Math.abs(m - x) < 1.3) k = i; });
+        if (++wrongN >= 4) { root.classList.remove('ok'); say(k >= 0 && k !== cur ? `Das war die ${U.SN[k]}. Zupf die ${U.SN[cur]}.` : `Weit daneben. Dreh erst grob, bis der Ton passt (Knopf „Ton hören“).`); }
+        return;
+      }
+      wrongN = 0;
+      hist.push(d * 100);
+      if (hist.length > 5) hist.shift();
+      if (hist.length < 3) return;
+      const med = hist.slice().sort((a, b) => a - b)[hist.length >> 1], a = Math.abs(med);
+      if (first[cur] === null && hist.length >= 4) first[cur] = med;
+      if (first[cur] !== null && Math.abs(first[cur]) > 25) moved[cur] = pass === 1;
+      needle(med);
+      const good = a <= TUNE_OK;
+      root.classList.toggle('ok', good);
+      say(good ? 'Passt!' : a > 60 ? `${med < 0 ? 'Deutlich zu tief: Wirbel fester drehen' : 'Deutlich zu hoch: Wirbel lockern'}` : `${Math.round(a)} Cent zu ${med < 0 ? 'tief, Wirbel etwas fester' : 'hoch, Wirbel etwas lockerer'}`);
+      okRun = good ? okRun + 1 : 0;
+      if (okRun >= 6) {
+        ok[cur] = true;
+        $$('.tstr', box)[cur].classList.add('done');
+        hold = now + 650;
+        const c0 = cur;
+        setTimeout(() => { if (!over && cur === c0 && ok[c0]) advance(); }, 600);
+        okRun = -99;
+      }
+    }, 45);
+    o.add(() => { over = true; clearInterval(id); });
+    show();
+    return { skip: () => end(true) };
+  }
+  const tuneSummary = r => r.skip ? 'Übersprungen.' : !r.off.length ? 'Alle Saiten stimmen.' : `Nachgestimmt: ${r.off.map(([i, c]) => `${'EADGBe'[i]} (${c > 0 ? '+' : '−'}${Math.abs(c)} Cent)`).join(', ')}.`;
+  function openStimm(onClose, workout) {
+    const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Stimmen</h2><button class="link" data-skipall>${workout ? 'Überspringen' : 'Frei'}</button></header><div class="ovb"></div>`, { practice: true, onClose });
+    const body = $('.ovb', o.el), sk = $('[data-skipall]', o.el);
+    let w = null;
+    const done = r => {
+      sk.remove();
+      body.innerHTML = `<div class="step done"><div class="gate-ic okic">${icon('check')}</div><h2>${r.skip ? 'Weiter geht’s' : 'Gestimmt'}</h2><p class="lead">${esc(tuneSummary(r))}</p>${workout ? workoutFoot() : '<div class="btnrow"><button class="btn primary big" data-close>Fertig</button></div>'}</div>`;
+    };
+    sk.addEventListener('click', () => { if (!workout) { o.close(); return openTuner(true); } if (w) w.skip(); else { st.tuned = { day: dayKey(), at: Date.now(), skip: true }; save(); done({ skip: true, off: [] }); } });
+    micGate(body, () => { w = stimmWidget(body, o, done); });
+    return o;
+  }
+  // free: einzelne Töne frei anzeigen, ohne Führung
+  function openTuner(free) {
+    if (!free) return openStimm();
     const o = overlay('full', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Stimmgerät</h2><span></span></header><div class="ovb"></div>`, { practice: true });
     micGate($('.ovb', o.el), () => tunerWidget($('.ovb', o.el), o));
   }
@@ -2173,8 +2353,10 @@
       capo: opts.capo !== undefined && opts.capo !== null ? opts.capo : (song.capo || 0),
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
       view: opts.rhythm ? 'band' : (st.settings.view || 'band'),
+      mine: !!opts.mine,   // Nur deine Griffe: unbekannte Griffe spielt die App
       loop: null       // { a, b, ramp, start, n }: Teile a bis b in Schleife
     };
+    let share = 1, wAuto = null, autoT = [];
     const loopOk = !opts.rhythm && !opts.lock;
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
@@ -2234,11 +2416,20 @@
 
     function rebuild() {
       full = timeline(song, P.capo);
+      share = 1;
+      if (P.mine) {
+        const known = knownChords();
+        let a = 0, t = 0;
+        for (const e of full.events) { if (e.nc) continue; e.auto = !known.has(e.c); t += e.dur; if (!e.auto) a += e.dur; }
+        share = t ? a / t : 1;
+      }
       tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
       box._dbg = { tl, hits, P, loopPass, showResult, listenDone, tr: () => tr };
       wList = [];
-      for (const e of tl.events) { if (e.nc || !e.tgt) continue; const l = wList[wList.length - 1]; if (l && l.c === e.c) continue; wList.push(e); }
+      let lastC = null;
+      for (const e of tl.events) { if (e.nc || !e.tgt) continue; if (e.auto) { lastC = null; continue; } if (lastC === e.c) continue; lastC = e.c; wList.push(e); }
+      wAuto = null; autoT.forEach(clearTimeout); autoT = [];
       tl.events.forEach(e => { e.frames = 0; e.ok = 0; });
       strums = []; gaugeReset();
       metaText();
@@ -2247,7 +2438,8 @@
       if (lb) { lb.classList.toggle('on', !!P.loop); lb.setAttribute('aria-pressed', String(!!P.loop)); }
       const sm = $('.shmeta', box);
       if (sm) sm.textContent = [song.artist, song.year, P.capo ? `Kapo ${P.capo}. Bund` : 'ohne Kapo', song.approx ? 'Taktlängen angenähert' : '', song.tip || ''].filter(Boolean).join(' · ');
-      $$('.shbody .ch', box).forEach(el => el.classList.remove('now', 'done', 'ok', 'bad'));
+      $$('.shbody .ch', box).forEach(el => el.classList.remove('now', 'done', 'ok', 'bad', 'auto'));
+      if (P.mine) for (const e of tl.events) if (e.auto) for (const r of e.refs) { const el = refEl(r.ref); if (el) el.classList.add('auto'); }
       curRef = null; lastEvI = -1;
       setView(P.view);
       $$('[data-mode]', box).forEach(b => b.classList.toggle('on', b.dataset.mode === P.mode));
@@ -2257,14 +2449,15 @@
       setChord(P.mode === 'wait' ? wList[0] : tl.events[0], P.mode === 'wait' ? wList[1] : tl.events[1]);
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
       if (e0) markRef(e0.refs[0].ref, true);
-      msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
+      if (P.mine && share < 0.999 && P.mode !== 'listen') msg(`Du spielst ${pct(share)}, die grauen Griffe übernimmt die App.`);
+      else msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
     function metaText() {
       $('.pmeta', box).textContent = P.loop ? `Schleife: ${loopName()} · ${P.loop.n + 1}. Durchgang${ytS ? '' : ` · ${Math.round(P.tempo * 100)} %`}`
         : ytS ? `Original von YouTube${P.capo ? ' · Kapo ' + P.capo : ''}${(P.ytRate || 1) !== 1 ? ` · ${Math.round(P.ytRate * 100)} % Tempo` : ''}`
-        : `${song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
+        : `${P.mine ? 'Nur deine Griffe · ' : song.key ? 'Tonart ' + song.key + ' · ' : ''}${P.capo ? 'Kapo ' + P.capo + ' · ' : ''}${bpm()} BPM · ${tl.beats}/4`;
       tchip();
     }
     function setView(v) {
@@ -2300,17 +2493,27 @@
       const el = refEl(ref);
       if (el) { el.classList.add('now'); scrollToRef(ref, instant); }
     }
+    const nextMine = ev => { for (let j = tl.events.indexOf(ev) + 1; j < tl.events.length; j++) { const e = tl.events[j]; if (!e.nc && !e.auto) return e; } return null; };
     function markEvent(ev, cls) { if (ev && ev.refs) for (const r of ev.refs) { const el = refEl(r.ref); if (el) { el.classList.remove('ok', 'bad', 'done'); el.classList.add(cls); } } }
     function setChord(ev, nx) {
       if (ev === curEv) return;
       curEv = ev;
       const n = $('.pnow', box), x = $('.pnext', box), lefty = st.settings.lefty;
+      // Spielt gerade die App, zeigt das große Griffbild schon deinen nächsten Griff
+      const auto = !!(ev && ev.auto), nm = auto ? nextMine(ev) : null, big = auto ? nm : ev;
+      $('.lbl', n).textContent = auto ? 'App spielt' : 'Jetzt';
+      n.classList.toggle('auto', auto);
       $('.cname', n).innerHTML = ev ? (ev.c === 'N.C.' ? 'Pause' : U.cnH(ev.c)) : '–';
-      n.style.setProperty('--cc', ev && !ev.nc ? U.chordColor(ev.c) : 'var(--line)');
-      $('.pneck', box).innerHTML = ev && !ev.nc ? U.diagram(ev.c, { lefty }) : '';
+      n.style.setProperty('--cc', ev && !ev.nc && !auto ? U.chordColor(ev.c) : 'var(--line)');
+      $('.pneck', box).innerHTML = big && !big.nc ? U.diagram(big.c, { lefty }) : '';
+      if (nm) nx = nm;
+      $('.lbl', x).textContent = nm ? 'Gleich du' : 'Danach';
+      x.classList.toggle('ready', !!nm);
+      const nxa = !!(nx && nx.auto);
+      x.classList.toggle('auto', nxa);
       $('.cname', x).innerHTML = nx ? (nx.c === 'N.C.' ? 'Pause' : U.cnH(nx.c)) : '–';
-      x.style.setProperty('--cc', nx && !nx.nc ? U.chordColor(nx.c) : 'var(--line)');
-      $('.cdiag', x).innerHTML = nx && !nx.nc ? U.diagram(nx.c, { lefty, compact: true }) : '';
+      x.style.setProperty('--cc', nx && !nx.nc && !nxa ? U.chordColor(nx.c) : 'var(--line)');
+      $('.cdiag', x).innerHTML = nxa ? '<small class="papp">App</small>' : nx && !nx.nc ? U.diagram(nx.c, { lefty, compact: true }) : '';
     }
     function msg(t, kind = '') { const m = $('.msg', box); m.textContent = t; m.className = 'msg ' + kind; }
     // dunkle oder helle Schrift auf einer Farbe
@@ -2360,19 +2563,24 @@
       for (const e of tl.events) {
         const xa = X(e.start), xb = X(e.start + e.dur);
         if (xb < -30 || xa > W + 30) continue;
-        const cur = P.mode === 'wait' ? wList[wIdx] === e : (beat >= e.start && beat < e.start + e.dur);
+        const cur = P.mode === 'wait' ? (wAuto ? wAuto === e : wList[wIdx] === e) : (beat >= e.start && beat < e.start + e.dur);
         const doneUntil = P.mode === 'wait' ? (wList[wIdx] ? wList[wIdx].start : tl.total) : beat;
         const past = e.start + e.dur <= doneUntil && (P.mode !== 'wait' || wIdx > 0);
         let res = null;
-        if (past && e.tgt) res = P.mode === 'wait' ? 'ok' : (e.frames > 0 ? (e.ok / Math.max(1, e.frames * 0.5) >= 0.5 ? 'ok' : 'bad') : null);
-        const col = e.nc ? '#8a8f98' : U.chordColor(e.c);
+        if (past && e.tgt && !e.auto) res = P.mode === 'wait' ? 'ok' : (e.frames > 0 ? (e.ok / Math.max(1, e.frames * 0.5) >= 0.5 ? 'ok' : 'bad') : null);
+        const col = e.nc || e.auto ? '#8a8f98' : U.chordColor(e.c);
         const bc = res === 'ok' ? colors['--ok'] : res === 'bad' ? colors['--bad'] : col;
         g2.globalAlpha = cur ? 0.36 : past ? 0.16 : 0.24;
         g2.fillStyle = bc;
         rr(xa + 2, laneTop - sy * 0.62, Math.max(10, xb - xa - 4), (laneBot - laneTop) + sy * 1.24, 10); g2.fill();
         g2.globalAlpha = past ? 0.6 : 1;
         g2.strokeStyle = bc; g2.lineWidth = cur ? 3.5 : 1.6; g2.stroke();
-        if (!e.nc) {
+        if (e.auto) {
+          // Diesen Griff spielt die App: kein Griffbild, nur der Hinweis
+          g2.fillStyle = 'rgba(255,238,210,0.75)'; g2.font = `700 ${Math.round(Math.max(12, Math.min(15, sy * 0.6)))}px ${fbody}`; g2.textAlign = 'center';
+          const mx = Math.max(xa + 26, Math.min(xb - 26, Math.max(xa + (xb - xa) / 2, Math.min(xb - 30, x0 + 34))));
+          if (xb - xa > 44) g2.fillText('App', mx, (laneTop + laneBot) / 2);
+        } else if (!e.nc) {
           const sh = T.shapeFor(e.c);
           // Griff bleibt an der Jetzt-Linie stehen, solange der Akkord läuft
           const cx = cur ? Math.min(Math.max(xa + r + 7, x0 + r + 10), Math.max(xa + r + 7, xb - r - 7)) : xa + r + 7;
@@ -2478,6 +2686,7 @@
       S.setLevels({ drums: 0.75 * vol, bass: (st.settings.headphones ? 0.7 : 0.45) * vol, click: opts.rhythm ? 0.9 : 0.6, guitar: 0.8 });
       const listen = P.mode === 'listen';
       if (listen || st.settings.headphones) S.warmGuitar([...new Set(tl.events.flatMap(e => e.midi || []))]);
+      else if (P.mine) S.warmGuitar([...new Set(tl.events.flatMap(e => (e.auto ? e.midi : null) || []))]);
       tr = new S.Transport(tl, {
         bpm: bpm(), groove: opts.rhythm ? 'click' : song.groove || 'two', countIn: 1,
         click: P.click || opts.rhythm, bass: P.bass || listen, drums: P.drums && !opts.rhythm, guide: listen || (P.guide && st.settings.headphones),
@@ -2486,6 +2695,7 @@
       });
       tr.start(from || 0);
       state = 'run';
+      if (P.mine) msg('');
       $('[data-go]', box).innerHTML = icon('pause') + 'Pause';
       if (A.det) { seen = new Set(A.det.onsets.map(x => x.frame)); pend = []; }
       loop();
@@ -2505,7 +2715,7 @@
         const rr = ev.refs.find(r => beat >= r.start && beat < r.start + r.dur) || ev.refs[0];
         if (P.view === 'blatt' && beat >= 0) markRef(rr.ref);
         if (ei !== lastEvI) {
-          if (lastEvI >= 0 && P.mode === 'play') { const pe = tl.events[lastEvI]; if (pe.tgt) markEvent(pe, pe.frames && pe.ok / Math.max(1, pe.frames * 0.5) >= 0.5 ? 'ok' : 'bad'); }
+          if (lastEvI >= 0 && P.mode === 'play') { const pe = tl.events[lastEvI]; if (pe.tgt && !pe.auto) markEvent(pe, pe.frames && pe.ok / Math.max(1, pe.frames * 0.5) >= 0.5 ? 'ok' : 'bad'); }
           lastEvI = ei;
         }
       }
@@ -2527,7 +2737,7 @@
         // verklingt, das ist kein Fehlgriff).
         let lastOn = -1e12;
         for (const o of det.onsets) if (o.frame <= det.total && o.frame > lastOn) lastOn = o.frame;
-        if (e && e.tgt && tr.beatAt(A.playedAt(w0)) >= e.start && w0 >= lastOn + 0.03 * det.sr && a.db > -60) {
+        if (e && e.tgt && !e.auto && tr.beatAt(A.playedAt(w0)) >= e.start && w0 >= lastOn + 0.03 * det.sr && a.db > -60) {
           e.frames++;
           const m = R.judge(a.chroma, e.tgt, st.settings.sens);
           if (m.ok) e.ok++;
@@ -2544,6 +2754,8 @@
         const b = tr.beatAt(A.playedAt(on.frame));
         let best = null, bd = 1e9;
         for (const h of hits) { if (h.res) continue; const d = (b - h.at) * spb; if (Math.abs(d) < Math.abs(bd)) { bd = d; best = h; } }
+        // Anschläge der App-Gitarre aus dem Lautsprecher sind nicht deine
+        if (P.mine && !(best && Math.abs(bd) <= 0.17)) { const ea = eventAt(tl, b + 0.06 / spb); if (ea && ea.auto) return false; }
         if (best && Math.abs(bd) <= 0.17) {
           best.res = Math.abs(bd) <= 0.075 ? 'perfect' : 'good';
           best.dt = bd;
@@ -2693,7 +2905,7 @@
         if (opts.onDone) return listenDone();
         $('[data-go]', box).innerHTML = icon('play') + 'Nochmal'; msg('Jetzt du: Warten oder Im Takt.'); return;
       }
-      const evs = tl.events.filter(e => e.tgt);
+      const evs = tl.events.filter(e => e.tgt && !e.auto);
       let cs = 0;
       for (const e of evs) cs += Math.min(1, e.ok / Math.max(1, e.frames * 0.5));
       const chordAcc = evs.length ? cs / evs.length : 1;
@@ -2715,7 +2927,7 @@
       if (worst && wr < 0.5) {
         const k = tl.events.indexOf(worst);
         let prev = null;
-        for (let j = k - 1; j >= 0; j--) if (!tl.events[j].nc && tl.events[j].c !== worst.c) { prev = tl.events[j].c; break; }
+        for (let j = k - 1; j >= 0; j--) if (!tl.events[j].nc && !tl.events[j].auto && tl.events[j].c !== worst.c) { prev = tl.events[j].c; break; }
         spot = { a: prev, b: worst.c, sec: secOf(worst), fi: worst.fi };
       }
       // Trefferquote pro Griff (fürs Ergebnis und fürs Wiederholen)
@@ -2741,7 +2953,7 @@
       const step = () => {
         raf = requestAnimationFrame(step);
         if (state !== 'run') return;
-        const target = wList[wIdx] ? wList[wIdx].start : tl.total;
+        const target = wAuto ? wAuto.start : wList[wIdx] ? wList[wIdx].start : tl.total;
         shown += (target - shown) * 0.18;
         wOff = shown;
         if (P.view === 'band') draw(shown);
@@ -2753,7 +2965,7 @@
         const s = wChk.update();
         if (s === 'ok') {
           const now = performance.now();
-          if (wIdx > 0) { const dt = (now - wT0) / 1000; wTimes.push(dt); wPairs.push([wList[wIdx - 1].c, wList[wIdx].c, dt, wList[wIdx]]); recordChange(wList[wIdx - 1].c, wList[wIdx].c, dt); }
+          if (wIdx > 0 && !wSkip) { const dt = (now - wT0) / 1000; wTimes.push(dt); wPairs.push([wList[wIdx - 1].c, wList[wIdx].c, dt, wList[wIdx]]); recordChange(wList[wIdx - 1].c, wList[wIdx].c, dt); }
           wT0 = now;
           feedback(wIdx === 0 ? 'Los geht’s' : 'Richtig!', 'good');
           const doneUntil = wList[wIdx + 1] ? wList[wIdx + 1].start : tl.total;
@@ -2761,7 +2973,9 @@
           wIdx++;
           $('.score', box).textContent = `${Math.min(wIdx, wList.length)} / ${wList.length}`;
           if (wIdx >= wList.length) { clearInterval(id); return finishWait(); }
-          armWait();
+          const mid = P.mine ? tl.events.filter(e => e.auto && e.start >= wList[wIdx - 1].start && e.start < wList[wIdx].start) : [];
+          wSkip = mid.length > 0;
+          if (wSkip) appPlays(mid); else armWait();
         } else if (s === 'wrong' && (wChk.hint || wChk.missing !== null)) {
           msg(toneHint(wChk, wList[wIdx].c, P.capo) || hintText(wChk.hint, wList[wIdx].c), 'bad');
         }
@@ -2769,7 +2983,20 @@
       o.add(() => clearInterval(id));
       stopWaitTimer = () => clearInterval(id);
     }
-    let stopWaitTimer = null;
+    let stopWaitTimer = null, wSkip = false;
+    // Die App spielt ihre Griffe im Tempo des Songs, höchstens zwei Takte lang, dann bist du wieder dran
+    function appPlays(list) {
+      wChk = null;
+      const spb = 60 / bpm(), c = S.ctx();
+      let t = 0.12;
+      for (const e of list) {
+        const d = Math.min(e.dur, tl.beats * 2);
+        autoT.push(setTimeout(() => { wAuto = e; setChord(e, tl.events[tl.events.indexOf(e) + 1]); markRef(e.refs[0].ref); if (!fb) msg('App spielt'); }, t * 1000));
+        if (c && e.midi) for (let b = 0; b < d; b += tl.beats === 3 ? 3 : 2) S.strum(e.midi, c.currentTime + t + b * spb, 'down', 0.4, 0.016);
+        t += d * spb;
+      }
+      autoT.push(setTimeout(() => { wAuto = null; if (state === 'run' || state === 'paused') { wT0 = performance.now(); armWait(); } }, t * 1000));
+    }
     function hintText(h, target) {
       if (!h) return '';
       const tn = U.cn(target);
@@ -2854,9 +3081,14 @@
     function showResult(r) {
       r.tempo = P.tempo;
       let aw = { gain: 0, levelUp: false };
-      const prev = opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
+      // Teilweise von der App gespielt oder gekürzt: eigene Wertung, damit der Song nicht als geschafft gilt
+      const mid = opts.mine || (baseOf(song) || song).id, m0 = P.mine ? st.mine[mid] || { n: 0, stars: 0, share: 0 } : null;
+      const part = P.mine && share < 0.999, own = part || (P.mine && String(song.id).includes('#')), was = m0 && m0.n ? m0.share : null;
+      const prev = own ? m0.stars : opts.standalone && !opts.rhythm ? ((st.songStats[song.id] || {}).stars || 0) : 3;
       const best = r.stars >= 2 && r.stars > prev;
-      if (!opts.rhythm && opts.standalone) aw = award('song', song.id, r.stars);
+      if (m0) st.mine[mid] = { n: m0.n + 1, stars: Math.max(m0.stars, r.stars), share: Math.max(m0.share, share), last: Date.now() };
+      if (own) { aw = { gain: 5 + 5 * r.stars, levelUp: false }; addXP(aw.gain); }
+      else if (!opts.rhythm && opts.standalone) aw = award('song', song.id, r.stars);
       if (r.mode === 'play' && !opts.rhythm && r.stars >= 2) track('takt');
       if (r.stars === 3) track('sterne');
       // Fortschritt sichtbar machen: besser als der Durchgang eben?
@@ -2873,6 +3105,7 @@
         <h3>${r.stars === 3 ? 'Klasse!' : r.stars === 2 ? 'Gut gespielt' : r.stars === 1 ? 'Geschafft' : 'Dranbleiben'}</h3>
         ${r.mode === 'wait' ? `<p>Ø ${r.avg.toFixed(1).replace('.', ',')} Sekunden pro Wechsel. ${r.stars < 3 ? 'Unter 1,8 s gibt es drei Sterne.' : ''}</p>`
           : `<div class="rbars"><div><span>Griffe</span><i style="--v:${Math.round(r.chordAcc * 100)}%"></i><b>${Math.round(r.chordAcc * 100)} %</b></div><div><span>Timing</span><i style="--v:${Math.round(r.timing * 100)}%"></i><b>${Math.round(r.timing * 100)} %</b></div></div>${timingLine(r.tstats)}${r.combo >= 4 ? `<p class="rcombo">Längste Serie: <b>${r.combo}</b> Treffer</p>` : ''}${upsLine(r.ups)}`}
+        ${part ? `<p class="minep"><b>${pct(share)}</b> des Songs hast du selbst gespielt${was !== null && share > was + 0.02 ? `, beim letzten Mal waren es ${pct(was)}` : ''}. ${(() => { const mi = songChords(song).filter(c => !knownChords().has(c)); return mi.length ? `Den Rest schaffst du mit ${U.cnList(mi.slice(0, 4))}.` : ''; })()}</p>` : ''}
         ${r.byChord && r.byChord.length >= 2 ? `<div class="cacc" aria-label="Treffer pro Griff">${r.byChord.slice(0, 6).map(x => `<button class="cac ${x.acc < 0.5 ? 'bad' : x.acc < 0.75 ? 'mid' : 'good'}" data-ctest="${esc(x.c)}">${U.cnH(x.c)}<b>${Math.round(x.acc * 100)} %</b></button>`).join('')}</div>` : ''}
         ${r.stars === 0 && opts.onDone ? '<p class="note">Jeder Durchgang zählt. Du kannst auch weitermachen und später zurückkommen.</p>' : ''}
         ${r.spot && r.spot.a ? `<div class="spot"><div><b>Hier hakt es noch</b><span><em>${esc(U.cn(r.spot.a))} → ${esc(U.cn(r.spot.b))}</em>${r.spot.sec ? ' · ' + esc(r.spot.sec) : ''} · ${r.spot.t ? fmt1(r.spot.t) + ' s für den Wechsel' : 'viele Fehlgriffe'}</span>${changeTip(r.spot.a, r.spot.b, 1) ? `<small class="stip">${esc(changeTip(r.spot.a, r.spot.b, 1))}</small>` : ''}</div><span class="spotb"><button class="btn" data-drill>${icon('swap')}Wechsel</button>${loopOk && r.spot.fi !== undefined ? `<button class="btn" data-spotloop>${icon('loop')}Schleife</button>` : ''}</span></div>` : ''}
@@ -2881,8 +3114,8 @@
         <div class="btnrow">
           ${ease ? `<button class="btn" data-slower>${icon('metro')}Langsamer (${Math.round(slower * 100)} %)</button>` : ''}
           <button class="btn" data-again>${icon('restart')}Nochmal</button>
-          ${opts.onDone ? '<button class="btn primary" data-next>Weiter</button>' : r.mode === 'wait' ? '<button class="btn primary" data-totakt>Im Takt spielen</button>' : `<button class="btn primary" data-close>Fertig</button>`}
-        </div></div>`;
+          ${opts.workout ? '' : opts.onDone ? '<button class="btn primary" data-next>Weiter</button>' : r.mode === 'wait' ? '<button class="btn primary" data-totakt>Im Takt spielen</button>' : `<button class="btn primary" data-close>Fertig</button>`}
+        </div>${opts.workout ? workoutFoot() : ''}</div>`;
       celebrate(r.stars, r.stars === 3 || best);
       sheet.onclick = e => {
         if (e.target.closest('[data-slower]')) { sheet.hidden = true; P.tempo = slower; reset(); msg(`Jetzt mit ${Math.round(slower * 100)} % Tempo. Tipp auf Start.`); return; }
@@ -3001,7 +3234,7 @@
       if (tr) { tr.stop(); tr = null; }
       if (stopWaitTimer) { stopWaitTimer(); stopWaitTimer = null; }
       cancelAnimationFrame(raf);
-      state = 'idle'; wOff = 0;
+      state = 'idle'; wOff = 0; wSkip = false;
       $('[data-go]', box).innerHTML = icon('play') + 'Start';
       rebuild();
     }
@@ -3092,6 +3325,7 @@
         ${opts.lock ? `<p class="note">Anschlag und Kapo gibt diese Etappe vor. Das Tempo stellst du oben rechts ein.</p>` : `<label class="fl">Tempo <output>${Math.round(P.tempo * 100)} % · ${bpm()} BPM</output><input type="range" min="0.4" max="1.2" step="0.05" value="${P.tempo}" data-k="tempo"></label>
         <label class="fl">Anschlag<select data-k="pattern">${Object.entries(DATA.PATTERNS).map(([k, v]) => `<option value="${k}" ${k === P.pattern ? 'selected' : ''}>${v.name}</option>`).join('')}</select></label>
         ${isImport || song.capo ? `<label class="fl">Kapo<select data-k="capo">${[0, 1, 2, 3, 4, 5, 6, 7].map(c => `<option value="${c}" ${c === P.capo ? 'selected' : ''}>${c ? c + '. Bund' : 'ohne'}</option>`).join('')}</select></label>` : ''}`}
+        ${!opts.lock && !opts.rhythm && (P.mine || (mineShare(song) < 0.999 && mineShare(song) > 0)) ? `<label class="tg"><input type="checkbox" data-k="mine" ${P.mine ? 'checked' : ''}><span>Nur deine Griffe <small>Griffe, die du noch nicht kannst, spielt die App</small></span></label>` : ''}
         <label class="tg"><input type="checkbox" data-k="drums" ${P.drums ? 'checked' : ''}><span>Drums</span></label>
         <label class="tg"><input type="checkbox" data-k="bass" ${P.bass ? 'checked' : ''}><span>Bass <small>Über den Lautsprecher leiser, damit die Erkennung sauber bleibt</small></span></label>
         <label class="tg"><input type="checkbox" data-k="click" ${P.click ? 'checked' : ''}><span>Klick</span></label>
@@ -3103,7 +3337,7 @@
         const v = e.target.type === 'checkbox' ? e.target.checked : e.target.tagName === 'SELECT' && k !== 'pattern' ? +e.target.value : e.target.type === 'range' ? +e.target.value : e.target.value;
         P[k] = v;
         if (k === 'tempo') { if (!opts.lock && !opts.rhythm) { st.tempo[song.id] = v; save(); } e.target.previousElementSibling.textContent = `${Math.round(v * 100)} % · ${bpm()} BPM`; tchip(); }
-        if (['tempo', 'pattern', 'capo'].includes(k)) reset();
+        if (['tempo', 'pattern', 'capo', 'mine'].includes(k)) reset();
       };
       sh.onchange = sh.oninput;
     }
@@ -3221,7 +3455,7 @@
       return { tune: 'Stimmen', chord: `${U.cn(s.chord)} anschlagen`, check: `${U.cn(s.chord)}: Saite für Saite`, change: `Wechsel ${s.chords ? U.cnList(s.chords, ' ↔ ') : ''}`, rhythm: 'Im Takt', song: (s.songObj || findSong(s.song) || {}).title || 'Song', notes: 'Töne' }[s.t] || '';
     }
     function runStep(s, ex, nx) {
-      if (s.t === 'tune') return tunerWidget(ex, sub, () => nx(1));
+      if (s.t === 'tune') { const w = stimmWidget(ex, sub, () => nx(1)); const sk = $('[data-skip]', body); if (sk) sk.addEventListener('click', () => w.skip()); return; }
       if (s.t === 'notes') {
         let k = 0, chk = null;
         ex.innerHTML = `<div class="notes"><div class="neckbox"></div><p class="nlabel"></p><div class="ndots">${s.seq.map(() => '<i></i>').join('')}</div><p class="msg">Zupf den Ton</p>${meterHTML()}</div>`;
@@ -3277,10 +3511,12 @@
           h.hidden = false;
           // Kasten ins Bild holen (quer und auf kleinen Handys liegt er sonst unter dem Rand)
           requestAnimationFrame(() => { try { h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { /* alte Browser */ } });
-          h.innerHTML = `<b>Klappt noch nicht? Ganz normal am Anfang.</b><p>${esc(chordTip(s.chord))}</p>
-            <div class="btnrow"><button class="btn primary" data-hgc>${icon('tuner')}Saite für Saite prüfen</button>${st.settings.sens < 1.35 ? '<button class="btn" data-hloose>Erkennung lockerer</button>' : ''}<button class="btn ghost" data-hlater>Später üben</button></div>`;
-          h.addEventListener('click', e => {
+          const tuneFirst = !tunedToday();
+          h.innerHTML = `<b>${tuneFirst ? 'Klappt noch nicht? Oft ist nur die Gitarre verstimmt.' : 'Klappt noch nicht? Ganz normal am Anfang.'}</b><p>${tuneFirst ? 'Nylonsaiten verstimmen sich über Nacht. Dann erkennt GuitarPal auch richtige Griffe nicht.' : esc(chordTip(s.chord))}</p>
+            <div class="btnrow">${tuneFirst ? `<button class="btn primary" data-htune>${icon('tuner')}Erst stimmen</button>` : ''}<button class="btn${tuneFirst ? '' : ' primary'}" data-hgc>${icon('tuner')}Saite für Saite prüfen</button>${st.settings.sens < 1.35 ? '<button class="btn" data-hloose>Erkennung lockerer</button>' : ''}<button class="btn ghost" data-hlater>Später üben</button></div>`;
+          h.onclick = e => {
             if (e.target.closest('[data-hgc]')) openStringCheck(s.chord, capo, () => chk.rearm(0.3));
+            if (e.target.closest('[data-htune]')) { h.hidden = true; helped = false; misses = 0; openStimm(() => { lastOk = performance.now(); chk.rearm(0.3); }); return; }
             const lo = e.target.closest('[data-hloose]');
             if (lo) {
               st.settings.sens = Math.min(1.4, Math.round((st.settings.sens + 0.2) * 10) / 10);
@@ -3291,7 +3527,7 @@
               U.toast('Erkennung etwas lockerer. Zurückstellen kannst du unter „Ich“.');
             }
             if (e.target.closest('[data-hlater]')) { clearInterval(id); revChord(s.chord, 'bad'); nx(0.5); }
-          });
+          };
         };
         let hold = 0;
         const id = setInterval(() => {
@@ -3365,7 +3601,7 @@
         if (stars === 3) track('sterne');
         body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${cfg.kind === 'warmup' ? 'Aufgewärmt' : 'Gut geübt'}</h2>
           <p class="lead">+${cfg.kind === 'warmup' ? 15 : 5} XP. ${cfg.kind === 'warmup' ? 'Die Finger sind warm, jetzt macht der Song-Weg mehr Spaß.' : 'Diese Stelle sitzt jetzt besser. Probier sie gleich im Song.'}</p>
-          <div class="btnrow"><button class="btn primary big" data-close>${cfg.workout ? 'Weiter im Training' : cfg.kind === 'warmup' ? 'Fertig' : 'Zurück zum Song'}</button></div></div>`;
+          ${cfg.workout ? workoutFoot() : `<div class="btnrow"><button class="btn primary big" data-close>${cfg.kind === 'warmup' ? 'Fertig' : 'Zurück zum Song'}</button></div>`}</div>`;
         celebrate(stars, false);
         return;
       }
@@ -3381,7 +3617,7 @@
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${esc(lesson.title)}</h2>
         <p class="lead">Lektion geschafft. +${aw.gain} XP${aw.levelUp ? ', neue Stufe!' : ''}</p>
         ${nxt}
-        <div class="btnrow">${nn ? `<button class="btn primary big" data-nn>${icon(nn.kind === 'song' ? 'music' : 'play')}${nn.kind === 'song' ? 'Weiter zum Song' : 'Weiter'}</button>` : ''}<button class="btn big${cfg.workout ? ' primary' : ''}" data-close>${cfg.workout ? 'Weiter im Training' : 'Fertig'}</button></div></div>`;
+        ${cfg.workout ? workoutFoot() : `<div class="btnrow">${nn ? `<button class="btn primary big" data-nn>${icon(nn.kind === 'song' ? 'music' : 'play')}${nn.kind === 'song' ? 'Weiter zum Song' : 'Weiter'}</button>` : ''}<button class="btn big" data-close>Fertig</button></div>`}</div>`;
       celebrate(stars, stars === 3 || !prevL);
       const b = $('[data-nn]', body);
       if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openNode(nn), 250); });
@@ -3394,14 +3630,14 @@
       const txt = `${stars} ${stars === 1 ? 'Stern' : 'Sterne'} mit ${Math.round(got * 100)} % Tempo, +5 XP. Die Etappe zählt ab ${Math.round(need * 100)} %.${stars >= 2 && up < need ? ` Probier als Nächstes ${Math.round(up * 100)} %.` : ''}`;
       body.innerHTML = `<div class="step done"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
         <p class="lead">${esc(txt)}</p>
-        <div class="btnrow">${stars >= 2 ? `<button class="btn primary big" data-tp="${need}">${icon('play')}Mit ${Math.round(need * 100)} % spielen</button>` : ''}
+        ${cfg.workout ? workoutFoot(`<button class="btn big" data-tp="${stars >= 2 ? need : got}" data-wagain>${icon('restart')}Nochmal mit ${Math.round((stars >= 2 ? need : got) * 100)} %</button>`) : `<div class="btnrow">${stars >= 2 ? `<button class="btn primary big" data-tp="${need}">${icon('play')}Mit ${Math.round(need * 100)} % spielen</button>` : ''}
           <button class="btn${stars >= 2 ? '' : ' primary'} big" data-tp="${stars >= 2 ? up : got}">${icon('restart')}${stars >= 2 && up > got ? `Mit ${Math.round(up * 100)} % üben` : `Nochmal mit ${Math.round(got * 100)} %`}</button>
-          <button class="btn big" data-close>Zum Song-Weg</button></div></div>`;
+          <button class="btn big" data-close>Zum Song-Weg</button></div>`}</div>`;
       celebrate(stars, false);
       $$('[data-tp]', body).forEach(b => b.addEventListener('click', () => {
         const t = +b.dataset.tp;
         o.close();
-        setTimeout(() => runStage(song, cfg.index, cfg.onClose, false, cfg.setLv, t < need - 1e-6 ? t : 0), 250);
+        setTimeout(() => runStage(song, cfg.index, cfg.onClose, cfg.workout, cfg.setLv, t < need - 1e-6 ? t : 0), 250);
       }));
     }
     function finishStage(avg) {
@@ -3424,7 +3660,7 @@
       const head = master ? 'Song gemeistert!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
         : passed ? `+${aw.gain} XP. ${pathNx ? `${song.title} sitzt langsam im Takt.` : nx ? `Als Nächstes: ${nx.title}.` : ''}`
-        : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Im Song-Weg findest du Hilfen dafür.' : ' Das hilft:'}`;
+        : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Morgen ist sie wieder dran.' : ' Das hilft:'}`;
       // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
       const help = [], last = cfg.last, st0 = sg.steps[0] || {}, playStage = st0.t === 'song' && st0.mode === 'play';
       const stTempo = st0.tempo || 1, loopFrom = Math.max(0.5, Math.round((stTempo - 0.15) * 20) / 20);
@@ -3440,14 +3676,14 @@
         ${help.length ? `<div class="helplist">${help.join('')}</div>` : ''}
         <div class="pathmini">${p.stages.map(x => `<i class="${x.passed ? 'done' : ''}${x === sg ? ' now' : ''}"></i>`).join('')}</div>
         ${pathNx ? `<div class="unlock">${icon('path')}<div><b>Song-Station geschafft</b><span>Als Nächstes: ${esc(pathNx.kind === 'lesson' ? pathNx.lesson.title : (nodeSong(pathNx) || {}).title || '')}. ${esc(song.title)} kannst du jederzeit weiter üben.</span></div></div>` : ''}
-        <div class="btnrow">${cfg.workout ? `<button class="btn primary big" data-close>Weiter im Training</button>` : `${pathNx ? `<button class="btn primary big" data-pathnx>${icon('path')}Weiter im Lernpfad</button>` : ''}${passed && nx ? `<button class="btn${pathNx ? '' : ' primary'} big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button>`}</div></div>`;
+        ${cfg.workout ? workoutFoot(passed ? '' : `<button class="btn big" data-again data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow">${pathNx ? `<button class="btn primary big" data-pathnx>${icon('path')}Weiter im Lernpfad</button>` : ''}${passed && nx ? `<button class="btn${pathNx ? '' : ' primary'} big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button></div>`}</div>`;
       const pb = $('[data-pathnx]', body);
       if (pb) pb.addEventListener('click', () => { o.close(); setTimeout(() => { closeAll(); openNode(pathNx); }, 250); });
       celebrate(stars, master || (passed && stars === 3));
       const nb = $('[data-nextstage]', body);
       if (nb) nb.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index + 1, cfg.onClose, false, cfg.setLv), 250); });
       const ab = $('[data-again]', body);
-      if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose, false, cfg.setLv), 250); });
+      if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose, cfg.workout, cfg.setLv), 250); });
       body.addEventListener('click', e => {
         if (e.target.closest('[data-hdrill]')) { o.close(); setTimeout(() => openDrill(last.spot.a, last.spot.b, st0.capo || 0), 250); }
         if (e.target.closest('[data-hloop]')) {
@@ -3541,7 +3777,7 @@
             <div class="sb"><b>${esc(sg.title)}</b><small>${esc(sg.sub)} · ≈ ${sg.min} Min${sg.pass > 1 ? ' · Ziel: 2 Sterne' : ''}</small>${sg.rec ? U.stars(sg.rec.stars) : ''}</div>
             ${sg.locked ? '' : `<button class="btn${sg.cur ? ' primary' : ''}" data-stage="${i}" aria-label="${esc(sg.title)} ${sg.cur && !sg.rec ? 'starten' : 'nochmal'}">${sg.cur && !sg.rec ? icon('play') + 'Start' : icon('restart')}</button>`}
           </li>`).join('')}</ol>
-        <div class="btnrow"><button class="btn" data-free>${icon('play')}Frei spielen</button></div>
+        <div class="btnrow">${(() => { const q = mineShare(song); return q < 0.999 && q >= 0.25 ? `<button class="btn" data-minesw>${icon('star')}Nur deine Griffe (${pct(q)})</button>` : ''; })()}<button class="btn" data-free>${icon('play')}Frei spielen</button></div>
         ${ytSection(base, song)}
         <h3 class="sec">Griffe in diesem Song</h3>
         ${chordStrip(song, p.capo)}`;
@@ -3562,6 +3798,7 @@
       const sg = e.target.closest('[data-stage]');
       if (sg) return runStage(song, +sg.dataset.stage, draw, false, setLv);
       if (e.target.closest('[data-free]')) return openPlayer(song, { capo: pathCapo(song), onClose: draw });
+      if (e.target.closest('[data-minesw]')) return openPlayer(song, { mine: base.id, mode: 'play', capo: pathCapo(song), onClose: draw });
       const sc = e.target.closest('[data-chord]');
       if (sc) openChordTest(sc.dataset.chord, +sc.dataset.capo || 0);
     });
@@ -3570,51 +3807,135 @@
     return { draw };
   }
 
-  /* ================= Tagestraining (wie das Daily Workout bei Yousician) ================= */
-  // Drei Blöcke: Aufwärmen, die nächste Lektion, die nächste Etappe im Song-Weg
-  function workoutPlan() {
-    const out = [], weak = weakChanges(1)[0];
-    const due = revDue(3);
-    out.push({ id: 'warm', ic: 'flame', title: due.length ? 'Wiederholen' : 'Aufwärmen', sub: due.length ? due.map(d => U.cnList(d.chords, ' ↔ ')).join(' · ') : weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) });
-    const nn = nextNode(), nl = nn && nn.kind === 'lesson' ? allLessons().find(l => l.id === nn.id) : null;
-    if (nl) out.push({ id: 'learn', ic: 'path', title: nl.title, sub: `Lektion · ${nl.level.title}`, min: nl.min, run: cb => openLesson(nl.id, cb, true) });
-    const ns = nextSong(), np = ns ? pathState(ns.song) : null;
-    // Ganz am Anfang noch kein Song-Block: erst die ersten Griffe im Kurs
-    if (ns && np && np.cur >= 0 && knownChords(false).size >= 2) out.push({ id: 'song', ic: 'music', title: ns.song.title + (ns.song.lvLabel ? ' · ' + ns.song.lvLabel : ''), sub: `Song-Weg · ${np.stages[np.cur].title}`, min: np.stages[np.cur].min || 3, run: cb => runStage(ns.song, np.cur, cb, true) });
-    return out;
-  }
+  /* ================= Tagestraining =================
+     Füllt das Tagesziel: stimmen, wiederholen, ein bis mehrere Schritte auf dem Lernpfad, zum Schluss ein Song nur mit den
+     eigenen Griffen. Ist ein Block schneller vorbei als geschätzt, kommt noch einer dazu. Ein ganz geschafftes Training
+     zählt immer als Übetag. */
   function workoutState() {
     const d = dayKey();
     if (!st.workout || st.workout.day !== d) {
       const chg = {}, rev = {};
       for (const [k, v] of Object.entries(st.chg)) chg[k] = v.avg;
       for (const [k, v] of Object.entries(st.rev)) rev[k] = v.box;
-      st.workout = { day: d, done: [], xp0: st.xp, fin: false, snap: { chg, rev, known: Object.keys(st.known) } };
+      st.workout = { day: d, done: [], log: [], xp0: st.xp, fin: false, snap: { chg, rev, known: Object.keys(st.known) } };
     }
-    return st.workout;
+    const w = st.workout;
+    // Heute schon mit einer Version vor v0.17 trainiert: erledigte Blöcke übernehmen
+    if (!w.log) w.log = (w.done || []).map(id => ({ id, kind: { warm: 'warm', learn: 'lesson', song: 'song' }[id] || id, title: { warm: 'Aufwärmen', learn: 'Lektion', song: 'Song-Weg' }[id] || 'Block', min: id === 'learn' ? 5 : 2.5 }));
+    return w;
   }
-  // Hat sich etwas getan? (XP oder neue Durchgänge) – sonst gilt der Block als abgebrochen
-  const progressSig = () => [st.xp, ...['lessons', 'stages'].map(k => Object.values(st[k] || {}).reduce((a, x) => a + (x.plays || 0), 0))].join('|');
+  const lessonBlock = l => ({ id: 'L:' + l.id, kind: 'lesson', ic: 'path', title: l.title, sub: 'Neue Lektion', min: l.min, run: cb => openLesson(l.id, cb, true) });
+  function stageBlock(song, sg, i, sub) {
+    return { id: 'S:' + song.id + ':' + sg.id, kind: 'song', ic: 'music', title: song.title + (song.lvLabel ? ' · ' + song.lvLabel : ''), sub: `${sub || 'Song'}: ${sg.title}`, min: sg.min || 2, run: cb => runStage(song, i, cb, true) };
+  }
+  // Schritte auf dem Pfad ab hier. Höchstens eine Lektion mit neuen Griffen pro Tag. Was heute schon probiert und nicht
+  // geschafft wurde, kommt erst morgen wieder.
+  function pathBlocks(w) {
+    const did = new Set(w.log.map(x => x.id)), out = [], nn = nextNode();
+    let list = pathList().filter(n => !nodeDone(n)), fresh = w.log.some(x => x.fresh) ? 1 : 0, sum = 0;
+    if (nn && nn.festigen) list = [nn, ...list];
+    for (const n of list) {
+      if (n.kind === 'lesson') {
+        const neu = newChordsIn(n.lesson).length > 0;
+        if (neu && fresh) return out;
+        if (neu) fresh++;
+        out.push(Object.assign(lessonBlock(n.lesson), { fresh: neu }));
+        sum += n.lesson.min;
+      } else {
+        const song = nodeSong(n), p = song ? pathState(song) : null;
+        if (!p) continue;
+        const end = p.stages.findIndex(x => x.id === 'langsam');
+        for (let i = Math.max(0, p.cur); i <= (end < 0 ? p.total - 1 : end); i++) {
+          const sg = p.stages[i], b = stageBlock(song, sg, i, n.festigen ? 'Festigen' : 'Song');
+          if (sg.passed) continue;
+          if (did.has(b.id)) return out;
+          out.push(b); sum += b.min;
+        }
+      }
+      if (sum >= 40) break;
+    }
+    return out;
+  }
+  // Angefangener eigener Song-Weg: jeden Tag eine Etappe weiter
+  function goalBlock(w) {
+    const g = st.goal && findSong(st.goal), nn = nextNode(), ns = nn && nodeSong(nn);
+    const pick = g && !isMastered(g.id) && !(ns && ns.id === g.id) ? { song: g } : !nn ? nextSong() : null;
+    if (!pick || !pick.song || knownChords(false).size < 2) return null;
+    const p = pathState(pick.song);
+    if (p.cur < 0) return null;
+    const b = stageBlock(pick.song, p.stages[p.cur], p.cur, 'Dein Song-Weg');
+    return w.log.some(x => x.id === b.id) ? null : b;
+  }
+  function mineBlocks(w) {
+    const did = w.log.filter(x => x.kind === 'mine').length, first = mineToday(), out = [];
+    if (!first) return out;
+    const played = new Set(w.log.filter(x => x.kind === 'mine').map(x => x.song));
+    for (const m of [first, ...mineList(6).filter(x => x.base.id !== first.base.id)]) {
+      if (played.has(m.base.id) || out.length >= 3) continue;
+      const song = songMin(m.song) > 4.5 ? shortSong(m.song) : m.song;
+      out.push({ id: 'mine' + (did + out.length + 1), kind: 'mine', song: m.base.id, ic: 'star', title: m.base.title, sub: m.share > 0.999 ? 'Zum Schluss: spiel den Song durch' : `Zum Schluss: Du spielst ${pct(m.share)}, die App den Rest`,
+        min: Math.max(2, Math.round(songMin(song, st.tempo[m.song.id] || (m.song.lv === 'einstieg' ? 1 : 0.85)) + 0.4)), run: cb => openMine(m.base.id, cb, { cut: true, workout: true }) });
+    }
+    return out;
+  }
+  const warmBlock = () => {
+    const due = revDue(3), weak = weakChanges(1)[0];
+    return { id: 'warm', kind: 'warm', ic: 'flame', title: due.length ? 'Wiederholen' : 'Aufwärmen', sub: due.length ? due.map(d => U.cnList(d.chords, ' ↔ ')).join(' · ') : weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) };
+  };
+  const tuneBlock = () => ({ id: 'tune', kind: 'tune', ic: 'tuner', title: 'Stimmen', sub: 'Sechs Saiten kurz prüfen', min: 1, run: cb => openStimm(cb, true) });
+  const blockMin = x => (x.sec ? x.sec / 60 : x.min || 2);
+  // Was heute noch kommt. plus: so tun, als wäre dieser Block gerade fertig geworden (für „Als Nächstes“ auf der Ergebnisseite)
+  function workoutPlan(plus) {
+    const w0 = workoutState(), w = plus ? Object.assign({}, w0, { log: [...w0.log, plus] }) : w0, goal = st.settings.goal, next = [];
+    const did = id => w.log.some(x => x.id === id);
+    let sum = w.log.reduce((a, x) => a + blockMin(x), 0);
+    if (w.fin) return { w, next, sum };
+    const add = b => { next.push(b); sum += b.min; };
+    if (knownChords(false).size && !did('tune') && !(st.tuned && st.tuned.day === w.day)) add(tuneBlock());
+    if (Object.keys(st.lessons).length && !did('warm')) add(warmBlock());
+    const steps = w.log.filter(x => x.kind === 'lesson' || x.kind === 'song').length;
+    const path = pathBlocks(w), g = goalBlock(w), mine = mineBlocks(w), end = mine[0] && !w.log.some(x => x.kind === 'mine') ? mine[0].min : 0;
+    // Ein Schritt nach vorn gehört immer dazu, danach nur, was noch ins Tagesziel passt
+    let k = steps;
+    const fits = b => sum + b.min + end <= goal + 1.5;
+    if (!k && path[0]) { add(path.shift()); k++; } else if (!k && g) { add(g); k++; }
+    if (g && !next.includes(g) && sum < goal - 1 && fits(g)) add(g);
+    while (path.length && sum < goal - 1 && fits(path[0])) add(path.shift());
+    for (const m of mine) if (sum < goal - 1) add(m);
+    while (path.length && sum < goal - 1) add(path.shift());
+    return { w, next, sum };
+  }
+  // Hat sich etwas getan? (XP, neue Durchgänge, gestimmt) – sonst gilt der Block als abgebrochen
+  const progressSig = () => [st.xp, st.tuned ? st.tuned.at : 0, ...['lessons', 'stages', 'mine'].map(k => Object.values(st[k] || {}).reduce((a, x) => a + (x.plays || x.n || 0), 0))].join('|');
+  let wk = null;   // laufender Block: { b, go, hold }
+  document.addEventListener('click', e => {
+    if (!wk) return;
+    if (e.target.closest('[data-wnext]')) wk.go = true;       // „Weiter“ auf der Ergebnisseite: danach gleich der nächste Block
+    if (e.target.closest('[data-wagain]')) wk.hold = true;    // „Nochmal“: der Block läuft weiter
+  }, true);
   function startWorkout() {
-    const w = workoutState(), next = workoutPlan().find(b => !w.done.includes(b.id));
-    if (!next) return workoutDone();
-    const before = progressSig();
-    next.run(() => setTimeout(() => {
-      if (progressSig() === before) { render(); return; }
-      if (!w.done.includes(next.id)) w.done.push(next.id);
-      save();
-      const rest = workoutPlan().filter(b => !w.done.includes(b.id));
-      if (!rest.length) workoutDone(); else workoutBetween(next, rest[0]);
-    }, 300));
+    const b = workoutPlan().next[0];
+    if (!b) return workoutDone();
+    const before = progressSig(), t0 = Date.now(), w = workoutState();
+    wk = { b, go: false, hold: false };
+    b.run(() => {
+      if (wk && wk.hold) { wk.hold = false; return; }
+      const go = !!(wk && wk.go);
+      wk = null;
+      setTimeout(() => {
+        if (progressSig() === before) { render(); return; }
+        // Zeit für den Block: wirklich verstrichen, aber gedeckelt, falls die App zwischendurch liegen blieb
+        w.log.push({ id: b.id, kind: b.kind, title: b.title, sub: b.sub, ic: b.ic, min: b.min, song: b.song, fresh: b.fresh, sec: Math.round(Math.max(30, Math.min((Date.now() - t0) / 1000, b.min * 120 + 60))) });
+        save();
+        if (!workoutPlan().next.length) workoutDone(); else if (go) startWorkout(); else render();
+      }, 260);
+    });
   }
-  function workoutBetween(prev, next) {
-    const w = workoutState(), plan = workoutPlan();
-    const o = overlay('sheet wkb', `<div class="sheet-card wkbetween">
-      <span class="kicker">Tagestraining · ${w.done.length} von ${w.done.length + plan.filter(b => !w.done.includes(b.id)).length}</span>
-      <h3>${esc(prev.title)} geschafft</h3>
-      <div class="wknext"><span class="wkic">${icon(next.ic)}</span><div><small>Als Nächstes</small><b>${esc(next.title)}</b><small>${esc(next.sub)} · ${next.min} Min</small></div></div>
-      <div class="btnrow"><button class="btn" data-close>Später</button><button class="btn primary" data-wgo>${icon('play')}Weiter</button></div></div>`, { onClose: () => render() });
-    o.el.addEventListener('click', e => { if (e.target.closest('[data-wgo]')) { o.close(); setTimeout(startWorkout, 250); } });
+  // Ergebnisseite im Training: was als Nächstes kommt, und ein Knopf, der direkt hinführt
+  function workoutFoot(again) {
+    const n = wk ? workoutPlan(Object.assign({}, wk.b, { sec: 0 })).next[0] : null;
+    return `${n ? `<div class="wknext"><span class="wkic">${icon(n.ic)}</span><div><small>Als Nächstes</small><b>${esc(n.title)}</b><small>${esc(n.sub)} · ${n.min} Min</small></div></div>` : '<p class="note">Das war der letzte Block für heute.</p>'}
+      <div class="btnrow">${again || ''}<button class="btn primary big" data-close data-wnext>${n ? `${icon('play')}Weiter` : `${icon('check')}Training abschließen`}</button></div>`;
   }
   // Was hat sich heute verbessert? Schnellere Wechsel, Griffe eine Stufe sicherer, neue Griffe
   function dayGains(w) {
@@ -3634,31 +3955,29 @@
   }
   function workoutDone() {
     const w = workoutState(), first = !w.fin;
-    if (first) { w.fin = true; addXP(20); save(); }
-    const xp = Math.max(0, st.xp - (typeof w.xp0 === 'number' ? w.xp0 : st.xp)), stk = streak();
+    if (first) { w.fin = true; st.trained[w.day] = 1; addXP(40); save(true); checkBadges(); }
+    const xp = Math.max(0, st.xp - (typeof w.xp0 === 'number' ? w.xp0 : st.xp)), stk = streak(), min = Math.max(1, Math.round(w.log.reduce((a, x) => a + blockMin(x), 0)));
+    const more = mineList(3).find(m => !w.log.some(x => x.song === m.base.id));
     const o = overlay('sheet wkd', `<div class="sheet-card wkdone">
       <div class="bigstars">${U.stars(3)}</div>
       <h3>Training geschafft!</h3>
-      <p>${Math.floor(todaySec() / 60)} Minuten heute · +${xp} XP${first ? ' (mit 20 XP Trainingsbonus)' : ''} · ${stk} ${stk === 1 ? 'Tag' : 'Tage'} in Folge</p>
+      <p>${w.log.length ? `${min} ${min === 1 ? 'Minute' : 'Minuten'} · ` : ''}+${xp} XP${first ? ' (mit 40 XP Trainingsbonus)' : ''} · ${stk} ${stk === 1 ? 'Tag' : 'Tage'} in Folge</p>
       ${(() => { const g = dayGains(w); return g.length ? `<div class="gains"><b>Heute besser geworden</b><ul>${g.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''; })()}
-      <p class="note">Morgen wartet ein neues Training. Bis dahin kannst du frei weiterspielen.</p>
-      <div class="btnrow"><button class="btn primary" data-close>Fertig</button></div></div>`, { onClose: () => render() });
+      <p class="note">Morgen wartet ein neues Training.${more ? ' Noch Lust auf einen Song?' : ''}</p>
+      <div class="btnrow">${more ? `<button class="btn" data-more>${icon('music')}${esc(more.base.title)}</button>` : ''}<button class="btn primary" data-close>Fertig</button></div></div>`, { onClose: () => render() });
+    const mb = $('[data-more]', o.el);
+    if (mb) mb.addEventListener('click', () => { o.close(); setTimeout(() => openMine(more.base.id), 250); });
     if (first) celebrate(3, true);
     return o;
   }
   function workoutCard() {
-    const w = workoutState(), plan = workoutPlan(), doneIds = w.done;
-    const shown = [...plan];
-    // Blöcke, die heute schon erledigt sind, bleiben sichtbar (auch wenn der Plan inzwischen weitergerückt ist)
-    for (const id of doneIds) if (!shown.some(b => b.id === id)) shown.push({ id, ic: 'check', title: id === 'warm' ? 'Aufwärmen' : id === 'learn' ? 'Lektion' : 'Song-Weg', sub: '', min: 0 });
-    const order = ['warm', 'learn', 'song'];
-    shown.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    const all = shown.every(b => doneIds.includes(b.id)), cur = shown.find(b => !doneIds.includes(b.id));
-    const mins = shown.filter(b => !doneIds.includes(b.id)).reduce((a, b) => a + b.min, 0);
-    return `<article class="card workout${all ? ' fin' : ''}">
-      <div class="wkhead"><span class="kicker">Dein Training heute</span><span>${all ? 'Geschafft' : `${mins} Min`}</span></div>
-      <ol class="wklist">${shown.map(b => { const d = doneIds.includes(b.id); return `<li class="${d ? 'done' : b === cur ? 'cur' : ''}"><span class="wkic">${icon(d ? 'check' : b.ic)}</span><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>${!d && b.min ? `<span class="wkmin">${b.min} Min</span>` : ''}</li>`; }).join('')}</ol>
-      ${all ? '<p class="wkfin">Training geschafft. Morgen gibt es ein neues.</p>' : `<button class="btn primary big wide" data-workout>${icon('play')}${doneIds.length ? 'Weiter trainieren' : 'Training starten'}</button>`}
+    const { w, next, sum } = workoutPlan(), left = next.reduce((a, b) => a + b.min, 0);
+    const li = (b, cls) => `<li class="${cls}"><span class="wkic">${icon(cls === 'done' ? 'check' : b.ic)}</span><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>${cls !== 'done' && b.min ? `<span class="wkmin">${b.min} Min</span>` : ''}</li>`;
+    return `<article class="card workout${next.length ? '' : ' fin'}">
+      <div class="wkhead"><span class="kicker">Dein Training heute</span><span>${next.length ? `${w.log.length ? 'noch ' : ''}${Math.round(left)} Min` : 'Geschafft'}</span></div>
+      <ol class="wklist">${w.log.map(b => li(b, 'done')).join('')}${next.map((b, i) => li(b, i ? '' : 'cur')).join('')}</ol>
+      ${next.length ? `<button class="btn primary big wide" data-workout>${icon('play')}${w.log.length ? 'Weiter trainieren' : 'Training starten'}</button>`
+        : w.fin ? `<p class="wkfin">Training geschafft, der Tag zählt. Morgen gibt es ein neues.</p>` : `<button class="btn primary big wide" data-workout>${icon('check')}Training abschließen</button>`}
     </article>`;
   }
 
@@ -3794,5 +4113,5 @@
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, ensureMissions, go, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();
