@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'test', 'shots')
-VER = {'0.6': 'd50f888', '0.9': '7fcae0f', '0.10': 'dce66cb', '0.13': 'a794475', '0.14': 'cde16a9', '0.15': 'ed0c547', '0.16': 'f5cadb9'}
+VER = {'0.6': 'd50f888', '0.9': '7fcae0f', '0.10': 'dce66cb', '0.13': 'a794475', '0.14': 'cde16a9', '0.15': 'ed0c547', '0.16': 'f5cadb9', '0.17': '9d1d602'}
 PORT = 8767
 tmp = tempfile.mkdtemp()
 
@@ -32,6 +32,8 @@ FILL = """(() => {
   if (st.badges) Object.assign(st.badges, { em: now - 1e9, tag: now - 2e8, gcd: now - 5e8 });
   if ('festigen' in st || GTApp.festigenSong) st.festigen = Object.assign({}, st.festigen, { 'l1-em7': { song: S[0].id, why: 'Test', done: true } });
   if (GTApp.workoutDone) st.workout = { day: key(0), done: ['warm', 'learn', 'song'], xp0: 1200, fin: true, snap: { chg: {}, rev: {}, known: [] } };
+  // ab v0.17: Takte am Original, automatisch abgeglichenes Video, „Das war richtig“, geschaffte Trainings, eigene Bestwerte
+  if (st.fix) { st.fix[S[4].id] = { at: now - 2e8, sig: 'x', k: { 1: 1 }, half: 2 }; st.right.G = 2; st.trained[key(3)] = 1; st.yt[S[3].id] = { v: 'zyxwvutsrqp', map: null, off: 0.05, rate: 0.75, auto: { p: [1.2, 4.4, 8.1], end: 12.5, form: [0], gap: {} } }; if (st.mine) st.mine[S[1].id] = { best: 3, plays: 2 }; }
   st.calib = { at: now - 1e8, tune: 0.07, floor: -70, strings: [0.1, 0, 0, 0, 0, 0], chords: { Em: { key: 'x', c: Array(12).fill(0.1) } } };
   localStorage.setItem('guitarpal.v1', JSON.stringify(st));
   return st;
@@ -40,7 +42,7 @@ FILL = """(() => {
 # Diese Felder dürfen sich nicht ändern (days und xp nur nach oben)
 CHECK = """(old => { const n = GTApp.st(), bad = [], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const moved = { 'l1-saiten': 'l0-halten', 'l1-em': 'l0-em', 'l1-bass': 'l2-bass' };
-  for (const k of ['stages', 'songStats', 'changes', 'songs', 'tempo', 'paths', 'known', 'chg', 'yt', 'rev', 'festigen', 'calib', 'days']) for (const i in old[k] || {}) if (!eq(old[k][i], (n[k] || {})[i])) bad.push(k + '.' + i);
+  for (const k of ['stages', 'songStats', 'changes', 'songs', 'tempo', 'paths', 'known', 'chg', 'yt', 'rev', 'festigen', 'calib', 'days', 'fix', 'right', 'trained', 'mine', 'tuned']) for (const i in old[k] || {}) if (!eq(old[k][i], (n[k] || {})[i])) bad.push(k + '.' + i);
   for (const i in old.lessons) { const t = n.lessons[i] || n.lessons[moved[i]]; if (!t || t.stars < old.lessons[i].stars) bad.push('lessons.' + i); }
   for (const i in old.badges || {}) if (!n.badges[i]) bad.push('badges.' + i);
   for (const i in old.settings) if (!eq(old.settings[i], n.settings[i]) && !['ui', 'view', 'diag'].includes(i)) bad.push('settings.' + i);
@@ -86,7 +88,7 @@ try:
             r2 = pg.evaluate(CHECK + '(' + json.dumps(before) + ')')
             r['zweiter_start'] = {'verloren': r2['verloren'], 'kopien': r2['kopien']}
             r['fehler'] = errs[:4]
-            if v == '0.16':
+            if v == '0.17':
                 os.makedirs(SHOTS, exist_ok=True)
                 pg.screenshot(path=os.path.join(SHOTS, 'umstieg_heute.png'), full_page=True)
                 pg.evaluate("GTApp.go('ich')"); pg.wait_for_timeout(300)

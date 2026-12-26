@@ -24,6 +24,11 @@ t('Beste Sterne', () => { assert.strictEqual(m.lessons['l0-em'].stars, 3); asser
 t('Gemeisterter Song bleibt', () => assert.strictEqual(m.stages['lady-may~einstieg:auftritt'].stars, 2));
 t('Wechselzeit mit mehr Versuchen, Bestzeit das Minimum', () => { assert.strictEqual(m.chg['D*|G*'].n, 12); assert.strictEqual(m.chg['D*|G*'].best, 1.1); });
 t('Wiederholung: zuletzt geübter Stand', () => assert.strictEqual(m.rev['c:Em'].box, 2));
+t('Country-Anschlag: Schritte beider Geräte, bestes Tempo', () => {
+  const a = B.initLed(Object.assign(base(), { cs: { s: { daumen: { n: 3, ok: 1, stars: 2, last: 5 }, takt: { n: 2, ok: 0, stars: 1, last: 9 } }, b: { daumen: 58, takt: 46 }, n: 300 } })), b = B.initLed(Object.assign(base(), { cs: { s: { daumen: { n: 1, ok: 0, stars: 1, last: 7 }, finger: { n: 1, ok: 1, stars: 3, last: 8 } }, b: { daumen: 54, finger: 62 }, n: 120 } }));
+  for (const c of [B.merge(a, b), B.merge(b, a)]) { assert.strictEqual(c.cs.s.daumen.ok, 1); assert.strictEqual(c.cs.s.daumen.stars, 2); assert.strictEqual(c.cs.s.finger.ok, 1); assert.strictEqual(c.cs.s.takt.ok, 0); assert.deepStrictEqual(c.cs.b, { daumen: 58, takt: 46, finger: 62 }); assert.strictEqual(c.cs.n, 300); }
+  const d = B.merge(a, B.initLed(base())); assert.strictEqual(d.cs.s.daumen.ok, 1); assert.strictEqual(d.cs.b.daumen, 58);       // Stand ohne Country-Anschlag (vor v0.18)
+});
 t('Eigene Songs, Einstellungen, Einmessen bleiben', () => { assert.strictEqual(m.songs.length, 1); assert.strictEqual(m.settings.sens, 1.2); assert.deepStrictEqual(m.calib, { tune: 0.1 }); });
 t('Nochmal laden zählt nicht doppelt', () => { const m2 = B.merge(m, pad); assert.strictEqual(m2.xp, m.xp); assert.deepStrictEqual(m2.days, m.days); });
 t('Hin und zurück: beide Geräte gleich', () => { const p2 = B.merge(pad, m), m3 = B.merge(m, p2); assert.strictEqual(p2.xp, m.xp); assert.deepStrictEqual(p2.days, m.days); assert.strictEqual(m3.xp, m.xp); assert.deepStrictEqual(p2.lessons, m.lessons); });

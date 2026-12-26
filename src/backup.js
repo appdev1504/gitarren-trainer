@@ -89,6 +89,9 @@
     o.yt = mapBy(a.yt, b.yt, (x, y) => { if (!x || !y) return clone(x || y); const n = q => (q.map || []).length + (q.auto && q.auto.p ? q.auto.p.length : 0); return clone(n(y) > n(x) ? y : x); });
     o.fix = mapBy(a.fix, b.fix, (x, y) => { if (!x || !y) return clone(x || y); return clone(num(y.at) > num(x.at) ? y : x); });
     o.festigen = mapBy(a.festigen, b.festigen, (x, y) => { if (!x || !y) return clone(x || y); return Object.assign({}, clone(y), clone(x), x.done || y.done ? { done: true } : {}); });
+    // Country-Anschlag: je Schritt und je Übung gilt der bessere Stand
+    const ca = a.cs || {}, cb = b.cs || {};
+    o.cs = { s: mapBy(ca.s, cb.s, (x, y) => { const r = rec(x, y); if (x && y) r.ok = x.ok || y.ok ? 1 : 0; return r; }), b: maxMap(ca.b, cb.b), n: Math.max(num(ca.n), num(cb.n)) };
     o.trained = Object.assign({}, b.trained, a.trained);
     o.bestCombo = Math.max(num(a.bestCombo), num(b.bestCombo));
     if (o.rhythm === null || o.rhythm === undefined) o.rhythm = b.rhythm === undefined ? null : b.rhythm;

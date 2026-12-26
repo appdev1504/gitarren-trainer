@@ -189,6 +189,23 @@
   };
 
   /* ---------- Griffbrett für Einzeltöne (wie Tabulatur: hohe e oben) ---------- */
+  /* Anschlaghand von oben gesehen, so wie du auf deine Gitarre schaust: dickste Saite oben. Der Daumen (Boom) zupft die
+     Basssaite und bleibt auf der nächsten liegen, die Finger (Chick) streichen über die dünnen Saiten.
+     Bewegung über Klassen am <svg>: boom, chick; Lage des Daumens über --r (Saite 0 bis 5). */
+  U.hand = function (r = 0, o = {}) {
+    const W = 340, H = 162, lx = o.lefty ? W - 18 : 18, y = i => 34 + i * 21, w = [4.4, 3.8, 3.1, 2.5, 2.1, 1.7];
+    let s = `<svg class="ghand${o.lefty ? ' lefty' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Der Daumen zupft die dicke Saite, die Finger streichen über die dünnen Saiten" style="--r:${r}">`;
+    s += `<rect class="gtop" x="0" y="0" width="${W}" height="${H}" rx="16"/><g class="gmir"><circle class="gros" cx="112" cy="86" r="69"/><circle class="ghole" cx="112" cy="86" r="62"/></g>`;
+    for (let i = 0; i < 6; i++) s += `<line class="ghs h${i}${i < 3 ? ' wound' : ''}" x1="0" x2="${W}" y1="${y(i)}" y2="${y(i)}" stroke-width="${w[i]}"/>`;
+    s += `<g class="glab">${'EADGBe'.split('').map((n, i) => `<g class="gl"><circle cx="${lx}" cy="${y(i)}" r="9.5"/><text x="${lx}" y="${y(i) + 4}" text-anchor="middle">${n}</text></g>`).join('')}</g>`;
+    // Hand von rechts: Handrücken, Zeige- und Mittelfinger, darüber der Daumen. Die Kuppen tragen die Farben der Felder.
+    const fing = (x, yy, rot, len) => `<g transform="rotate(${rot} ${x} ${yy})"><path class="gskin" d="M${x + 9} ${yy - 9.5}H${x + len}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><path class="gtip" d="M${x + 9} ${yy - 9.5}H${x + 32}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><rect class="gnail" x="${x + 2.5}" y="${yy - 5}" width="13" height="10" rx="5"/></g>`;
+    s += `<g class="gmir"><g class="gfing">${fing(214, 78, 8, 170)}${fing(204, 95, 2, 170)}</g>
+      <path class="gskin" d="M${W + 8} 30C322 34 306 46 301 66c-5 19-2 38 9 52 8 10 20 17 38 20z"/>
+      <g class="gthumb"><path class="gskin" d="M178 4.500C205 1 238-3 270-1c30 2 56 10 84 24v34c-28-15-54-24-84-27-30-2.500-60-2-91-5-12-2-13-18.500-1-20.500z"/><path class="gtip" d="M178 4.500c9-1.200 18-2.300 28-3.300l1 25.300c-9-.2-18-.6-28-1.500-12-2-13-18.500-1-20.500z"/><rect class="gnail" x="174" y="7.500" width="17" height="12" rx="6"/></g></g>`;
+    return s + '</svg>';
+  };
+
   U.neckSVG = function (string, fret, o = {}) {
     const frets = Math.max(5, fret + 1), W = 320, top = 14, sy = 16, L = 40, fw = (W - L - 10) / frets, H = top + 5 * sy + 22;
     let s = `<svg class="neck" viewBox="0 0 ${W} ${H}" role="img" aria-label="${SN[6 - string]}, ${fret === 0 ? 'leer' : fret + '. Bund'}">`;

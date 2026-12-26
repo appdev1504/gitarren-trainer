@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- YouTube startet eingebettete Videos nur, wenn es die Adresse der Seite sieht -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>GuitarPal</title>
 <meta name="description" content="GuitarPal: Country-Gitarrentrainer mit Stimmgerät, Akkord-Erkennung übers Mikrofon, Kurs, Akkordblättern und generierter Band.">
 <meta name="theme-color" content="#23578c">
@@ -293,6 +295,7 @@ input[type=range]{width:100%;accent-color:var(--primary);min-height:32px}
 .psheet[hidden]{display:none}
 .psheet .sheet-card{text-align:left}
 .psheet.result .sheet-card{text-align:center}
+.psheet .sheet-card>.lnk{position:relative;z-index:1;margin:12px auto 4px;padding:4px 8px}
 .psheet.result .stars .ic{width:42px;height:42px}
 .rbars{display:flex;flex-direction:column;gap:10px;margin:14px 0;text-align:left}
 .rbars div{display:grid;grid-template-columns:70px minmax(0,1fr) 52px;gap:10px;align-items:center}
@@ -722,7 +725,7 @@ textarea{font-size:16px}
   .step.ex:has(.chordex)>h2{display:none}
   .chordex .cname{font-size:40px}
   .chordex .ftext{font-size:13.5px;margin:4px 0}
-  .lesson .ovh .lprog{max-width:60vw;margin:0 auto}
+  .lesson .ovh .lprog{width:min(60vw,100%);margin:0 auto}
   .tn-note b{font-size:52px}
   .tn-gauge{max-width:240px}
   .tstr{min-height:50px}
@@ -1080,7 +1083,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--st);bac
 .player .ovh{grid-template-columns:48px minmax(0,1fr) auto}
 .phr{display:flex;align-items:center;gap:2px}
 .tchip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:60px;height:42px;padding:0 9px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;line-height:1.08;cursor:pointer}
-.tchip b{font-size:14.5px}.tchip small{font-size:10.5px;color:var(--muted)}
+.tchip[hidden]{display:none}.tchip b{font-size:14.5px}.tchip small{font-size:10.5px;color:var(--muted)}
 .tchip.slow{border-color:var(--primary)}.tchip.slow b{color:var(--primary)}
 .tsheet .tbig{text-align:center;margin:2px 0 8px}
 .tsheet .tbig b{display:block;font-family:var(--fhead);font-size:42px;line-height:1.05}
@@ -1281,6 +1284,164 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   .spot .spotb{display:flex;gap:8px;width:100%}
   .spot .spotb .btn{flex:1}
 }
+
+/* ---------- v0.18: Country-Anschlag ----------
+   Boom (Daumen) ist rot, Chick (Finger) blau, überall gleich: Zeichnung, Felder, Legende */
+.ghand{display:block;width:100%;height:auto;border-radius:16px}
+.ghand .gtop{fill:#e8cc97}
+.ghand .ghole{fill:#2b1d15}
+.ghand .gros{fill:none;stroke:#8a5a35;stroke-width:5;stroke-dasharray:3 3}
+.ghand .ghs{stroke:#f7f1e6}
+.ghand .ghs.wound{stroke:#b9b2a6}
+.ghand .gl circle{fill:#fffaf0;stroke:#8a5a35;stroke-width:1.2}
+.ghand .gl text{font:700 11.5px var(--fbody);fill:#3a2618}
+.ghand .gskin{fill:#e3b48c;stroke:#7a4b2c;stroke-width:1.6;stroke-linejoin:round}
+.ghand .gtip{fill:#c4362b;stroke:#7a1f18;stroke-width:1.4}.ghand .gfing .gtip{fill:#2d6bab;stroke:#17406a}
+.ghand .gnail{fill:rgb(255 255 255/.72)!important}
+.ghand .gthumb{transform:translateY(calc(var(--r,0)*21px + 8px));transition:transform .24s ease-out}
+.ghand.boom .gthumb{transform:translateY(calc(var(--r,0)*21px + 30px));transition:transform .08s ease-in}
+.ghand .gfing{transition:transform .24s ease-out}
+.ghand.chick .gfing{transform:translateY(54px);transition:transform .1s ease-in}
+.ghand.lefty .gmir{transform:translateX(340px) scaleX(-1)}
+@keyframes ghv{0%{transform:translateY(2px)}25%{transform:translateY(-1.8px)}50%{transform:translateY(1.4px)}75%{transform:translateY(-.8px)}to{transform:none}}
+.ghand.chick .ghs.h3,.ghand.chick .ghs.h4,.ghand.chick .ghs.h5{animation:ghv .13s linear 3;stroke:#ffd166}
+.ghand.boom[style*="--r:0"] .h0,.ghand.boom[style*="--r: 0"] .h0,.ghand.boom[style*="--r:1"] .h1,.ghand.boom[style*="--r: 1"] .h1,.ghand.boom[style*="--r:2"] .h2,.ghand.boom[style*="--r: 2"] .h2,.ghand.boom[style*="--r:3"] .h3,.ghand.boom[style*="--r: 3"] .h3{animation:ghv .13s linear 3;stroke:#ffd166}
+.gvleg{display:flex;justify-content:center;gap:4px 16px;flex-wrap:wrap;font-size:14px;font-weight:650;color:var(--muted);margin:8px 0 0}
+.gvleg span{display:inline-flex;align-items:center;gap:6px}
+.gvleg i{width:13px;height:13px;border-radius:50%;background:var(--accent)}
+.gvleg .s i{border-radius:4px;background:var(--primary)}
+.gvinfo{max-width:420px;margin:4px auto 6px}
+.gvinfo .btn{margin-top:12px}
+.gvgriff{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.gvgriff>b{font-family:var(--fhead);font-weight:700;font-size:26px;color:var(--primary);flex:0 0 58px;text-align:center}
+.gvgriff>div{flex:1;min-width:0}
+.gvtab{display:flex;flex-direction:column;gap:8px;max-width:400px;margin:6px auto 4px}
+.gvtab>div{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;text-align:left}
+.gvtab .gvtc{font-family:var(--fhead);font-weight:700;font-size:24px;min-width:62px;color:var(--primary)}
+.gvtab .gvts{display:flex;flex-direction:column;line-height:1.25}
+.gvtab .gvts b{font-size:16px}.gvtab small{color:var(--muted);font-size:13.5px}
+.gvtab i{color:var(--muted);display:grid}
+
+/* Felder: eine Zeile pro Takt, vier Zählzeiten */
+.grv{max-width:460px;margin:0 auto}
+.gvm{display:flex;flex-direction:column;gap:6px;margin:10px 0 0}
+.gvm.demo{max-width:380px;margin:10px auto}
+.gvr{display:grid;grid-template-columns:54px repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+.gvc{border:0;background:none;padding:0;font-family:var(--fhead);font-weight:700;font-size:21px;line-height:1.05;text-align:center;color:var(--ink);min-height:44px;display:grid;place-items:center}
+button.gvc{color:var(--primary);border-radius:12px}
+.gp{position:relative;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;background:var(--soft);border:2px solid transparent;color:#fff;transition:background .12s,opacity .12s}
+.gp b{font-size:17px;font-weight:800;line-height:1}
+.gp.b{background:var(--accent);border-radius:22px}
+.gp.s{background:var(--primary)}
+.gp svg{width:28px;height:23px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.gp.b,.gp.s{opacity:.5}
+.gp.app{background:none;border:2px dashed color-mix(in srgb,var(--muted) 55%,transparent);opacity:.75;color:var(--muted)}
+.gp.app svg{stroke:var(--muted)}
+.gp.rest::after{content:'';width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--muted) 45%,transparent)}
+.gp.air{color:var(--muted);background:none;border:2px dashed var(--line)}.gp.air b{font-size:13.5px}
+.gvm.demo .gp.b,.gvm.demo .gp.s,.isdemo .gp.b:not(.app),.isdemo .gp.s:not(.app){opacity:1}
+.gp.next{opacity:1}
+.gp.now{opacity:1;box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--straw)}
+.gp.next:not(.now)::before,.wait .gp.next::before{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--straw);transform:scale(calc(1.55 - .5*var(--p,0)));opacity:calc(.15 + .85*var(--p,0));pointer-events:none}
+.wait .gp.next::before{animation:gvp 1.3s ease-in-out infinite}
+@keyframes gvp{0%,to{transform:scale(1.05);opacity:1}50%{transform:scale(1.22);opacity:.35}}
+.gp.ok{opacity:1;background:var(--ok)}
+.gp.mid{opacity:1;background:var(--straw);color:#1c1a17}.gp.mid svg{stroke:#1c1a17}
+.gp.ok::after,.gp.mid::after{position:absolute;right:5px;top:2px;font-size:15px;font-weight:900;line-height:1}
+.gp.ok::after{content:'✓'}
+.gp.mid::after{content:attr(data-t)}
+.gp.miss{opacity:1;background:none;border:2px solid color-mix(in srgb,var(--bad) 60%,transparent);color:var(--bad)}.gp.miss svg{stroke:var(--bad)}
+.gp.no{animation:gvno .3s}
+@keyframes gvno{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.gvmsg{min-height:52px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px;text-align:center;font-size:20px;font-weight:800;line-height:1.2;margin:6px 0 0}
+.gvmsg.dim{color:var(--muted);font-weight:650;font-size:17px}
+.gvmsg.good{color:var(--ok)}.gvmsg.mid{color:color-mix(in srgb,var(--straw) 78%,var(--ink));font-size:18px}.gvmsg.bad{color:var(--bad);font-size:17px}
+.gvmsg.cb{color:var(--accent);font-size:24px}.gvmsg.cs{color:var(--primary);font-size:24px}
+.gvcnt{font-family:var(--fhead);font-size:44px;line-height:1;color:var(--accent)}
+.grv .ptime{padding:0}
+.gvt .tgl{justify-content:space-between}
+.gvt .z0{left:32.7%;right:32.7%}
+.gvt .z1{left:calc(50% - var(--t,.7)*50%);right:calc(50% - var(--t,.7)*50%)}
+.gvl{display:flex;align-items:center;gap:12px;margin:10px 0 0}
+.gvbpm{font-family:var(--fhead);font-size:26px;line-height:1;white-space:nowrap}.gvbpm small{font:650 13px var(--fbody);color:var(--muted)}
+.gvlb{position:relative;flex:1;height:10px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.gvlb i{position:absolute;top:0;bottom:0}
+.gvf{left:0;border-radius:10px;background:var(--ok);transition:width .4s}
+.gvz{width:3px;margin-left:-1.5px;top:-6px!important;bottom:-6px!important;background:var(--straw);border-radius:3px}
+.gvn{width:18px;height:18px;margin:-5px 0 0 -9px;border-radius:50%;background:var(--primary);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--primary);transition:left .4s}
+.gvgoal{font-size:14px;font-weight:650;color:var(--muted);white-space:nowrap}
+.gvb{margin:12px 0 4px}
+.gvres{padding-top:4px}
+.gvbig{display:flex;flex-direction:column;align-items:center}
+.gvbig b{font-family:var(--fhead);font-size:64px;line-height:1;color:var(--primary)}
+.gvbig span{color:var(--muted);font-weight:650}
+.gvst{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.gvst span{flex:1 1 86px;max-width:130px;display:flex;flex-direction:column;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;font-size:13px;color:var(--muted)}
+.gvst b{font-size:18px;color:var(--ink)}
+.csend .bigstars{margin-bottom:0}
+.csend .unlock{text-align:left}
+
+/* Karte auf der Kurs-Seite und Punkte für die Schritte */
+.cscard{width:100%;display:flex;gap:14px;align-items:center;text-align:left;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--card));border-radius:18px;padding:14px 16px;margin:2px 0 22px;color:var(--ink)}
+.csic{width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.csic .ic{width:28px;height:28px}
+.cstx{flex:1;display:flex;flex-direction:column;gap:1px}
+.cstx em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent)}
+.cstx b{font-size:18px;line-height:1.2}
+.cstx small{color:var(--muted);font-size:14.5px;line-height:1.35}
+.csdots{display:flex;gap:5px;margin-top:7px}
+.csdots i{flex:1;max-width:26px;height:7px;border-radius:7px;background:var(--line)}
+.csdots i.ok{background:var(--ok)}.csdots i.cur{background:var(--accent)}
+.csdots.three i{max-width:22px;height:6px}
+.cs .sn>b{font-size:20px}
+
+@media (orientation:landscape) and (max-height:540px){
+  .lesson .step.ex:has(.grv){max-width:1000px}
+  .step.ex:has(.grv)>h2{display:none}
+  .step.ex:has(.grv)>.lead{font-size:14px;margin:0 0 2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .step.ex:has(.grv) .skip{margin:0;min-height:36px;font-size:14px}
+  .grv{max-width:none;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:18px;align-items:start}
+  .gvtop .gvleg{font-size:12.5px;margin-top:5px;gap:2px 12px}
+  .gvm{gap:4px;margin:0}
+  .gvr{grid-template-columns:46px repeat(4,minmax(0,1fr));gap:4px 6px}
+  .gp,.gvc{height:32px;min-height:32px}
+  .gp.b{border-radius:16px}
+  .gvmsg{min-height:34px;font-size:17px;margin:2px 0 0}.gvmsg.cb,.gvmsg.cs{font-size:19px}.gvmsg.dim,.gvmsg.mid,.gvmsg.bad{font-size:15px}
+  .gvcnt{font-size:30px}
+  .gvl{margin-top:4px}.gvbpm{font-size:21px}
+  .gvb{margin:6px 0 0}.gvb .btn{min-height:40px;padding:6px 14px}
+  .grv .meter{margin-top:4px}
+  .step.info:has(.gvinfo),.step.info:has(.gvtab),.step.info:has(.gvm){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:center;text-align:left}
+  .step.info:has(.gvinfo)>h2,.step.info:has(.gvtab)>h2,.step.info:has(.gvm)>h2{grid-column:2;grid-row:1;align-self:end}
+  .step.info>.gvinfo,.step.info>.gvtab,.step.info>.gvm{grid-column:1;grid-row:1/span 3}
+  .step.info:has(.gvinfo)>.lead,.step.info:has(.gvtab)>.lead,.step.info:has(.gvm)>.lead{grid-column:2;grid-row:2;font-size:15px}
+  .step.info:has(.gvinfo)>.btn,.step.info:has(.gvtab)>.btn,.step.info:has(.gvm)>.btn{grid-column:2;grid-row:3;align-self:start;margin-top:10px}
+  .gvinfo .btn{margin-top:6px;min-height:38px;padding:4px 14px}
+  .gvtab>div{padding:6px 12px}
+  .step.info>.gvtab,.step.info>.gvm{width:100%}
+  .gvgriff{display:none}      /* Em steht im Text; Hand und Knopf sollen ohne Scrollen passen */
+  .csend .gvbig b{font-size:44px}
+}
+@media (orientation:landscape) and (max-height:385px){
+  .gp,.gvc{height:29px;min-height:29px}.gp.b{border-radius:15px}
+  .gvmsg{min-height:30px}
+  .grv .tgl{font-size:12px;line-height:1.1}
+}
+@media (orientation:portrait) and (max-height:700px){
+  .step.ex:has(.grv)>h2{font-size:20px;margin:0 0 2px}
+  .step.ex:has(.grv)>.lead{font-size:14.5px;margin:0}
+  .step.ex:has(.grv) .exbox{margin-top:6px}
+  .gvtop .ghand{max-width:270px;margin:0 auto}
+  .gp,.gvc{height:36px;min-height:36px}.gp.b{border-radius:18px}
+  .gvmsg{min-height:40px;font-size:18px}
+  .gvcnt{font-size:36px}
+  .step.ex:has(.grv) .skip{margin-top:4px}
+}
+
+/* Video: Aufforderung, direkt ins Bild zu tippen */
+.ytbox.pulse{animation:ytp 1.1s ease-in-out infinite}
+@keyframes ytp{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 45%,transparent)}}
+.ytlink .btn{flex:none}
 
 </style>
 </head>
@@ -2495,6 +2656,48 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     return false;
   }
 
+  /* ---------- Bass oder Schlag? (Country-Anschlag) ----------
+     Wo liegt die neue Energie nach dem Anschlag? Zupft der Daumen eine Basssaite, liegt sie fast ganz auf den Obertönen
+     dieses einen Tons. Ein Schlag über die dünnen Saiten bringt Töne, die dort nicht liegen.
+     v = klingende Töne der sechs Saiten (MIDI; Saiten außerhalb des Griffs leer), own = Saiten des Griffs, r = Basssaite.
+     Gemessen an Griffen, zusammengesetzt aus 1629 echten Nylontönen dreier Spieler: einzelner Basston zu 99,8 % erkannt,
+     Schlag 99,4 %, Schlag als Bass durchgewinkt 6 %, falsche Saite gemeldet 97 % und fast immer richtig benannt. Zwei dicke
+     Saiten gelten als Bass (96 %). Fehlt dem Mikrofon der Tiefbass (Hochpass bei 150 Hz), bleibt es etwa dabei.
+     Liefert null, solange nicht genug Klang da ist, sonst { boom, clean, chick, one, other, u }. */
+  const STROKE_T = 0.24, THIRD = 0.03, FIRST = 0.07;
+  function stroke(det, onset, v, own, r) {
+    const sr = det.sr, n = det.chromaN, end = onset.frame + Math.round(STROKE_T * sr * (n > 8192 ? 1.4 : 1));
+    if (det.total < end) return null;
+    if (det.total - onset.frame > det.size - 2 * n) return { boom: false, chick: false, one: -1, other: -1, lost: true };
+    const po = det.spec.run(det.copy(det.bufC, end)).slice(), pr = det.spec.run(det.copy(det.bufC, onset.frame - 64));
+    const at = f => Math.round(f * n / sr), k0 = at(75), kb = at(125), k1 = at(1500), f = new Float64Array(k1 + 4);
+    let mx = 0, all = 0, hi = 0;
+    for (let k = k0; k <= k1; k++) if (po[k] > mx) mx = po[k];
+    for (let k = k0; k <= k1; k++) {
+      if (po[k] < 0.02 * mx) continue;
+      const d = po[k] * po[k] - pr[k] * pr[k];
+      if (d > 0) { f[k] = d; all += d; if (k >= kb) hi += d; }
+    }
+    if (!(hi > 0)) return { boom: false, chick: false, one: -1, other: -1, silent: true };
+    const mask = new Uint8Array(k1 + 4), mark = (ms, H) => { mask.fill(0); for (const m of ms) for (let h = 1; h <= H; h++) { const c = D.midiToFreq(m) * h * n / sr, w = Math.max(2.2 * n / 8192 * 44100 / Math.max(44100, sr), c * 0.018); for (let k = Math.floor(c - w); k <= Math.ceil(c + w); k++) if (k >= 0 && k < mask.length) mask[k] = 1; } };
+    // Anteil außerhalb der Obertonreihen (ab 125 Hz, darunter liegt die Bassdrum) und Anteil in den ersten zwei Teiltönen
+    const out = ms => { mark(ms, 18); let o = 0; for (let k = kb; k <= k1; k++) if (!mask[k]) o += f[k]; return o / hi; };
+    const low = (ms, H = 2) => { mark(ms, H); let o = 0; for (let k = k0; k <= k1; k++) if (mask[k]) o += f[k]; return o / all; };
+    const u = out([v[r]]), pair = own.includes(r + 1) ? [v[r], v[r + 1]] : null, cand = [0, 1, 2, 3].filter(s => s !== r).map(s => [out([v[s]]), s]).sort((a, b) => a[0] - b[0]);
+    // Die Obertöne von E2 enthalten auch alle von E3. Passen beide, entscheidet der tiefe Grundton: Klingt er mit, war es
+    // die tiefe Saite, sonst die höhere
+    const lim = cand[0][0] <= 0.07 ? 0.07 : cand[0][0] + 0.02, fit = cand.filter(x => x[0] <= lim).sort((a, b) => v[a[1]] - v[b[1]]);
+    const single = fit.find(x => low([v[x[1]]], 1) >= 0.05) || fit[fit.length - 1];
+    // Passt alles auf eine andere einzelne Saite, war es die. Zwei dicke Saiten zusammen gelten als Bass.
+    // Zwei dicke Saiten: Ihre Grundtöne müssen da sein (bei G liegen auch die dünnen Saiten auf den Obertönen). Klingt der
+    // Grundton einer dritten Saite mit, der in keiner der beiden Reihen liegt (bei G das D), war es ein Schlag
+    const third = () => { mark(pair, 18); const more = own.filter(s => s > r + 1 && !mask[at(D.midiToFreq(v[s]))]); return more.some(s => low([v[s]], 1) > THIRD); };
+    const clean = u <= 0.12, wrong = !clean && single[0] <= 0.07, boom = clean || (!wrong && !!pair && out(pair) <= 0.1 && low(pair) >= 0.5 && low(pair, 1) >= FIRST && !third());
+    const one = u <= 0.05 ? r : own.map(s => [out([v[s]]), s]).filter(x => x[0] <= 0.05).map(x => x[1])[0];
+    // Schlag: Töne außerhalb der Bassreihe, oder die tiefen Teiltöne der Basssaite fehlen (E-Dur: G♯ klingt oft leise)
+    return { boom, clean, chick: (u > 0.06 && one === undefined) || low([v[r]]) < 0.1, one: one === undefined ? -1 : one, other: wrong || (!boom && single[0] <= 0.1) ? single[1] : -1, u };
+  }
+
   // Aufschlag an der erwarteten Stelle (Mikro-Sample `frame`) gehört? Aufschläge treffen nur die dünnen Saiten,
   // während der Akkord noch klingt; der Onset-Detektor überhört sie oft. null = noch nicht genug Audio,
   // sonst { frame, ratio } oder false. before/after: Suchfenster in Sekunden um die erwartete Stelle.
@@ -2711,7 +2914,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, stroke, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2928,11 +3131,12 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
           ]
         },
         {
-          id: 'l2-boom', title: 'Boom-Chick: Bass und Schlag', min: 5,
+          id: 'l2-boom', title: 'Boom-Chick mit G, C und D', min: 5,
           steps: [
-            { t: 'info', title: 'Der Johnny-Cash-Groove', text: 'Auf **1** zupfst du nur den Basston (bei G die tiefe E-Saite), auf **2** schlägst du die hohen Saiten. Auf **3** kommt ein anderer Basston (bei G die D-Saite), auf **4** wieder ein Schlag. Boom – chick – boom – chick. Die App zählt vorerst jeden Anschlag; die Prüfung der einzelnen Basstöne folgt in einem späteren Update.', chord: 'G' },
-            { t: 'rhythm', chords: ['G', 'G', 'G', 'G'], bpm: 70, pattern: 'bc' },
-            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'], bpm: 76, pattern: 'bc' }
+            { t: 'info', vis: 'strings', chords: ['G', 'C', 'D'], title: 'Boom-Chick mit vollen Griffen', text: 'Auf **1** und **3** zupft der Daumen die tiefste Saite des Griffs, auf **2** und **4** streichen die Finger über die dünnen Saiten. Fällt dir das noch schwer? Dann mach zuerst den Weg **Country-Anschlag** oben auf der Kurs-Seite: neun kleine Schritte, der erste nur mit dem Daumen.' },
+            { t: 'groove', mode: 'wait', chords: ['G', 'C', 'D'], bars: '0:bsbs 1:bsbs 2:bsbs 0:bsbs', title: 'Erst ohne Takt', text: 'Die App wartet nach jedem Schlag auf dich.' },
+            { t: 'groove', mode: 'flow', key: 'saiten', chords: ['G', 'C', 'D'], bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', rotate: true, from: 44, to: 56, rounds: 4, title: 'Jede Runde ein anderer Griff', text: 'Klappt eine Runde, wird es etwas schneller. Sonst wird es langsamer.' },
+            { t: 'groove', mode: 'flow', key: 'wechsel', chords: ['G', 'C'], bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 42, to: 54, rounds: 4, title: 'Mit Griffwechsel', text: 'Auf der **4** vor dem Wechsel ist Luft zum Umgreifen.' }
           ]
         },
         {
@@ -2977,7 +3181,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
             { t: 'info', title: 'Vier Finger', chord: 'B7', text: 'Mittelfinger A-Saite 2. Bund, Zeigefinger D-Saite 1. Bund, Ringfinger G-Saite 2. Bund, kleiner Finger hohe e-Saite 2. Bund. B-Saite bleibt leer. E – A – B7 ist die Lieblingstonart von Johnny Cash und Randy Travis.' },
             { t: 'chord', chord: 'B7', reps: 3 },
             { t: 'change', chords: ['E', 'B7'], reps: 6 },
-            { t: 'rhythm', chords: ['E', 'E', 'A', 'A', 'B7', 'B7', 'E', 'E'], bpm: 76, pattern: 'bc' }
+            { t: 'rhythm', chords: ['E', 'E', 'A', 'A', 'B7', 'B7', 'E', 'E'], bpm: 66, pattern: 'h', title: 'E, A und B7 im Takt' }
           ]
         },
         {
@@ -4139,6 +4343,9 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     h: { name: 'Halbe (1 und 3)', hits: beats => beats === 3 ? [{ at: 0, k: 's' }] : [{ at: 0, k: 's' }, { at: 2, k: 's' }] },
     q: { name: 'Viertel', hits: beats => Array.from({ length: beats }, (_, i) => ({ at: i, k: 's' })) },
     bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] },
+    // Leichtere Fassungen auf dem Weg dorthin: halb so viele Schläge, oder die letzte Zählzeit bleibt frei zum Umgreifen
+    bc2: { name: 'Boom-Chick in Zeitlupe', hits: beats => [{ at: 0, k: 'b' }, { at: beats === 3 ? 1 : 2, k: 's' }] },
+    bcl: { name: 'Boom-Chick mit Luft', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }] },
     // Mit Aufschlägen: dir 'up' = von unten nach oben (Pfeil hoch im Laufband)
     du: { name: 'Ab-Auf in Achteln', hits: beats => Array.from({ length: beats * 2 }, (_, i) => ({ at: i / 2, k: 's', dir: i % 2 ? 'up' : 'down' })) },
     ddu: { name: 'Ab, Ab-Auf', hits: beats => beats === 3
@@ -4868,6 +5075,14 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       }
       if (o.click) play(inBar === 0 ? B.clickHi : B.click, t, 0.8, bus.click);
       const ev = this.eventAt(b);
+      // Country-Anschlag: einzelne Schläge der App. off = nach so vielen Zählzeiten abdämpfen, damit das Mikrofon beim
+      // nächsten eigenen Schlag nur die eigene Gitarre hört
+      if (o.part) for (const h of o.part(b) || []) {
+        const g = ctx.createGain();
+        g.connect(this.out);
+        if (h.off) { g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, Math.max(t + 0.1, t + h.off * spb - 0.1), 0.025); }
+        if (h.k === 'b') S.note(h.midi[0], t, 0.75, g); else S.strum(h.midi, t, 'down', 0.42, 0.014, g);
+      }
       if (o.drums && o.groove !== 'click') {
         const g = o.groove;
         const P = (buf, dt, v) => play(buf, t + dt * spb, v, dB);
@@ -4914,7 +5129,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
             const dt = (h.at - inBar) * spb;
             if (h.k === 'b') S.note(ev.midi[0], t + dt, 0.55, out);
             // Aufschlag: nur die dünnen Saiten und etwas leiser, wie bei echten Spielern
-            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (o.pattern === 'bc' || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
+            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (/^bc/.test(o.pattern) || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
           }
         }
       }
@@ -5311,6 +5526,23 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   };
 
   /* ---------- Griffbrett für Einzeltöne (wie Tabulatur: hohe e oben) ---------- */
+  /* Anschlaghand von oben gesehen, so wie du auf deine Gitarre schaust: dickste Saite oben. Der Daumen (Boom) zupft die
+     Basssaite und bleibt auf der nächsten liegen, die Finger (Chick) streichen über die dünnen Saiten.
+     Bewegung über Klassen am <svg>: boom, chick; Lage des Daumens über --r (Saite 0 bis 5). */
+  U.hand = function (r = 0, o = {}) {
+    const W = 340, H = 162, lx = o.lefty ? W - 18 : 18, y = i => 34 + i * 21, w = [4.4, 3.8, 3.1, 2.5, 2.1, 1.7];
+    let s = `<svg class="ghand${o.lefty ? ' lefty' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Der Daumen zupft die dicke Saite, die Finger streichen über die dünnen Saiten" style="--r:${r}">`;
+    s += `<rect class="gtop" x="0" y="0" width="${W}" height="${H}" rx="16"/><g class="gmir"><circle class="gros" cx="112" cy="86" r="69"/><circle class="ghole" cx="112" cy="86" r="62"/></g>`;
+    for (let i = 0; i < 6; i++) s += `<line class="ghs h${i}${i < 3 ? ' wound' : ''}" x1="0" x2="${W}" y1="${y(i)}" y2="${y(i)}" stroke-width="${w[i]}"/>`;
+    s += `<g class="glab">${'EADGBe'.split('').map((n, i) => `<g class="gl"><circle cx="${lx}" cy="${y(i)}" r="9.5"/><text x="${lx}" y="${y(i) + 4}" text-anchor="middle">${n}</text></g>`).join('')}</g>`;
+    // Hand von rechts: Handrücken, Zeige- und Mittelfinger, darüber der Daumen. Die Kuppen tragen die Farben der Felder.
+    const fing = (x, yy, rot, len) => `<g transform="rotate(${rot} ${x} ${yy})"><path class="gskin" d="M${x + 9} ${yy - 9.5}H${x + len}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><path class="gtip" d="M${x + 9} ${yy - 9.5}H${x + 32}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><rect class="gnail" x="${x + 2.5}" y="${yy - 5}" width="13" height="10" rx="5"/></g>`;
+    s += `<g class="gmir"><g class="gfing">${fing(214, 78, 8, 170)}${fing(204, 95, 2, 170)}</g>
+      <path class="gskin" d="M${W + 8} 30C322 34 306 46 301 66c-5 19-2 38 9 52 8 10 20 17 38 20z"/>
+      <g class="gthumb"><path class="gskin" d="M178 4.500C205 1 238-3 270-1c30 2 56 10 84 24v34c-28-15-54-24-84-27-30-2.500-60-2-91-5-12-2-13-18.500-1-20.500z"/><path class="gtip" d="M178 4.500c9-1.200 18-2.300 28-3.300l1 25.300c-9-.2-18-.6-28-1.500-12-2-13-18.500-1-20.500z"/><rect class="gnail" x="174" y="7.500" width="17" height="12" rx="6"/></g></g>`;
+    return s + '</svg>';
+  };
+
   U.neckSVG = function (string, fret, o = {}) {
     const frets = Math.max(5, fret + 1), W = 320, top = 14, sy = 16, L = 40, fw = (W - L - 10) / frets, H = top + 5 * sy + 22;
     let s = `<svg class="neck" viewBox="0 0 ${W} ${H}" role="img" aria-label="${SN[6 - string]}, ${fret === 0 ? 'leer' : fret + '. Bund'}">`;
@@ -5346,7 +5578,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
 /* ---- yt.js ---- */
 /* GuitarPal · Mitspielen mit dem Original von YouTube
    Das Video läuft im offiziellen YouTube-Player (datensparsamer Modus youtube-nocookie.com).
-   Die Akkorde folgen der Videozeit: Beim Mittippen merkt sich die App zu jedem Akkordwechsel
+   Die Akkorde folgen der Videozeit: Beim ersten Abspielen hört die App mit und merkt sich zu jedem Akkordwechsel
    die Videozeit. Dazwischen wird gleichmäßig verteilt, davor und danach gilt das Song-Tempo. */
 (function (root) {
   'use strict';
@@ -5430,6 +5662,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       play() { if (p && ready) p.playVideo(); },
       pause() { if (p && ready) p.pauseVideo(); },
       seek(t) { if (p && ready) { p.seekTo(Math.max(0, t), true); base = Math.max(0, t); at = performance.now(); } },
+      duration() { try { return (p && ready && p.getDuration && +p.getDuration()) || 0; } catch (e) { return 0; } },
       setRate(r) { rate = r; if (p && ready && p.setPlaybackRate) p.setPlaybackRate(r); },
       destroy() { dead = true; try { if (p && p.destroy) p.destroy(); } catch (e) { /* schon weg */ } p = null; }
     };
@@ -5452,7 +5685,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
 
   // Fehlercodes der YouTube-API in Klartext
   function errText(code) {
-    if (code === 101 || code === 150 || code === 153) return 'Dieses Video darf nicht in anderen Apps laufen. Nimm eine andere Version, zum Beispiel ein Lyric- oder Audio-Video.';
+    if (code === 101 || code === 150) return 'Der Kanal erlaubt das Video nur auf YouTube selbst. Nimm eine andere Version, zum Beispiel ein Lyric- oder Audio-Video.';
+    if (code === 153) return 'YouTube konnte das Video hier nicht starten. Lade GuitarPal neu und versuch es noch einmal.';
     if (code === 100) return 'Das Video gibt es nicht mehr oder es ist privat.';
     if (code === 2) return 'Der Link ist ungültig.';
     if (code === 'offline') return 'YouTube ist gerade nicht erreichbar. Fürs Original brauchst du Internet.';
@@ -5747,6 +5981,9 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     o.yt = mapBy(a.yt, b.yt, (x, y) => { if (!x || !y) return clone(x || y); const n = q => (q.map || []).length + (q.auto && q.auto.p ? q.auto.p.length : 0); return clone(n(y) > n(x) ? y : x); });
     o.fix = mapBy(a.fix, b.fix, (x, y) => { if (!x || !y) return clone(x || y); return clone(num(y.at) > num(x.at) ? y : x); });
     o.festigen = mapBy(a.festigen, b.festigen, (x, y) => { if (!x || !y) return clone(x || y); return Object.assign({}, clone(y), clone(x), x.done || y.done ? { done: true } : {}); });
+    // Country-Anschlag: je Schritt und je Übung gilt der bessere Stand
+    const ca = a.cs || {}, cb = b.cs || {};
+    o.cs = { s: mapBy(ca.s, cb.s, (x, y) => { const r = rec(x, y); if (x && y) r.ok = x.ok || y.ok ? 1 : 0; return r; }), b: maxMap(ca.b, cb.b), n: Math.max(num(ca.n), num(cb.n)) };
     o.trained = Object.assign({}, b.trained, a.trained);
     o.bestCombo = Math.max(num(a.bestCombo), num(b.bestCombo));
     if (o.rhythm === null || o.rhythm === undefined) o.rhythm = b.rhythm === undefined ? null : b.rhythm;
@@ -6063,21 +6300,316 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     return { path, T: best.T, bpm: 60 / best.T, shift: best.shift, k, half,
       q: len ? sum / len : 0, cover: new Set(path.map(p => p.i)).size / N, changed: path.length ? path.filter(p => p.k).length / path.length : 1, agree: multi ? agree / multi : null };
   };
+  /* ---------- Live: Akkorde finden, während das Video läuft ----------
+     Dieselbe Suche, aber Bild für Bild nur vorwärts: Nach jedem Bild (0,1 s) steht fest, welcher Akkord des Song-Blatts
+     gerade am wahrscheinlichsten klingt und wann er begonnen hat. Tonart und Tempo laufen als Annahmen mit, die schwachen
+     fallen nach und nach weg. Den genauen Abgleich macht am Ende A.run über die ganze Aufnahme. */
+  const LR = 1024;
+  A.Live = class {
+    constructor(chart, opt = {}) {
+      const ev = this.ev = chart.ev, N = this.N = ev.length;
+      this.half = chart.beats === 3 ? 3 : 2; this.n = 0; this.on = 0;
+      this.secs = chart.secs.filter((x, j, a) => x < N && (j === 0 || x !== a[j - 1]));
+      this.secEnd = this.secs.map((x, j) => (j + 1 < this.secs.length ? this.secs[j + 1] : N) - 1);
+      this.secOf = new Int32Array(N);
+      this.secs.forEach((x, j) => { for (let i = x; i <= this.secEnd[j]; i++) this.secOf[i] = j; });
+      this.key = ev.map(e => (e.nc ? 'N' : e.root + '|' + e.iv.join(',') + '|' + e.bass));
+      this.uniq = [...new Set(this.key)]; this.ki = this.key.map(k => this.uniq.indexOf(k));
+      this.bg = TRI.map(([r, iv]) => tmpl(r, iv, r));
+      // Tonart, in der die Aufnahme wahrscheinlich steht (Griffe plus Kapo), bekommt einen Vorsprung, Nachbarn einen kleinen
+      const pr = [...new Set((opt.prior || []).map(x => ((x % 12) + 12) % 12))];
+      this.bonus = sh => (pr.includes(sh) ? 9 : pr.some(x => { const d = Math.abs(x - sh); return d === 1 || d === 11; }) ? 4 : 0);
+      const T0 = 60 / chart.bpm, shifts = opt.shifts || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      // Summen der Bewertung je Tonart und Akkord (Ringspeicher)
+      this.cum = {};
+      for (const sh of shifts) this.cum[sh] = this.uniq.map(() => new Float64Array(LR));
+      this.hy = [];
+      for (const q of opt.tempi || [0.955, 1, 1.045]) {
+        const T = T0 * q, cand = candidates(ev, T, this.half, 4);
+        // Kosten, wenn ein Akkord schon d Bilder klingt: der günstigste Abschluss, der noch möglich ist
+        const hold = cand.map(c => { const m = Math.min(LR - 2, Math.max(...c.d)), h = new Float64Array(m + 2).fill(1e9); for (let x = 0; x < c.d.length; x++) if (c.d[x] <= m) h[c.d[x]] = Math.min(h[c.d[x]], c.c[x]); for (let d = m; d > 0; d--) h[d] = Math.min(h[d], h[d + 1]); h[0] = h[1]; return h; });
+        for (const sh of shifts) this.hy.push({ sh, T, cand, hold, V: new Float64Array(N * LR).fill(-1e15), B: new Float64Array(N * LR).fill(-1e15), gap: new Float64Array(this.secs.length).fill(-1e15) });
+      }
+      this.lv = []; this.cur = null; this.ema = 0; this.hist = []; this.locked = false; this.keep = 0;
+      this.start(null);
+    }
+    // Neu ansetzen, z. B. nach einem Sprung im Video. at = { i } : ungefähre Stelle, sonst offen
+    start() {
+      for (const h of this.hy) { h.V.fill(-1e15); h.B.fill(-1e15); h.gap.fill(-1e15); }
+      for (const sh in this.cum) for (const c of this.cum[sh]) c.fill(0);
+      this.n = 0; this.on = 0; this.cur = null; this.hist = []; this.ema = 0; this.locked = false; this.keep = 0;
+      for (const h of this.hy) for (let i = 0; i < this.N; i++) if (this.secs.includes(i)) h.B[i * LR] = this.secOf[i] ? -(JUMP * 0.4) : 0;
+    }
+    push(F, db) {
+      const N = this.N, n = ++this.n, at = n % LR, pr = (n - 1) % LR;
+      // Stille erkennen: gegen den lautesten Pegel der letzten Zeit
+      this.lv.push(db); if (this.lv.length > 300) this.lv.shift();
+      const quiet = db !== undefined && db < Math.max(-68, Math.max(...this.lv) - 34);
+      let m = 0, q = 0;
+      if (!quiet) { for (const t of this.bg) { const s = D.dot(F, t); m += s; q += s * s; } m /= this.bg.length; q = Math.sqrt(Math.max(1e-4, q / this.bg.length - m * m)); this.on++; }
+      for (const sh in this.cum) {
+        const C = this.cum[sh];
+        for (let u = 0; u < C.length; u++) {
+          const k = this.uniq[u];
+          let z;
+          if (k === 'N') z = 0.3; else if (quiet) z = -0.8; else { const [r, iv, b] = k.split('|'), t = tmpl((+r + +sh) % 12, iv.split(',').map(Number), (+b + +sh) % 12); z = (D.dot(F, t) - m) / q; }
+          C[u][at] = C[u][pr] + Math.max(-1.5, Math.min(2.4, z));
+        }
+      }
+      for (const h of this.hy) {
+        const C = this.cum[h.sh], V = h.V, B = h.B;
+        for (let i = 0; i < N; i++) {
+          const c = C[this.ki[i]], cd = h.cand[i], o = i * LR, ct = c[at];
+          let b = -1e15;
+          for (let x = 0; x < cd.d.length; x++) { const d = cd.d[x]; if (d > n || d >= LR - 1) continue; const s = (n - d) % LR, v = B[o + s] + ct - c[s] - cd.c[x]; if (v > b) b = v; }
+          V[o + at] = b;
+        }
+        let top = -1e15;
+        for (let j = 0; j < this.secs.length; j++) { const v = V[this.secEnd[j] * LR + at]; if (v > top) top = v; h.gap[j] = v - GAP_IN > h.gap[j] + GAP ? v - GAP_IN : h.gap[j] + GAP; }
+        for (let i = 0; i < N; i++) {
+          const o = i * LR + at, j = this.secOf[i];
+          if (i !== this.secs[j]) { B[o] = V[(i - 1) * LR + at]; continue; }
+          let b = -LEAD * n - (j ? JUMP + 4 * j : 0);
+          if (j) b = Math.max(b, V[(i - 1) * LR + at], h.gap[j - 1]);
+          B[o] = Math.max(b, top - JUMP);
+        }
+      }
+      if (n % 2 === 0) this.pick();
+      return this.cur;
+    }
+    // Beste laufende Stelle: Akkord i, begonnen vor d Bildern
+    best(h) {
+      const N = this.N, n = this.n, at = n % LR, C = this.cum[h.sh];
+      let v = -1e15, bi = -1, bd = 0;
+      for (let i = 0; i < N; i++) {
+        const c = C[this.ki[i]], o = i * LR, ho = h.hold[i], m = Math.min(ho.length - 2, n, LR - 2), ct = c[at];
+        for (let d = 1; d <= m; d++) { const s = (n - d) % LR, x = h.B[o + s] + ct - c[s] - ho[d]; if (x > v) { v = x; bi = i; bd = d; } }
+      }
+      return { i: bi, s: n - bd, v: v + this.bonus(h.sh) };
+    }
+    pick() {
+      const L = this.hy.map(h => Object.assign({ h }, this.best(h))).sort((a, b) => b.v - a.v);
+      // Schwache Annahmen nach und nach fallen lassen
+      const want = this.on > 260 ? 2 : this.on > 160 ? 6 : this.on > 90 ? 14 : 99;
+      if (this.hy.length > want) { this.hy = L.slice(0, want).map(x => x.h); const use = new Set(this.hy.map(h => String(h.sh))); for (const sh in this.cum) if (!use.has(sh)) delete this.cum[sh]; }
+      const b = L[0], p = this.cur;
+      if (!b || b.i < 0) return;
+      const C = this.cum[b.h.sh], c = C && C[this.ki[b.i]], back = Math.min(2, this.n), z = c ? (c[this.n % LR] - c[(this.n - back) % LR]) / back : 0;
+      this.ema += (z - this.ema) * 0.045;
+      if (!p || p.i !== b.i || Math.abs(p.s - b.s) > 6) { this.hist.push({ i: b.i, s: b.s, at: this.n }); if (this.hist.length > 40) this.hist.shift(); }
+      this.keep = p && p.sh === b.h.sh ? this.keep + 2 : 0;
+      const nb = this.ev[b.i].b, alt = L.find(x => x.h.sh !== b.h.sh);
+      this.cur = { i: b.i, s: b.s, T: b.h.T, sh: b.h.sh, end: b.s + nb * b.h.T * FPS, margin: alt ? b.v - alt.v : 99, q: this.ema };
+      // Eingerastet: Tonart steht seit fünf Sekunden klar fest, die Akkorde passen, und mindestens zwei Wechsel kamen wie erwartet
+      const good = this.keep >= 50 && this.cur.margin > 6 && this.ema > 0.75 && this.changes() >= 2;
+      if (good) this.locked = true; else if (this.locked && this.ema < 0.15) this.locked = false;
+    }
+    // Wie viele der letzten Wechsel gingen im Song-Blatt genau einen Akkord weiter?
+    changes() { let k = 0; for (let x = this.hist.length - 1; x > 0; x--) { const a = this.hist[x - 1].i, b = this.hist[x].i; if (b === a) continue; if (b === a + 1) k++; else break; } return k; }
+  };
+
   // Verlässlich? Ein falscher Song passt zwar irgendwie, braucht dafür aber viele Änderungen, lässt Teile aus, und gleiche
   // Teile widersprechen sich. Schwellen an erzeugten Aufnahmen bestimmt (Lautsprecher, Hall, lauter Gesang).
   A.trust = r => !!r && r.q >= 1.1 && r.cover >= 0.7 && r.changed <= 0.45 && (r.agree === null || r.agree >= 0.75);
+  // Nicht sicher, aber brauchbar: reicht, um die Akkorde über ein Video zu legen, nicht um das Song-Blatt zu ändern.
+  // In erzeugten Aufnahmen lagen hier alle abgelehnten richtigen Songs (4 von 44, im Schnitt 82 % der Längen richtig)
+  // und 6 % der falschen Songs.
+  A.maybe = r => !!r && r.q >= 1.3 && r.cover >= 0.7 && r.changed <= 0.5 && (r.agree === null || r.agree >= 0.65);
 
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
   else root.GTAlign = A;
+})(typeof self !== 'undefined' ? self : this);
+
+/* ---- groove.js ---- */
+/* GuitarPal · Country-Anschlag (Boom-Chick): der Weg in kleinen Schritten, Muster, Tempo-Leiter, Auswertung.
+   Nur Logik, keine Oberfläche, damit sie sich ohne Browser testen lässt.
+   Aufbau wie bei Gitarrenlehrern üblich: erst jede Hand-Bewegung einzeln, dann beide ohne Takt, dann in Zeitlupe, dann im
+   Takt auf einem Griff, erst danach andere Saiten, Griffwechsel und zuletzt der Wechselbass.
+   Muster: ein Zeichen pro Zählzeit. b = Boom (Daumen, Basssaite), a = Boom auf der zweiten Basssaite, s = Chick (Finger,
+   dünne Saiten), . = Pause. Großbuchstaben spielt die App. Die Zahl vor dem Doppelpunkt ist die Nummer des Griffs.
+   free: Die Greifhand macht Pause, also keinen Griff anzeigen. */
+(function (root) {
+  'use strict';
+  const G = {};
+
+  // set: welche Griffe der Schritt braucht. open = ohne Griff, em = Em, str = Griffe mit verschiedenen Basssaiten,
+  // chg = zwei Griffe, deren Wechsel am leichtesten fällt
+  G.STEPS = [
+    {
+      id: 'daumen', title: 'Boom: nur der Daumen', sub: 'Eine dicke Saite, ohne Griff', min: 2, set: 'open',
+      ex: [
+        { t: 'info', vis: 'boom', title: 'Der Daumen macht den Bass', text: 'Die linke Hand macht Pause. Leg den **Daumen** auf die dickste Saite und drück ihn nach unten durch, bis er auf der nächsten Saite **liegen bleibt**. So triffst du immer nur eine. Die anderen Finger warten locker über den dünnen Saiten.' },
+        { t: 'groove', mode: 'wait', bars: '0:bbbb 0:bbbb', title: 'Achtmal Boom, ohne Takt', text: 'Nach jedem Boom bleibt der Daumen kurz auf der A-Saite liegen.' },
+        { t: 'groove', mode: 'flow', key: 'daumen', free: true, bars: '1:bSbS 1:bSbS 1:bSbS 1:bSbS', from: 50, to: 58, rounds: 4, title: 'Boom im Takt', text: 'Du zupfst auf **1** und **3**. Den Chick dazwischen spielt die App.' }
+      ]
+    },
+    {
+      id: 'finger', title: 'Chick: nur die Finger', sub: 'Em und die dünnen Saiten', min: 2, set: 'em',
+      ex: [
+        { t: 'info', vis: 'chick', chord: '0', title: 'Die Finger machen den Schlag', text: 'Greif **Em**. Streich mit den **Nägeln** von Zeige- und Mittelfinger nach unten über die drei, vier dünnen Saiten. Klein und locker aus dem Handgelenk. Der Daumen wartet über der dicken Saite.' },
+        { t: 'groove', mode: 'wait', bars: '0:ssss 0:ssss', title: 'Achtmal Chick, ohne Takt', text: 'Nur die dünnen Saiten. Die dicken dürfen stumm bleiben.' },
+        { t: 'groove', mode: 'flow', key: 'finger', bars: '0:BsBs 0:BsBs 0:BsBs 0:BsBs', from: 50, to: 58, rounds: 4, title: 'Chick im Takt', text: 'Jetzt spielt die App den Boom. Du schlägst auf **2** und **4**.' }
+      ]
+    },
+    {
+      id: 'ruhig', title: 'Beides, ohne Takt', sub: 'Die App wartet auf dich', min: 2, set: 'em',
+      ex: [
+        { t: 'info', vis: 'both', title: 'Die Hand bleibt, wo sie ist', text: 'Greif wieder **Em**. Dann Daumen, Finger, Daumen, Finger. Der Arm wandert nicht mit, nur Daumen und Finger bewegen sich. Nimm dir Zeit: Die App wartet nach jedem Schlag.' },
+        { t: 'groove', mode: 'wait', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', title: 'Boom, Chick, ohne Takt', text: 'Erst der Daumen, dann die Finger. Es gibt kein Tempo.' },
+        { t: 'groove', mode: 'wait', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', title: 'Nochmal, ohne hinzuschauen', text: 'Schau nicht auf die Saiten. So lernt die Hand den Weg.' }
+      ]
+    },
+    {
+      id: 'zeitlupe', title: 'In Zeitlupe', sub: 'Ein Schlag alle zwei Zählzeiten', min: 3, set: 'em',
+      ex: [
+        { t: 'groove', mode: 'flow', key: 'zeitlupe', bars: '0:b.s. 0:b.s. 0:b.s. 0:b.s.', from: 56, to: 76, step: 5, title: 'Boom auf 1, Chick auf 3', text: 'Auf **2** und **4** ist Pause. Klappt eine Runde, wird es etwas schneller. Klappt sie nicht, wird es langsamer.' }
+      ]
+    },
+    {
+      id: 'takt', title: 'Boom-Chick im Takt', sub: 'Vier Schläge pro Takt, nur Em', min: 3, set: 'em',
+      ex: [
+        { t: 'groove', mode: 'flow', key: 'takt', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', from: 42, to: 56, title: 'Boom, Chick, Boom, Chick', text: 'Auf jede Zahl ein Schlag, ganz langsam. Das ist der komplette Country-Anschlag.' }
+      ]
+    },
+    {
+      id: 'saiten', title: 'Andere Griffe, andere Basssaite', sub: 'Welche Saite gehört zu welchem Griff?', min: 3, set: 'str',
+      ex: [
+        { t: 'info', vis: 'strings', title: 'Boom ist die tiefste Saite des Griffs', text: 'Bei jedem Griff zupft der Daumen eine andere Saite. Die Finger machen immer dasselbe.' },
+        { t: 'groove', mode: 'wait', bars: '0:bsbs 1:bsbs 2:bsbs 0:bsbs', title: 'Griffe wechseln, ohne Takt', text: 'Vor jedem Griff steht, welche Saite dran ist.' },
+        { t: 'groove', mode: 'flow', key: 'saiten', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', rotate: true, from: 44, to: 56, title: 'Jede Runde ein anderer Griff', text: 'Zum Umgreifen hast du immer den Takt zum Einzählen.' }
+      ]
+    },
+    {
+      id: 'wechsel', title: 'Mit Griffwechsel', sub: 'Die 4 ist frei zum Umgreifen', min: 4, set: 'chg',
+      ex: [
+        { t: 'info', vis: 'luft', title: 'Luft vor dem Wechsel', text: 'Vor jedem neuen Griff lässt du den letzten Chick weg: **Boom, Chick, Boom, Luft**. In der Luft greifst du um. So kommt der nächste Boom pünktlich.' },
+        { t: 'groove', mode: 'flow', key: 'wechsel', bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 42, to: 54, rounds: 5, title: 'Wechsel nach zwei Takten', text: 'Auf der **4** vor dem Wechsel ist Luft.' },
+        { t: 'groove', mode: 'flow', key: 'wechsel2', bars: '0:bsb. 1:bsb. 0:bsb. 1:bsb.', from: 42, to: 52, rounds: 5, title: 'Wechsel in jedem Takt', text: 'Jetzt ist jede **4** frei zum Umgreifen.' }
+      ]
+    },
+    {
+      id: 'song', title: 'Dein erster Song mit Boom-Chick', sub: 'Mit Band, in deinem Tempo', min: 4, set: 'chg',
+      ex: [{ t: 'csong', pattern: 'bc2', title: 'Erst in Zeitlupe' }, { t: 'csong', pattern: 'bcl', title: 'Dann mit Luft auf der 4' }]
+    },
+    {
+      id: 'wechselbass', title: 'Der Wechselbass', sub: 'Zwei Basssaiten im Wechsel', min: 3, set: 'str',
+      ex: [
+        { t: 'info', vis: 'strings2', title: 'Auf 3 eine andere Basssaite', text: 'Auf **1** kommt der Boom wie bisher. Auf **3** zupft der Daumen eine zweite Saite desselben Griffs. So klingt es nach Johnny Cash.' },
+        { t: 'groove', mode: 'wait', bars: '0:bsas 0:bsas 1:bsas 1:bsas', title: 'Wechselbass ohne Takt', text: 'Achte auf den Buchstaben im Punkt.' },
+        { t: 'groove', mode: 'flow', key: 'wechselbass', bars: '0:bsas 0:bsas 0:bsas 0:bsas', rotate: true, from: 44, to: 56, title: 'Wechselbass im Takt', text: 'Jede Runde ein anderer Griff.' }
+      ]
+    }
+  ];
+  // Danach jeden Tag eine Runde: dieselbe Übung mit Griffwechsel, bis das Tempo für echte Songs reicht
+  G.LEITER = { t: 'groove', mode: 'flow', key: 'leiter', bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 50, to: 96, rounds: 6, title: 'Boom-Chick auf Tempo', text: 'Jede gute Runde wird etwas schneller. Vor dem Wechsel ist die **4** frei.' };
+
+  G.step = id => G.STEPS.find(s => s.id === id) || null;
+  G.flows = s => s.ex.filter(x => x.mode === 'flow');
+
+  // '0:bsbs 1:bsb.' + Griffe → [{ c, p }]
+  G.bars = (txt, chords) => txt.split(' ').map(x => { const [k, p] = x.split(':'); return { c: chords[Math.min(+k, chords.length - 1)], p }; });
+
+  // Alle Schläge einer Runde. strings(c) → [Basssaite, zweite Basssaite] (0 = tiefe E)
+  G.hits = function (bars, strings) {
+    const out = [];
+    bars.forEach((b, i) => [...b.p].forEach((ch, k) => {
+      if (ch === '.') return;
+      const l = ch.toLowerCase(), S = strings(b.c), first = k === 0 && i > 0 && bars[i - 1].c !== b.c;
+      out.push({ at: i * b.p.length + k, bar: i, pos: k, k: l === 's' ? 's' : 'b', str: l === 's' ? -1 : S[l === 'a' ? 1 : 0], c: b.c, app: ch !== l, first, res: null, dt: null, z: null });
+    }));
+    return out;
+  };
+  // Kürzester Abstand zwischen zwei eigenen Schlägen (in Zählzeiten), für die Toleranz
+  G.gap = hits => { const u = hits.filter(h => !h.app); let g = 4; for (let i = 1; i < u.length; i++) g = Math.min(g, u[i].at - u[i - 1].at); return g; };
+  // Toleranz in Sekunden: bei langsamem Tempo großzügiger, nie so weit, dass sie den Nachbarschlag erreicht
+  G.tol = (gap, bpm) => Math.max(0.15, Math.min(0.26, 0.3 * gap * 60 / bpm));
+  G.PERFECT = 0.09;
+
+  /* ---------- Auswertung einer Runde ---------- */
+  G.grade = function (hits, extra = 0) {
+    const u = hits.filter(h => !h.app), got = u.filter(h => h.res && h.res !== 'miss');
+    const typed = k => u.filter(h => h.k === k && h.z && !h.z.silent && !h.z.lost);
+    const B = typed('b'), C = typed('s'), mean = l => (l.length ? l.reduce((a, x) => a + x, 0) / l.length : 0);
+    const first = u.filter(h => h.first), other = {};
+    for (const h of B) if (!h.z.boom && h.z.other >= 0) other[h.z.other] = (other[h.z.other] || 0) + 1;
+    return {
+      n: u.length, got: got.length, perfect: u.filter(h => h.res === 'perfect').length, hit: u.length ? got.length / u.length : 0,
+      boomN: B.length, boomOk: B.filter(h => h.z.boom).length, chickN: C.length, chickOk: C.filter(h => h.z.chick).length,
+      firstN: first.length, firstMiss: first.filter(h => h.res === 'miss').length,
+      dtB: mean(got.filter(h => h.k === 'b').map(h => h.dt)), dtS: mean(got.filter(h => h.k === 's').map(h => h.dt)),
+      extra, other
+    };
+  };
+  G.sum = list => list.reduce((a, g) => {
+    const w = a.got + g.got || 1;
+    const o = Object.assign({}, a.other);
+    for (const k in g.other) o[k] = (o[k] || 0) + g.other[k];
+    return {
+      n: a.n + g.n, got: a.got + g.got, perfect: a.perfect + g.perfect, hit: (a.got + g.got) / Math.max(1, a.n + g.n),
+      boomN: a.boomN + g.boomN, boomOk: a.boomOk + g.boomOk, chickN: a.chickN + g.chickN, chickOk: a.chickOk + g.chickOk,
+      firstN: a.firstN + g.firstN, firstMiss: a.firstMiss + g.firstMiss,
+      dtB: (a.dtB * a.got + g.dtB * g.got) / w, dtS: (a.dtS * a.got + g.dtS * g.got) / w, extra: a.extra + g.extra, other: o
+    };
+  }, { n: 0, got: 0, perfect: 0, hit: 0, boomN: 0, boomOk: 0, chickN: 0, chickOk: 0, firstN: 0, firstMiss: 0, dtB: 0, dtS: 0, extra: 0, other: {} });
+  // Boom und Chick wirklich unterschieden? Die Erkennung winkt etwa jeden zwanzigsten Schlag als Boom durch und lehnt
+  // echte Booms fast nie ab. Weniger als die Hälfte erkannt heißt also: Da klingt meist mehr als eine Saite.
+  G.typeOk = g => (g.boomN < 3 || g.boomOk >= 0.5 * g.boomN) && (g.chickN < 3 || g.chickOk >= 0.5 * g.chickN);
+
+  /* ---------- Tempo-Leiter ----------
+     Gute Runde: etwas schneller. Schwache Runde: etwas langsamer. Zweimal mittelmäßig: auch etwas langsamer.
+     Beim nächsten Mal geht es knapp unter dem letzten guten Tempo weiter, nicht wieder ganz unten. */
+  G.Ladder = class {
+    constructor(o) {
+      this.from = o.from; this.to = o.to; this.step = o.step || 4; this.max = o.rounds || 6; this.min = Math.min(o.from, 40);
+      this.old = o.best || 0; this.best = 0; this.n = 0; this.mid = 0; this.done = false; this.last = null;
+      this.bpm = this.old ? Math.max(o.from, Math.min(this.old - this.step, 132)) : o.from;
+      this.start = this.bpm;
+      // Ziel schon erreicht? Dann ist das eigene Bestes plus ein Schritt das neue Ziel
+      this.goal = this.old >= o.to ? this.old + this.step : o.to;
+    }
+    push(g) {
+      const good = g.hit >= 0.8 && G.typeOk(g) && g.extra <= 0.4 * g.n, weak = g.hit < 0.5;
+      this.n++;
+      if (good) { this.best = Math.max(this.best, this.bpm); this.mid = 0; this.last = 'up'; }
+      else if (weak) { this.mid = 0; this.last = 'down'; }
+      else { this.mid++; this.last = this.mid >= 2 ? 'down' : 'same'; if (this.mid >= 2) this.mid = 0; }
+      const at = this.bpm;
+      if (this.last === 'up') this.bpm = Math.min(140, at + (g.hit >= 0.95 && g.perfect >= 0.6 * g.n ? this.step + 2 : this.step));
+      if (this.last === 'down') this.bpm = Math.max(this.min, at - this.step);
+      this.done = this.best >= this.goal || this.n >= this.max;
+      return this.last;
+    }
+    get reached() { return Math.max(this.best, this.old) >= this.to; }
+  };
+
+  /* ---------- Ein Tipp aus den letzten Runden: das, was am meisten bremst ---------- */
+  G.tip = function (g, names) {
+    const top = Object.entries(g.other || {}).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 3 && top[1] >= 0.3 * g.boomN) return `Der Daumen trifft oft die ${names[+top[0]]}. Leg ihn schon vor dem Boom auf die richtige Saite.`;
+    if (g.boomN >= 4 && g.boomOk < 0.6 * g.boomN) return 'Beim Boom klingen oft mehrere Saiten mit. Lass den Daumen nach dem Zupfen auf der nächsten Saite liegen.';
+    if (g.chickN >= 4 && g.chickOk < 0.6 * g.chickN) return 'Beim Chick klingt oft nur eine Saite. Streich locker über drei bis vier dünne Saiten.';
+    if (g.extra > 0.3 * g.n) return 'Du schlägst öfter, als dran ist. In den Pausen bleibt die Hand ruhig.';
+    if (g.firstN >= 2 && g.firstMiss >= 0.5 * g.firstN) return 'Nach dem Griffwechsel fehlt oft der erste Boom. Fang schon nach dem Boom auf 3 an umzugreifen.';
+    if (g.got >= 6 && g.dtS - g.dtB > 0.07) return 'Der Chick kommt etwas spät. Mach die Bewegung kleiner und lass die Finger näher an den Saiten.';
+    if (g.got >= 6 && g.dtB - g.dtS > 0.07) return 'Der Boom kommt etwas spät. Leg den Daumen schon vorher auf die Saite.';
+    if (g.got >= 6 && (g.dtB + g.dtS) / 2 < -0.07) return 'Du bist meist etwas zu früh. Warte auf den Klick.';
+    if (g.hit < 0.5) return 'Mach erst noch eine Runde ohne Takt. Die Bewegung muss sitzen, bevor das Tempo kommt.';
+    return '';
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = G;
+  else root.GTGroove = G;
 })(typeof self !== 'undefined' ? self : this);
 
 /* ---- app.js ---- */
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup, AL = GTAlign;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup, AL = GTAlign, GR = GTGroove;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.17.0';
+  const VERSION = '0.18.0';
+  // Eigener Quelltext, für Rechnungen im Hintergrund (alignBg). Nur jetzt lesbar: render() ersetzt später den Seiteninhalt
+  const SRC = (document.currentScript || {}).textContent || '';
 
   /* ================= Speicher ================= */
   const KEY = 'guitarpal.v1', OLD_KEY = 'gitarren-trainer.v1';
@@ -6103,7 +6635,9 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     mine: {},        // „Nur deine Griffe“: songId -> { n, best (Anteil selbst gespielt), last }
     fix: {},         // Takte am Original angepasst: songId -> { at, sig, k: {Akkord: halbe Takte}, half, bpm }
     right: {},       // „Das war richtig“ getippt: Griff -> Anzahl (bis zum Hinweis aufs Einmessen)
-    bak: null        // letzte Sicherung als Datei: { at } bzw. Erinnerung verschoben bis { later }
+    bak: null,       // letzte Sicherung als Datei: { at } bzw. Erinnerung verschoben bis { later }
+    // v0.18 Country-Anschlag: s = Schritt -> { n, ok, stars, last }, b = Übung -> bestes sauberes Tempo, n = Schläge insgesamt
+    cs: { s: {}, b: {}, n: 0 }
   };
   function merge(a, b) {
     const o = Array.isArray(a) ? a.slice() : Object.assign({}, a);
@@ -6129,11 +6663,13 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   // Alte Stände auf den heutigen Aufbau bringen (beim Start und beim Laden einer Sicherung). Hier wird nie etwas gelöscht.
   function migrate(s) {
     // Kaputte Stellen (leere Einträge, falscher Typ) dürfen keine Seite lahmlegen. Echte Daten bleiben unberührt.
-    for (const k of ['settings', 'lessons', 'songStats', 'changes', 'days', 'tempo', 'stages', 'paths', 'known', 'chg', 'badges', 'yt', 'rev', 'trained', 'mine', 'fix', 'right']) {
+    for (const k of ['settings', 'lessons', 'songStats', 'changes', 'days', 'tempo', 'stages', 'paths', 'known', 'chg', 'badges', 'yt', 'rev', 'trained', 'mine', 'fix', 'right', 'cs']) {
       if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = JSON.parse(JSON.stringify(DEFAULTS[k] || {}));
       for (const i in s[k]) if (s[k][i] === null || s[k][i] === undefined) delete s[k][i];
     }
     s.settings = Object.assign({}, DEFAULTS.settings, s.settings);
+    for (const k of ['s', 'b']) if (!s.cs[k] || typeof s.cs[k] !== 'object') s.cs[k] = {};
+    if (!(s.cs.n > 0)) s.cs.n = 0;
     s.songs = (Array.isArray(s.songs) ? s.songs : []).filter(x => x && x.id && Array.isArray(x.sections));
     if (s.workout && (typeof s.workout !== 'object' || !s.workout.day)) s.workout = null;
     if ((s.settings.ui || 0) < 3) { s.settings.view = 'band'; s.settings.diag = 'neck'; s.settings.ui = 3; }
@@ -6205,7 +6741,6 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     return { gain, levelUp: levelOf(st.xp) > lvBefore, best: box[id].stars };
   }
   const allLessons = () => DATA.LEVELS.flatMap(l => l.lessons.map(x => Object.assign({ level: l }, x)));
-  function nextLesson() { return allLessons().find(l => !(st.lessons[l.id] && st.lessons[l.id].stars > 0)) || null; }
 
   /* ---------- Lernpfad: Lektionen und Song-Stationen in einer Reihe ----------
      Eine Song-Station gehört fest zum Pfad. Geschafft ist sie, wenn der Song langsam im Takt sitzt (Song-Weg-Etappe
@@ -6678,7 +7213,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     stages.push({ id: 'teile', ic: 'path', title: 'Teil für Teil', sub: `${us.map(si => secName(song, si)).join(', ')} im Warte-Modus`, pass: 1, min: Math.max(1, Math.round(evN * 2.5 / 60 + us.length * 0.3)),
       steps: us.map(si => ({ t: 'song', songObj: partSong(song, [si], secName(song, si)), mode: 'wait', capo, title: `Teil: ${secName(song, si)}`, text: `Die App wartet bei jedem Akkord auf dich.${capoTxt}` })) });
     // 4–6 Im Takt, Tempo-Leiter
-    const short = shortSong(song), sb = timeline(short, 0).total, fb = timeline(song, 0).total, pat = song.pattern || 'q';
+    const short = shortSong(song), sb = timeline(short, 0).total, fb = timeline(song, 0).total, pat = playPat(song);
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
     // Langsam: Schläge auf 1 und 3, außer die Stufe hat ohnehin nur einen Schlag pro Takt (Leicht)
     const slow = pat === 'w' ? 'w' : 'h', slowTxt = slow === 'w' || beats === 3 ? 'ein Schlag pro Takt' : 'Schläge auf 1 und 3';
@@ -6702,16 +7237,33 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       steps: [{ t: 'song', songObj: ear, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
     return { song, capo, stages, bonus: countryStage(song, capo, short) };
   }
-  // Bonus nach den Etappen: derselbe Song mit echtem Country-Anschlag, passend zum Groove. Er zählt weder für den
-  // Fortschritt noch für „gemeistert“, damit sich an begonnenen Song-Wegen nichts ändert.
+  // Anschlag, mit dem ein Song gespielt wird. Boom-Chick erst, wenn er mit Griffwechseln klappt, vorher Schläge auf 1 und 3
+  const playPat = song => (song.pattern === 'bc' && !csReady() ? 'h' : song.pattern || 'q');
+  // Bonus nach den Etappen: derselbe Song mit echtem Country-Anschlag, in drei kleinen Stufen und im eigenen Tempo. Er zählt
+  // weder für den Fortschritt noch für „gemeistert“, damit sich an begonnenen Song-Wegen nichts ändert.
   function countryStage(song, capo, short) {
-    const mini = songChords(song).some(c => T.isMini(c)), g = song.groove || 'two';
-    // Mini-Griffe haben keine Basssaiten: dort Ab-Auf statt Boom-Chick
-    const [pat, lid] = mini ? ['ddu', 'l1-auf'] : g !== 'ballad' ? ['bc', 'l2-boom'] : lessonDone('l2-folk') ? ['folk', 'l2-folk'] : ['ddu', 'l1-auf'];
-    if (pat === song.pattern || !DATA.PATTERNS[pat]) return null;
-    const ls = allLessons().find(l => l.id === lid), name = pat === 'bc' ? 'Boom-Chick' : DATA.PATTERNS[pat].name;
-    return { id: 'country', bonus: true, ic: 'metro', title: 'Country-Anschlag', sub: `${name} · 80 % Tempo`, pass: 2, min: Math.max(1, Math.round(songMin(short, 0.8) + 0.3)), need: ls && !lessonDone(lid) ? ls.title : '',
-      steps: [{ t: 'song', songObj: short, mode: 'play', tempo: 0.8, pattern: pat, capo, title: 'Country-Anschlag', text: pat === 'bc' ? 'Auf **1** und **3** zupfst du nur die Basssaite (sie steht im Punkt), auf **2** und **4** schlägst du die dünnen Saiten.' : 'Folge den Pfeilen: ▼ runter, ▲ hoch. Die Hand pendelt immer weiter.' }] };
+    const g = song.groove || 'two', b3 = (song.beats || 4) === 3, boom = g !== 'ballad';
+    const rung = (id, pat, tempo, title, sub, text, need, pass) => ({ id, pat, tempo, title, sub: `${sub} · ${Math.round(tempo * 100)} % Tempo`, need, pass, min: Math.max(1, Math.round(songMin(short, tempo) + 0.3)),
+      steps: [{ t: 'song', songObj: short, mode: 'play', tempo, pattern: pat, capo, title: `Country-Anschlag: ${title}`, text }] });
+    let R;
+    if (boom) {
+      if (playPat(song) === 'bc') return null;
+      const mine = csPart(song, 'bcl'), st4 = csOk('zeitlupe') ? '' : 'zeitlupe', st7 = csOk('wechsel') ? '' : 'wechsel';
+      R = [
+        rung('country1', 'bc2', csPart(song, 'bc2'), 'In Zeitlupe', `Boom auf 1, Chick auf ${b3 ? 2 : 3}`, `Boom auf **1**, Chick auf **${b3 ? 2 : 3}**. Der Buchstabe im Punkt zeigt die Basssaite.`, st4, 1),
+        rung('country2', b3 ? 'bc' : 'bcl', mine, 'Dein Tempo', b3 ? 'Boom, Chick, Chick' : 'die 4 ist frei zum Umgreifen', b3 ? 'Boom auf **1**, Chick auf **2** und **3**.' : 'Boom, Chick, Boom, dann Luft zum Umgreifen.', st7, 1),
+        rung('country', 'bc', Math.max(mine, 0.8), 'Wie auf der Bühne', 'Boom-Chick auf jede Zahl', 'Auf **1** und **3** zupfst du nur die Basssaite, auf **2** und **4** streichst du über die dünnen Saiten.', st7, 2)
+      ];
+    } else {
+      const folk = lessonDone('l2-folk'), full = folk ? 'folk' : 'ddu', lid = folk ? 'l2-folk' : 'l1-auf', ls = allLessons().find(l => l.id === lid), need = ls && !lessonDone(lid) ? 'L:' + ls.title : '';
+      if (full === song.pattern || !DATA.PATTERNS[full]) return null;
+      R = [
+        rung('country1', 'q', 0.65, 'Nur Abschläge', 'ein Schlag auf jede Zahl', 'Runter auf jeder Zahl. Die Hand pendelt schon wie später.', '', 1),
+        rung('country2', full, 0.65, 'Ganz ruhig', DATA.PATTERNS[full].name, 'Folge den Pfeilen: ▼ runter, ▲ hoch. Die Hand pendelt immer weiter.', need, 1),
+        rung('country', full, 0.8, 'Wie auf der Bühne', DATA.PATTERNS[full].name, 'Folge den Pfeilen: ▼ runter, ▲ hoch.', need, 2)
+      ];
+    }
+    return { bonus: true, ic: 'metro', name: boom ? 'Boom-Chick' : 'Ab-Auf', boom, rungs: R };
   }
   function pathState(song) {
     const p = songPath(song);
@@ -6725,11 +7277,16 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     });
     p.stages.forEach((sg, i) => { sg.cur = i === cur; sg.locked = cur >= 0 && i > cur; });
     if (p.bonus) {
-      const b = p.bonus;
-      b.rec = st.stages[song.id + ':country'] || null;
-      b.passed = !!(b.rec && b.rec.stars >= b.pass);
-      const slow = p.stages.find(x => x.id === 'langsam');
-      b.why = slow && !slow.passed ? 'Erst „Langsam im Takt“' : b.need ? `Erst die Lektion „${b.need}“` : '';
+      const b = p.bonus, slow = p.stages.find(x => x.id === 'langsam');
+      const recOf = r => st.stages[song.id + ':' + r.id] || null, top = recOf(b.rungs[2]);
+      b.rungs.forEach(r => { r.rec = recOf(r); r.passed = !!(r.rec && r.rec.stars >= r.pass) || !!(top && top.stars >= 2); });
+      b.passed = b.rungs[2].passed;
+      b.at = b.passed ? 2 : b.rungs.findIndex(r => !r.passed);
+      // Die laufende Stufe steckt ihre Angaben direkt in den Bonus: So lässt er sich wie jede andere Etappe spielen
+      const r = b.rungs[b.at];
+      Object.assign(b, { id: r.id, title: r.title, sub: r.sub, min: r.min, steps: r.steps, rec: r.rec, pass: r.pass });
+      b.need = r.need.startsWith('L:') ? '' : r.need;
+      b.why = slow && !slow.passed ? 'Erst „Langsam im Takt“' : r.need.startsWith('L:') ? `Erst die Lektion „${r.need.slice(2)}“` : r.need ? `Erst im Country-Anschlag bis „${GR.step(r.need).title}“` : '';
       b.locked = !!b.why;
     }
     Object.assign(p, { done, total: p.stages.length, cur, mastered: isMastered(song.id) });
@@ -6851,6 +7408,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       let r = 0, a = 0;
       if (sh) {
         r = Math.max(0, sh.f.findIndex(f => f >= 0));
+        // Mini-Griff: tiefste Saite, die einen Ton des Akkords hat (beim Mini-C die G-Saite, nicht das leere D)
+        if (T.isMini(sym) && pc) { const i = sh.f.findIndex((f, k) => f >= 0 && pc.pcs.includes((T.STRING_MIDI[k] + f) % 12)); if (i >= 0) r = i; }
         a = [0, 1, 2].find(i => i !== r && pc && (T.STRING_MIDI[i] + Math.max(0, sh.f[i])) % 12 === (pc.root + 7) % 12);
         if (a === undefined) a = r < 3 && sh.f[r + 1] >= 0 ? r + 1 : r;
       }
@@ -6889,7 +7448,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       if (at >= tl.total) continue;
       const ev = eventAt(tl, at);
       if (!ev || ev.nc || ev.auto) continue;
-      hits.push({ at, k: h.k, dir: h.dir, ev, res: null, bs: h.k === 'b' ? bassStrings(ev.c)[h.at >= 2 ? 1 : 0] : undefined });
+      hits.push({ at, k: h.k, dir: h.dir, ev, res: null, bs: h.k === 'b' ? bassStrings(ev.c)[h.at >= 2 && csOk('wechselbass') ? 1 : 0] : undefined });
     }
     return hits;
   }
@@ -7255,6 +7814,12 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.18', title: 'Neu: Country-Anschlag in kleinen Schritten, Videos ohne Mittippen', btn: ['groove', 'metro', 'Country-Anschlag üben'], items: [
+      'Country-Anschlag: neun kleine Schritte. Erst nur der Daumen, dann nur die Finger, dann beides ohne Takt, in Zeitlupe und erst am Ende mit Griffwechsel.',
+      'Das Tempo passt sich dir an: Klappt eine Runde, wird es etwas schneller, sonst langsamer. Jeden Tag gibt es davon eine kurze Runde im Training.',
+      'GuitarPal hört, ob beim Boom nur die eine Saite klingt, und sagt dir, was am meisten bremst.',
+      'Im Song hat der Bonus jetzt drei Stufen und beginnt in deinem Tempo.',
+      'YouTube: Link einfügen, Video starten, fertig. GuitarPal hört beim ersten Abspielen mit und legt die Akkorde selbst über das Video.'] },
     { id: '0.17', title: 'Neu: Training, das zählt, und jeder Song sofort spielbar', btn: ['mine', 'star', 'Song mit deinen Griffen'], items: [
       'Dein Fortschritt ist gesichert: Vor diesem Update hat GuitarPal eine Kopie angelegt. Unter „Ich“ sicherst du ihn jetzt auch als Datei und führst iPhone und iPad zusammen.',
       'Das Training füllt dein Tagesziel und zählt als Übetag, auch wenn die Minuten nicht ganz reichen. Dafür sind die Tagesaufgaben weg.',
@@ -7375,7 +7940,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       if (e.target.closest('[data-bakout]')) return backupOut();
       if (e.target.closest('[data-baklater]')) { st.bak = Object.assign({}, st.bak, { later: Date.now() + 7 * 864e5 }); save(); return render(); }
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'mine') { const m = mineToday(); if (m) openMine(m.base.id); else go('songs'); } else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'groove') openGroove(); else if (g === 'mine') { const m = mineToday(); if (m) openMine(m.base.id); else go('songs'); } else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
       if (e.target.closest('[data-minenext]')) { mineNext(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
       const mi = e.target.closest('[data-mine]'); if (mi) return openMine(mi.dataset.mine);
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
@@ -7410,7 +7975,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     if (ts.includes('song')) return 'music';
     if (ts.includes('tune') || ts.includes('notes')) return 'tuner';
     if (ts.includes('chord')) return 'grid';
-    if (ts.includes('rhythm')) return 'metro';
+    if (ts.includes('rhythm') || ts.includes('groove')) return 'metro';
     return 'path';
   }
   const PX = [26, 40, 63, 76, 70, 58, 36, 22];
@@ -7466,9 +8031,10 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     const sk = skills();
     return `<header class="top"><h1>Lernpfad</h1><p>Zwischen den Lektionen spielst du echte Country-Songs mit den Griffen, die du gerade gelernt hast. Sitzt ein Song langsam im Takt, geht es weiter. ${lessonsDone} von ${lessonsAll} Lektionen, ${songsDone} von ${songsAll} Songs.</p>
       <div class="skrow">${sk.map(k => `<span><b>${k.lv}</b>${esc(k.name)}</span>`).join('')}</div></header>
-      <section class="pad">${html}</section>`;
+      <section class="pad">${csCard()}${html}</section>`;
   };
   BIND.kurs = v => v.addEventListener('click', e => {
+    if (e.target.closest('[data-tool="groove"]')) return openGroove();
     const w = e.target.closest('[data-sw]');
     if (w) {
       if (w.classList.contains('locked')) return confirmSheet('Song noch gesperrt', 'Dieser Song braucht die Griffe aus der Lektion davor. Du kannst seinen Song-Weg trotzdem öffnen.', 'Trotzdem öffnen', () => openSongWeg(w.dataset.sw));
@@ -7555,6 +8121,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       ${[['tuner', 'tuner', 'Stimmen', 'Saite für Saite, in einer halben Minute. Auch als freies Stimmgerät'],
          ['griffe', 'star', 'Meine Griffe', 'Was sitzt und was du heute wiederholen solltest'],
          ['chords', 'grid', 'Griff-Bibliothek', 'Alle Griffe zum Anhören und Testen'],
+         ['groove', 'metro', 'Country-Anschlag', 'Boom-Chick in kleinen Schritten, mit wachsendem Tempo'],
          ['change', 'swap', 'Wechsel-Training', 'Eine Minute, zwei Akkorde, so viele Wechsel wie möglich'],
          ['metro', 'metro', 'Metronom', 'Tempo, Takt und Tap-Tempo'],
          ['latency', 'headphones', 'Latenz messen', 'Für genaues Timing, besonders mit AirPods'],
@@ -7854,6 +8421,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     if (id === 'metro') return openMetronome();
     if (id === 'latency') return openLatency();
     if (id === 'calib') return openCalib();
+    if (id === 'groove') return openGroove();
   }
 
   /* ================= Gitarre einmessen =================
@@ -8677,12 +9245,14 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   // Spieler in ein Element rendern. opts: mode ('wait'|'play'|'listen'), fixedMode, onDone(result), rhythm (Lektion), standalone
   function player(box, o, song, opts = {}) {
     const isImport = song.source === 'import';
-    const ytS = opts.yt || null;   // { v, sync, baseId }: Original von YouTube statt Band, ohne Bewertung
+    const ytS = opts.yt || null;   // { v, sync, baseId, learn }: Original von YouTube statt Band, ohne Bewertung
+    // learn = { base, chart, sig, again, tap }: erstes Abspielen. GuitarPal hört mit, findet die Akkorde und speichert den Abgleich
+    const learn = ytS && ytS.learn ? ytS.learn : null;
     const P = {
       mode: ytS ? 'yt' : opts.mode || (st.songStats[song.id] && st.songStats[song.id].stars ? 'play' : 'wait'),
       // Einstieg ist schon langsamer gesetzt, deshalb dort 100 % als Start
       tempo: opts.tempo || (opts.rhythm ? 1 : (st.tempo[song.id] || (song.lv === 'einstieg' ? 1 : song.level === 2 ? 0.9 : 0.85))),
-      pattern: opts.pattern || song.pattern || 'q',
+      pattern: opts.pattern || playPat(song),
       capo: opts.capo !== undefined && opts.capo !== null ? opts.capo : (song.capo || 0),
       drums: !opts.rhythm, bass: !opts.rhythm && st.settings.headphones, click: !!opts.rhythm, guide: false,
       view: opts.rhythm ? 'band' : (st.settings.view || 'band'),
@@ -8691,7 +9261,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     };
     let share = 1, wAuto = null, autoT = [];
     let kstat = {}, kq = [], kws = {}, kStopW = () => {};   // Klang: gezählte stumpfe Saiten, Warteschlange im Takt, Wächter je Griff
-    const loopOk = !opts.rhythm && !opts.lock;
+    const loopOk = !opts.rhythm && !opts.lock && !learn;     // beim Mithören läuft das Video einmal ungestört durch
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0, fbK = '';
@@ -8705,7 +9275,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
           <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
-          <div class="phr"><button class="tchip" data-tempo aria-label="Tempo ändern"><b class="tcv"></b><small class="tcb"></small></button>${opts.rhythm ? '' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}</div>
+          <div class="phr"><button class="tchip" data-tempo aria-label="Tempo ändern"${learn ? ' hidden' : ''}><b class="tcv"></b><small class="tcb"></small></button>${opts.rhythm || learn ? '' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}</div>
         </header>
         <div class="pchords">
           <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div></div>
@@ -8759,7 +9329,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       }
       tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
-      box._dbg = { tl, hits, P, loopPass, showResult, listenDone, tr: () => tr };
+      box._dbg = { tl, hits, P, song, loopPass, showResult, listenDone, tr: () => tr };
       wList = [];
       let lastC = null;
       for (const e of tl.events) { if (e.nc || !e.tgt) continue; if (e.auto) { lastC = null; continue; } if (lastC === e.c) continue; lastC = e.c; wList.push(e); }
@@ -8785,7 +9355,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
       if (e0) markRef(e0.refs[0].ref, true);
       if (P.mine && share < 0.999 && P.mode !== 'listen') msg(`Du spielst ${pct(share)}, die grauen Griffe übernimmt die App.`);
-      else msg(ytS ? (P.capo ? `Kapo in den ${P.capo}. Bund, dann Start. Die Akkorde laufen mit dem Video.` : 'Tipp auf Start. Die Akkorde laufen mit dem Video.') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
+      else msg(learn ? 'Tipp auf das Video. GuitarPal hört mit und findet die Akkorde.' : ytS ? `${P.capo ? `Kapo in den ${P.capo}. Bund, dann` : 'Dann'} tipp auf das Video. Die Akkorde laufen mit.`.replace(/^Dann t/, 'T') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
@@ -9241,14 +9811,131 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       if (done) msg('Ende vom Video. Nochmal?');
     }
     if (ytS) {
-      ytClk = YTM.clock(ytS.sync, song.bpm);
-      P.ytRate = (ytS.sync && ytS.sync.rate) || 1;
+      ytClk = learn ? null : YTM.clock(ytS.sync, song.bpm);
+      P.ytRate = learn ? 1 : (ytS.sync && ytS.sync.rate) || 1;
       vid = YTM.video($('.ytv', box), ytS.v, {
         ready: () => { if ((P.ytRate || 1) !== 1) vid.setRate(P.ytRate); },
-        state: x => { if (x === 1 && state !== 'run') ytRun(); else if (x === 2 && state === 'run') ytHold(false); else if (x === 0) ytHold(true); },
-        error: c => msg(YTM.errText(c), 'bad')
+        state: x => {
+          if (x === 1) $('.ytbox', box).classList.remove('pulse');
+          if (x === 1 && state !== 'run') ytRun(); else if (x === 2 && state === 'run') ytHold(false); else if (x === 0) { ytHold(true); if (learn) learnEnd(); }
+        },
+        error: c => {
+          msg(YTM.errText(c), 'bad');
+          // Dieses Video wird hier nie laufen: gleich zum nächsten Link statt in einer Sackgasse stehen
+          if (![2, 100, 101, 150].includes(c)) return;
+          const sh = $('.psheet', box);
+          sh.hidden = false; sh.className = 'psheet result';
+          sh.innerHTML = `<div class="sheet-card"><h3>Dieses Video läuft hier nicht</h3><p>${esc(YTM.errText(c))}</p><div class="btnrow"><button class="btn" data-close>Schließen</button><button class="btn primary" data-lother>${icon('music')}Anderes Video</button></div></div>`;
+          $('[data-lother]', sh).addEventListener('click', () => { delete st.yt[ytS.baseId]; save(); o.close(); });
+        }
       });
-      o.add(() => { clearInterval(ytTick); if (vid) vid.destroy(); });
+      if (learn) learnInit(); else A.stopMic(0);     // ohne Mikrofon spielt das iPhone das Video in voller Lautstärke
+      o.add(() => { clearInterval(ytTick); if (learn) learnClose(); if (vid) vid.destroy(); });
+    }
+    /* Mithören: Bilder nach Videozeit ablegen (so schaden Pausen und Sprünge nicht) und laufend die Stelle im Song suchen */
+    function learnInit() {
+      const evB = timeline(learn.base, 0).events, live = new AL.Live(learn.chart, { prior: learn.base.source === 'import' ? null : [0, song.capo || 0, learn.base.capo || 0] }), fr = [];
+      let det = null, s0 = 0, k = 0, ref = null, tune0 = 0, have = 0, lockAt = 0, t0 = 0, tot = -1, totAt = 0;
+      learn.live = live; learn.fr = fr; learn.done = false;
+      learn.have = () => have / AL.FPS;
+      learn.untune = () => { if (det) det.tune = tune0; };
+      ytClk = {
+        beat(t) { const c = live.cur; return !c || !ref || (live.on < 60 && !live.locked) ? -tl.beats : evB[c.i].start + Math.max(0, (ref.n + (t - ref.vt) * AL.FPS - c.s) / AL.FPS / c.T); },
+        time: () => (vid ? vid.time() : 0)
+      };
+      const tick = () => {
+        const d = A.det;
+        if (!d || !A.on || !vid || learn.done) return;
+        if (d !== det) { det = d; tune0 = d.tune; s0 = d.total; k = 0; }
+        if (!vid.playing) { s0 = d.total; k = 0; return; }
+        if (!t0) t0 = performance.now();
+        // Hält das iPhone das Mikrofon an, sobald das Video läuft? Einmal anstoßen, sonst sagen, was hilft
+        if (d.total !== tot) { tot = d.total; totAt = performance.now(); }
+        else if (performance.now() - totAt > 1500) {
+          if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+          if (performance.now() - totAt > 4000) { said = ''; msg('Das Mikrofon steht gerade still. Tipp einmal neben das Video.', 'bad'); }
+          return;
+        }
+        const hop = Math.round(d.sr / AL.FPS);
+        for (; s0 + (k + 1) * hop <= d.total; k++) {
+          const end = s0 + (k + 1) * hop, late = (d.total - end) / d.sr;
+          if (late > 2) continue;
+          // Videozeit, die in der Mitte dieses Bildes zu hören war
+          const a = d.analyze(end), vt = vid.time() - (late + A.latency + d.chromaN / 2 / d.sr), q = Math.round(vt * AL.FPS);
+          if (q < 0) continue;
+          if (!fr[q]) have++;
+          fr[q] = { c: Float64Array.from(a.chroma), db: a.db };
+          if (ref && Math.abs(vt - ref.vt - 1 / AL.FPS) > 0.9) live.start();
+          live.push(a.chroma, a.db);
+          ref = { vt, n: live.n };
+        }
+        say();
+      };
+      let said = '';
+      const say = () => {
+        const last = fr.slice(-30).filter(Boolean), loud = last.length ? Math.max(...last.map(x => x.db)) : -90, c = live.cur;
+        let t, cl = '';
+        if (loud < -58 && performance.now() - t0 > 5000) { t = 'Ich höre das Video kaum. Mach es lauter und nimm die Kopfhörer raus.'; cl = 'bad'; }
+        else if (live.locked) {
+          if (!lockAt) lockAt = performance.now();
+          t = performance.now() - lockAt < 5000 ? 'Gefunden! Die Akkorde laufen mit.' : 'Lass das Video einmal durchlaufen, dann ist der Abgleich gespeichert.'; cl = performance.now() - lockAt < 5000 ? 'good' : '';
+        } else { lockAt = 0; t = c && live.on > 40 ? `Hört mit. Gerade klingt es nach ${evB[c.i].c}.` : 'Hört mit …'; }
+        if (t !== said) { said = t; msg(t, cl); }
+      };
+      learn.id = setInterval(tick, 90);
+      const gate = () => { const m = $('.pmic', box); micGate(m, () => { m.innerHTML = ''; }, { mini: true }); };
+      if (A.on) A.cancelStop(); else A.startMic().catch(gate);
+    }
+    function learnFrames() {
+      const F = [], db = [];
+      let p = null, gap = 0;
+      for (let i = 0; i < learn.fr.length; i++) { const x = learn.fr[i]; if (x) { p = x; gap = 0; } else gap++; const y = x || (gap <= 3 ? p : null); F.push(y ? y.c : new Float64Array(12)); db.push(y ? y.db : -90); }
+      return { F, db };
+    }
+    // Den ganzen Song gehört? Dann genau abgleichen und speichern
+    function learnRun(cb) {
+      const { F, db } = learnFrames();
+      learn.done = true; clearInterval(learn.id); learn.untune();
+      alignBg(F, learn.chart, Object.assign({ db }, st.songs.includes(learn.base) ? { tempi: [0.72, 0.82, 0.91, 1, 1.1, 1.22, 1.35] } : {})).then(r => {
+        const n = learn.chart.ev.length, end = r && r.path.length ? r.path[r.path.length - 1] : null;
+        // Bis zum Schluss gehört: letzter Teil des Song-Blatts erreicht oder das Video ist fast durch
+        const whole = !!end && (end.i >= n - 3 || F.length / AL.FPS > 0.85 * (learn.dur || 1e9)), sure = AL.trust(r);
+        learn.res = r;
+        cb(whole && (sure || AL.maybe(r)) ? saveAlign(learn.base, learn.chart, r, f => f / AL.FPS, learn.sig, true, !sure) : null, r);
+      });
+    }
+    function learnEnd() {
+      if (learn.done) return;
+      learn.dur = vid.duration();
+      if (learn.have() < 25) { msg('Das war zu kurz. Lass das Video einmal ganz laufen.', 'bad'); return; }
+      msg('Speichere den Abgleich …');
+      learnRun((sv, r) => {
+        if (o.closed) return;
+        const sh = $('.psheet', box);
+        sh.hidden = false; sh.className = 'psheet result';
+        sh.innerHTML = sv && sv.rough ? `<div class="sheet-card"><h3>Grob abgeglichen</h3><p>Die meisten Akkorde laufen jetzt richtig mit dem Video. An manchen Stellen können sie danebenliegen. Ein zweiter Durchlauf mit mehr Lautstärke oder die Studioversion hilft oft.</p>
+            <div class="btnrow"><button class="btn" data-lagain>${icon('restart')}Nochmal</button><button class="btn primary" data-lplay>${icon('play')}Mitspielen</button></div>
+            <button class="lnk" data-lother>Anderes Video</button></div>`
+          : sv ? `<div class="sheet-card"><div class="gate-ic okic">${icon('check')}</div><h3>Fertig abgeglichen</h3><p>Ab jetzt laufen die Akkorde von Anfang an mit dem Video.${sv.n ? ` ${sv.n} ${sv.n === 1 ? 'Akkord dauert' : 'Akkorde dauern'} anders als im Song-Blatt, das ist angepasst.` : ''}</p>
+            <div class="btnrow"><button class="btn" data-close>Fertig</button><button class="btn primary big" data-lplay>${icon('play')}Mitspielen</button></div></div>`
+          : `<div class="sheet-card"><h3>Dieses Video passt nicht</h3><p>Aufnahme und Song-Blatt passen nicht zusammen. Oft hilft die Studioversion statt einer Live-Aufnahme. Mach das Video laut und spiel beim ersten Mal nicht mit.</p>
+            <div class="btnrow"><button class="btn" data-lother>${icon('music')}Anderes Video</button><button class="btn primary" data-lagain>${icon('restart')}Nochmal</button></div>
+            <button class="lnk" data-ltap>Lieber von Hand mittippen</button></div>`;
+        const goTo = f => { o.close(); setTimeout(f, 260); }, on = (q, f) => { const b = $(q, sh); if (b) b.addEventListener('click', f); };
+        on('[data-lplay]', () => goTo(learn.again));
+        on('[data-lagain]', () => { st.yt[learn.base.id] = { v: ytS.v, map: null, off: 0 }; save(); goTo(learn.again); });
+        on('[data-lother]', () => { delete st.yt[learn.base.id]; save(); o.close(); });
+        on('[data-ltap]', () => goTo(learn.tap));
+      });
+    }
+    // Vorher geschlossen: Wer fast bis zum Ende gehört hat, soll nicht noch einmal warten müssen
+    function learnClose() {
+      clearInterval(learn.id);
+      if (learn.done) return;
+      learn.dur = vid ? vid.duration() : 0;
+      const need = 0.8 * Math.min(learn.dur || 1e9, learn.chart.total * 60 / learn.chart.bpm);
+      if (learn.have() >= need) learnRun(sv => { U.toast(sv ? `${sv.rough ? 'Grob abgeglichen' : 'Abgleich gespeichert'}. Die Akkorde laufen jetzt mit dem Video.` : 'Der Abgleich hat noch nicht geklappt. Lass das Video einmal ganz laufen.', sv ? 'good' : ''); if (learn.after) learn.after(); });
+      else { learn.done = true; learn.untune(); if (learn.have() > 8) U.toast('Lass das Video einmal bis zum Ende laufen, dann ist der Abgleich gespeichert.'); }
     }
     function pausePlay() {
       if (!tr) return;
@@ -9741,6 +10428,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         if (state === 'done') vid.seek(P.loop ? ytClk.time(tl.off || 0) - 1 : 0);
         else if (state === 'idle' && P.loop) vid.seek(ytClk.time(tl.off || 0) - 1);
         vid.play();
+        // Auf dem iPhone darf nur ein Tipp ins Video selbst das Abspielen starten
+        setTimeout(() => { if (state !== 'run' && box.isConnected) { msg('Tipp direkt auf das Video, dann geht es los.'); $('.ytbox', box).classList.add('pulse'); } }, 1300);
         return;
       }
       if (e.target.closest('[data-restart]')) return reset();
@@ -9783,9 +10472,6 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     const lesson = allLessons().find(l => l.id === id);
     if (lesson) runLesson(lesson, { kind: 'lesson', onClose, workout });
   }
-  function milestonesAfter(lessonId) {
-    return DATA.LEVELS.flatMap(L => (L.milestones || []).filter(m => m.after === lessonId)).map(m => findSong(m.song)).filter(Boolean);
-  }
   // cfg.kind: 'lesson' | 'stage' (Song-Weg) | 'warmup' | 'drill'
   function runLesson(lesson, cfg = { kind: 'lesson' }) {
     const o = overlay('full lesson', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>
@@ -9808,11 +10494,13 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const s = lesson.steps[i], my = ++tok;
       // jeder Schritt schaltet höchstens einmal weiter
       const nx = sc => { if (my !== tok) return; tok++; next(sc); };
+      sub.redo = () => { if (my !== tok) return; cleanup(); step(); };
       body.scrollTop = 0;
       const skip = '<button class="link skip" data-skip>Überspringen</button>';
       if (s.t === 'info') {
         body.innerHTML = `<div class="step info"><h2>${esc(s.title)}</h2>
-          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(U.cn(s.chord))} anhören</button></div>` : ''}
+          ${s.chord && !s.vis ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(U.cn(s.chord))} anhören</button></div>` : ''}
+          ${s.vis ? infoVis(s) : ''}
           ${s.visual === 'strings' ? `<div class="strvis">${U.neckSVG(6, 0).replace('class="target open"', 'class="target open hide"')}<div class="snames">${['E', 'A', 'D', 'G', 'B', 'e'].map(n => `<b>${n}</b>`).join('')}</div></div>` : ''}
           ${s.visual === 'fingers' ? `<div class="fingervis" aria-hidden="true">${[[1, 'Zeige'], [2, 'Mittel'], [3, 'Ring'], [4, 'Klein']].map(([k, n]) => `<span><i style="background:${U.FINGER[k]}">${k}</i>${n}</span>`).join('')}</div>` : ''}
           <p class="lead">${U.rich(s.text)}</p>
@@ -9820,6 +10508,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         const h = $('[data-hear]', body);
         if (h) h.addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(s.chord, s.capo || 0), 0, 'down', 0.6); });
         $('[data-next]', body).addEventListener('click', () => { A.unlock(); nx(); });
+        if (s.vis) bindVis(body, s, fn => sub.add(fn));
         return;
       }
       body.innerHTML = `<div class="step ex"><h2>${esc(s.title || stepTitle(s))}</h2>${s.text ? `<p class="lead">${U.rich(s.text)}</p>` : ''}<div class="exbox"></div>${skip}</div>`;
@@ -9867,6 +10556,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         sub.add(() => clearInterval(id));
         return;
       }
+      if (s.t === 'groove') return grooveEx(ex, sub, s, nx, cfg, cfg.kind === 'groove' && i >= lesson.steps.length - 1);
       if (s.t === 'check') return griffCheck(ex, sub, s.chord, s.capo || 0, sc => nx(0.6 + 0.4 * sc));
       if (s.t === 'chord') {
         let n = 0, misses = 0, missAt = -1, helped = false, lastOk = performance.now(), revealed = !s.recall, tArm = performance.now();
@@ -9989,6 +10679,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 1;
       $$('.lprog i', o.el).forEach(d => d.classList.add('done'));
       if (cfg.kind === 'stage') return finishStage(avg);
+      if (cfg.kind === 'groove') return finishGroove(avg);
       if (cfg.kind === 'warmup' || cfg.kind === 'drill') {
         const stars = avg >= 0.85 ? 3 : avg >= 0.7 ? 2 : 1;
         addXP(cfg.kind === 'warmup' ? 15 : 5);
@@ -10016,6 +10707,26 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       celebrate(stars, stars === 3 || !prevL);
       const b = $('[data-nn]', body);
       if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openNode(nn), 250); });
+    }
+    // Schritt im Country-Anschlag: geschafft mit dem Zieltempo, spätestens aber beim dritten Mal. Niemand soll festhängen.
+    function finishGroove(avg) {
+      const d = cfg.cs, leiter = d.id === 'leiter', fl = leiter ? [GR.LEITER] : GR.flows(d), r0 = st.cs.s[d.id] || { n: 0 }, was = !!r0.ok, r = cfg.last && cfg.last.g ? cfg.last : null;
+      // Ohne Tempo-Leiter (Schritt 3 und der Song) zählt das Ergebnis; nur überspringen (0,5) reicht nicht
+      const reached = fl.length ? fl.every(f => csB(f.key) >= f.to) : avg >= 0.55, some = fl.every(f => csB(f.key) > 0), ok = was || reached || (r0.n >= 2 && some);
+      const stars = !fl.length ? (avg >= 0.85 ? 3 : avg >= 0.68 ? 2 : 1) : fl.every(f => csB(f.key) >= f.to + 8) ? 3 : reached ? 2 : 1;
+      const gain = ok && !was && !leiter ? 25 : 10;
+      if (!leiter) st.cs.s[d.id] = { n: (r0.n || 0) + 1, ok: ok ? 1 : 0, stars: Math.max(r0.stars || 0, stars), last: Date.now() };
+      addXP(gain); save(true);
+      const cur = csCur(), nxt = ok && cur && !leiter ? cur : null, fresh = ok && !was && !leiter;
+      const head = fresh ? 'Schritt geschafft' : leiter && r && r.now > r.old ? 'Neues Bestes' : 'Gut geübt';
+      body.innerHTML = `<div class="step done csend"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
+        ${r ? csResult(r) : `<p class="lead">${fresh ? 'Die Bewegung kennst du jetzt.' : 'Jede Runde macht die Bewegung sicherer.'}</p>`}
+        ${fresh && !reached ? '<p class="note">Das Zieltempo fehlt noch. Es geht trotzdem weiter, das Tempo kommt mit der Übung.</p>' : ''}
+        <p class="note">+${gain} XP</p>
+        ${nxt && !cfg.workout ? `<div class="unlock">${icon('path')}<div><b>Als Nächstes: Schritt ${nxt.i + 1}</b><span>${esc(nxt.s.title)}</span></div></div>` : ''}
+        ${cfg.workout ? workoutFoot(ok ? '' : `<button class="btn big" data-csagain data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow">${nxt ? `<button class="btn primary big" data-csnext="${nxt.s.id}">${icon('play')}Weiter</button>` : ''}<button class="btn${nxt ? '' : ' primary'} big" data-csagain>${icon('restart')}Nochmal</button><button class="btn big" data-close>Fertig</button></div>`}</div>`;
+      celebrate(stars, fresh);
+      $$('[data-csnext],[data-csagain]', body).forEach(b => b.addEventListener('click', () => { A.unlock(); const id = b.dataset.csnext || d.id; o.close(); setTimeout(() => startCs(id, cfg.onClose, cfg.workout), 250); }));
     }
     function finishSlowed(avg) {
       const song = cfg.song, sg = cfg.stage, st0 = sg.steps[0] || {}, need = st0.tempo || 1, got = cfg.slowed;
@@ -10052,9 +10763,10 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       // Song-Station oder Festigen-Song: Mit „Langsam im Takt“ ist das Ziel erreicht, weiter geht es auf dem Pfad
       const pathNx = passed && !cfg.workout && sg.id === 'langsam' && onPath(song) ? nextNode() : null;
       const close = stars > 0 && stars === sg.pass - 1;
-      const head = master ? 'Song gemeistert!' : passed && sg.bonus ? 'Klingt nach Country!' : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
+      const rungs = sg.bonus ? p.bonus && p.bonus.rungs : null, ri = rungs ? rungs.findIndex(r => r.id === sg.id) : -1, nextRung = rungs && passed && ri < 2 && !p.bonus.locked ? rungs[ri + 1] : null;
+      const head = master ? 'Song gemeistert!' : passed && sg.bonus ? (sg.id === 'country' ? 'Klingt nach Country!' : 'Stufe geschafft') : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
-        : sg.bonus ? `+${aw.gain} XP. ${passed ? `So klingt ${song.title} wie auf der Bühne.` : 'Ab zwei Sternen ist der Bonus geschafft. Das Tempo stellst du oben rechts langsamer.'}`
+        : sg.bonus ? `+${aw.gain} XP. ${passed ? (sg.id === 'country' ? `So klingt ${song.title} wie auf der Bühne.` : nextRung ? `Als Nächstes: ${nextRung.title}.` : 'Die nächste Stufe geht mit dem nächsten Schritt im Country-Anschlag auf.') : 'Der Anschlag braucht Übung, das ist normal. Das hilft:'}`
         : passed ? `+${aw.gain} XP. ${pathNx ? `${song.title} sitzt langsam im Takt.` : nx ? `Als Nächstes: ${nx.title}.` : ''}`
         : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Morgen ist sie wieder dran.' : ' Das hilft:'}`;
       // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
@@ -10062,6 +10774,10 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const stTempo = st0.tempo || 1, loopFrom = Math.max(0.5, Math.round((stTempo - 0.15) * 20) / 20);
       const base = baseOf(song), L = lvList(base), li = L.findIndex(x => x.lv === (song.lv || 'orig')), lower = li > 0 ? L[li - 1] : null;
       const tries = (st.stages[song.id + ':' + sg.id] || {}).plays || 0;
+      if (!passed && !cfg.workout && sg.bonus && p.bonus && p.bonus.boom) {
+        const c = csCur();
+        help.push(`<button class="hl" data-hcs="${c ? c.s.id : 'leiter'}">${icon('metro')}<span><b>${c ? `Country-Anschlag, Schritt ${c.i + 1}: ${esc(c.s.title)}` : 'Boom-Chick auf Tempo'}</b><small>Zwei, drei Minuten nur für die Anschlaghand</small></span></button>`);
+      }
       if (!passed && !cfg.workout) {
         if (last && last.spot && last.spot.a) help.push(`<button class="hl" data-hdrill>${icon('swap')}<span><b>Wechsel ${esc(U.cn(last.spot.a))} → ${esc(U.cn(last.spot.b))} üben</b><small>Hier hat es am meisten gehakt${last.spot.sec ? ` (${esc(last.spot.sec)})` : ''}</small></span></button>`);
         if (playStage) help.push(`<button class="hl" data-hloop>${icon('loop')}<span><b>${last && last.spot && last.spot.sec ? esc(last.spot.sec) : 'Den Song'} in Schleife üben</b><small>Beginnt mit ${Math.round(loopFrom * 100)} % Tempo und wird nach jedem guten Durchgang schneller, bis ${Math.round(stTempo * 100)} %</small></span></button>`);
@@ -10072,7 +10788,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         ${help.length ? `<div class="helplist">${help.join('')}</div>` : ''}
         <div class="pathmini">${p.stages.map(x => `<i class="${x.passed ? 'done' : ''}${x === sg ? ' now' : ''}"></i>`).join('')}</div>
         ${pathNx ? `<div class="unlock">${icon('path')}<div><b>Song-Station geschafft</b><span>Als Nächstes: ${esc(pathNx.kind === 'lesson' ? pathNx.lesson.title : (nodeSong(pathNx) || {}).title || '')}. ${esc(song.title)} kannst du jederzeit weiter üben.</span></div></div>` : ''}
-        ${cfg.workout ? workoutFoot(passed ? '' : `<button class="btn big" data-again data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow">${pathNx ? `<button class="btn primary big" data-pathnx>${icon('path')}Weiter im Lernpfad</button>` : ''}${passed && nx ? `<button class="btn${pathNx ? '' : ' primary'} big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button></div>`}</div>`;
+        ${cfg.workout ? workoutFoot(passed ? '' : `<button class="btn big" data-again data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow">${pathNx ? `<button class="btn primary big" data-pathnx>${icon('path')}Weiter im Lernpfad</button>` : ''}${nextRung ? `<button class="btn primary big" data-again>${icon('play')}Weiter: ${esc(nextRung.title)}</button>` : ''}${passed && nx && !sg.bonus ? `<button class="btn${pathNx ? '' : ' primary'} big" data-nextstage>${icon('play')}Weiter: ${esc(nx.title)}</button>` : ''}${!passed ? `<button class="btn primary big" data-again>${icon('restart')}Nochmal</button>` : ''}<button class="btn big" data-close>Zum Song-Weg</button></div>`}</div>`;
       const pb = $('[data-pathnx]', body);
       if (pb) pb.addEventListener('click', () => { o.close(); setTimeout(() => { closeAll(); openNode(pathNx); }, 250); });
       celebrate(stars, master || (passed && stars === 3));
@@ -10081,6 +10797,8 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const ab = $('[data-again]', body);
       if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose, cfg.workout, cfg.setLv), 250); });
       body.addEventListener('click', e => {
+        const hc = e.target.closest('[data-hcs]');
+        if (hc) { o.close(); setTimeout(() => startCs(hc.dataset.hcs, cfg.onClose), 250); }
         if (e.target.closest('[data-hdrill]')) { o.close(); setTimeout(() => openDrill(last.spot.a, last.spot.b, st0.capo || 0), 250); }
         if (e.target.closest('[data-hloop]')) {
           const so = st0.songObj || song, n = (so.form || so.sections.map((_, k) => k)).length;
@@ -10137,6 +10855,413 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     runLesson({ id: 'drill', title: t, steps: [{ t: 'change', chords: [a, b], reps: 8, capo: capo || 0, title: t, text: 'Langsam und sauber. Das Tempo kommt von allein.' }] }, { kind: 'drill', onClose });
   }
 
+  /* ================= Country-Anschlag (Boom-Chick) =================
+     Ein eigener Weg für die Anschlaghand, neben dem Lernpfad für die Griffe. Schritte und Logik stehen in groove.js. */
+  const csB = k => st.cs.b[k] || 0;
+  const csOk = id => !!(st.cs.s[id] && st.cs.s[id].ok);
+  const csReady = () => csOk('wechsel');
+  // Tempo, in dem Boom-Chick mit Griffwechseln klappt (0 = noch nie im Takt)
+  const csTempo = () => Math.max(csB('leiter'), csB('wechsel'), csB('wechsel2'), csB('wechselbass')) || Math.max(0, csB('takt') - 8);
+  // Griffe für die Übungen, nur aus dem, was schon sitzt
+  function csChords(set) {
+    if (set === 'open') return ['Leersaiten', 'Em'];
+    if (set === 'em') return ['Em'];
+    const kn = knownChords(), full = ['G', 'C', 'D', 'Am', 'A', 'E', 'A7', 'D7', 'E7'].filter(c => kn.has(c));
+    const pool = [...full, 'Em', ...['G*', 'D*', 'C*'].filter(c => kn.has(c) && !kn.has(T.fullOf(c)))];
+    if (set === 'str') {
+      const out = [], used = new Set();
+      for (const c of pool) { const r = bassStrings(c)[0]; if (!used.has(r) && out.length < 3) { used.add(r); out.push(c); } }
+      for (const c of pool) if (out.length < 3 && !out.includes(c)) out.push(c);
+      return out;
+    }
+    // Der Wechsel, der am leichtesten fällt: Hier soll nur die Anschlaghand üben. Gleicher Grundton (E, E7, Em) ist kein
+    // echter Wechsel, und eine andere Basssaite übt den Daumen gleich mit
+    let best = null;
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
+      const a = pool[i], b = pool[j], m = st.chg[chgKey(a, b)];
+      const c = (m && m.n >= 2 ? m.avg : 1.4 + moveCost(a, b) * 0.35) + (T.parseChord(a).root === T.parseChord(b).root ? 1.5 : 0) + (bassStrings(a)[0] === bassStrings(b)[0] ? 0.3 : 0);
+      if (!best || c < best.c) best = { c, l: [a, b] };
+    }
+    return best ? best.l : ['Em'];
+  }
+  function csList() {
+    const em = knownChords(false).has('Em'), two = csChords('chg').length > 1;
+    let open = true;
+    return GR.STEPS.map((s, i) => {
+      const r = st.cs.s[s.id] || null, ok = !!(r && r.ok);
+      const need = s.set !== 'open' && !em ? 'Erst die Lektion mit Em im Lernpfad' : (s.set === 'str' || s.set === 'chg') && !two ? 'Erst noch einen zweiten Griff lernen' : '';
+      const why = ok ? '' : need || (open ? '' : 'Nach dem Schritt davor'), x = { s, i, r, ok, why, need, locked: !!why, cur: !ok && !why };
+      if (!ok) open = false;
+      return x;
+    });
+  }
+  const csCur = () => csList().find(x => x.cur) || null;
+  // Song für die ersten Schritte: nur sichere Griffe, wenige Wechsel, ruhig, Viervierteltakt mit Country-Groove. Mini-Griffe
+  // nur, wenn der volle Griff noch fehlt: Bei ihnen liegt der Boom immer auf der D-Saite
+  function csSong() {
+    const kn = knownChords();
+    let best = null;
+    for (const b of DATA.SONGS) {
+      if (b.group === 'Übungen' || (b.beats || 4) !== 4 || !['two', 'train'].includes(b.groove || 'two')) continue;
+      for (const x of lvList(b)) {
+        const cs = songChords(x.song).filter(c => T.shapeFor(c));
+        if (!cs.length || !cs.every(c => kn.has(c))) continue;
+        const tl = timeline(shortSong(x.song), 0), begun = st.stages[x.song.id + ':langsam'];
+        const c = tl.events.length / Math.max(1, tl.total / 4) * 2 + cs.length * 0.25 + Math.max(0, x.song.bpm - 90) / 40 + cs.reduce((a, c) => a + (T.isMini(c) ? (kn.has(T.fullOf(c)) ? 0.8 : 0.15) : 0), 0) - (begun && begun.stars ? 0.5 : 0) - (st.goal === x.song.id ? 0.3 : 0);
+        if (!best || c < best.c) best = { c, song: x.song };
+      }
+    }
+    return best ? best.song : findSong('will-the-circle~einstieg') || findSong('will-the-circle');
+  }
+  // Tempo-Anteil für einen Song, passend zum eigenen Boom-Chick-Tempo. In Zeitlupe liegen die Schläge doppelt so weit auseinander.
+  const csPart = (song, pat) => Math.round(Math.max(0.5, Math.min(pat === 'bc2' ? 0.75 : 0.8, (pat === 'bc2' ? Math.max(csB('zeitlupe'), csTempo() * 1.35, 60) : Math.max(csTempo(), 46)) / song.bpm)) * 20) / 20;
+  function csSteps(def) {
+    const ch = csChords(def.set || 'chg'), out = [];
+    let song = null;
+    for (const x of def.ex) {
+      if (x.t === 'csong') {
+        song = song || csSong();
+        if (song) out.push({ t: 'song', songObj: shortSong(song), mode: 'play', pattern: x.pattern, tempo: csPart(song, x.pattern), capo: pathCapo(song), title: `${x.title}: ${song.title}`, text: x.pattern === 'bc2' ? 'Boom auf **1**, Chick auf **3**. Der Buchstabe im Punkt zeigt die Basssaite.' : 'Boom, Chick, Boom, dann Luft zum Umgreifen.' });
+      } else out.push(Object.assign({}, x, { chords: x.chords || ch }, x.chord ? { chord: ch[+x.chord] || x.chord } : {}));
+    }
+    return out;
+  }
+  function startCs(id, onClose, workout) {
+    const leiter = id === 'leiter', def = leiter ? { id, title: 'Boom-Chick auf Tempo', set: 'chg', ex: [GR.LEITER] } : GR.step(id);
+    if (!def) return;
+    runLesson({ id: 'cs:' + id, title: def.title, steps: csSteps(def) }, { kind: 'groove', cs: def, onClose, workout });
+  }
+
+  /* ---------- Bewegung zeigen ---------- */
+  function handGo(svg, k) {
+    if (!svg) return;
+    const c = k === 's' ? 'chick' : 'boom';
+    svg.classList.remove(c); void svg.getBoundingClientRect(); svg.classList.add(c);
+    clearTimeout(svg['_' + c]); svg['_' + c] = setTimeout(() => svg.classList.remove(c), k === 's' ? 300 : 340);
+  }
+  // Für die Erklär-Seiten: Muster in Schleife, mit Klang erst auf Tipp
+  function infoVis(s) {
+    const ch = s.chords || ['Em'];
+    if (s.vis === 'strings' || s.vis === 'strings2') return `<div class="gvtab">${ch.map(c => { const [r, a] = bassStrings(c), f = T.shapeFor(c).f; const nm = i => `<b>${U.SN[i]}</b><small>${f[i] > 0 ? f[i] + '. Bund' : 'leer'}</small>`; return `<div><span class="gvtc">${U.cnH(c)}</span><span class="gvts">${nm(r)}</span>${s.vis === 'strings2' ? `<i>${icon('swap')}</i><span class="gvts">${a === r ? '<b>dieselbe</b>' : nm(a)}</span>` : ''}</div>`; }).join('')}</div>`;
+    if (s.vis === 'luft') return `<div class="gvm demo"><div class="gvr nc"><b class="gvc">${U.cnH(ch[0])}</b>${gvPad('b', bassStrings(ch[0])[0])}${gvPad('s')}${gvPad('b', bassStrings(ch[0])[0])}<i class="gp air"><b>Luft</b></i></div><div class="gvr nc"><b class="gvc">${U.cnH(ch[1] || ch[0])}</b>${gvPad('b', bassStrings(ch[1] || ch[0])[0])}${gvPad('s')}${gvPad('b', bassStrings(ch[1] || ch[0])[0])}<i class="gp air"><b>Luft</b></i></div></div>`;
+    return `<div class="gvinfo">${s.chord ? `<div class="gvgriff"><b>${U.cnH(s.chord)}</b><div>${U.diagram(s.chord, { lefty: st.settings.lefty })}</div></div>` : ''}${U.hand(0, { lefty: st.settings.lefty })}${gvLegend(s.vis)}<button class="btn" data-visplay>${icon('ear')}Anhören</button></div>`;
+  }
+  const gvLegend = only => `<div class="gvleg">${only === 'chick' ? '' : '<span class="b"><i></i>Boom: Daumen, dicke Saite</span>'}${only === 'boom' ? '' : '<span class="s"><i></i>Chick: Finger, dünne Saiten</span>'}</div>`;
+  const gvPad = (k, str, app, at) => {
+    const d = at === undefined ? '' : ` data-h="${at}"`;
+    if (k === '.') return '<i class="gp rest"></i>';
+    return k === 's' ? `<i class="gp s${app ? ' app' : ''}"${d}><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M5 5h20M5 10h20M5 15h12"/><path d="M22 12v9m-3.6-3.4L22 21l3.6-3.4"/></svg></i>` : `<i class="gp b${app ? ' app' : ''}"${d}><b>${'EADGBe'[str] || ''}</b></i>`;
+  };
+  function bindVis(body, s, add) {
+    const svg = $('.gvinfo .ghand', body);
+    if (!svg) return;
+    const pat = s.vis === 'boom' ? 'b' : s.vis === 'chick' ? 's' : 'bs';
+    let n = 0, snd = 0;
+    const id = setInterval(() => {
+      const k = pat[n++ % pat.length];
+      handGo(svg, k);
+      if (snd > 0) { snd--; if (k === 'b') S.note(40, 0, 0.8); else S.strum(T.chordMidi('Em', 0).slice(-4), 0, 'down', 0.5, 0.014); }
+    }, 1100);
+    add(() => clearInterval(id));
+    $('[data-visplay]', body).addEventListener('click', () => { A.unlock(); snd = 4; });
+  }
+
+  /* ---------- Übung: ohne Takt (die App wartet) oder im Takt in Runden mit Tempo-Leiter ---------- */
+  function grooveEx(ex, sub, s, nx, cfg, last) {
+    const flow = s.mode === 'flow', shape = c => T.shapeFor(c), tones = c => shape(c).f.map((f, i) => T.STRING_MIDI[i] + Math.max(0, f)), own = c => shape(c).f.map((f, i) => (f >= 0 ? i : -1)).filter(i => i >= 0);
+    const thin = c => { const r = bassStrings(c)[0], t = tones(c); return own(c).filter(i => i > r).slice(-4).map(i => t[i]); };
+    const midiOf = h => (h.k === 'b' ? [tones(h.c)[h.str]] : thin(h.c));
+    const lad = () => new GR.Ladder({ from: s.from, to: s.to, step: s.step, rounds: s.rounds, best: csB(s.key) });
+    let L = flow ? lad() : null, k = 0, bars = [], hits = [], state = 'idle', tr = null, raf = 0, tm = 0, res = [], seen = new Set(), pend = [], typ = [], extra = 0, lastI = -9, off = 0, dts = [], mute = 0, strokes = 0, silent = 0, wi = 0, tries = 0, firstOk = 0, armed = 0, dots = [];
+    ex.innerHTML = `<div class="grv ${flow ? 'flow' : 'wait'}">
+      <div class="gvtop">${U.hand(0, { lefty: st.settings.lefty })}<div class="gvleg"><span class="b"><i></i>Boom: Daumen</span><span class="s"><i></i>Chick: Finger</span></div></div>
+      <div class="gvside"><div class="gvm" aria-hidden="true"></div>
+      <div class="gvmsg" aria-live="polite"></div>
+      ${flow ? `<div class="ptime gvt"><div class="tgl"><span>zu früh</span><span>zu spät</span></div><div class="tgbar"><i class="z1"></i><i class="z0"></i><s></s><span class="tgd"></span></div></div>
+      <div class="gvl"><b class="gvbpm"></b><div class="gvlb"><i class="gvf"></i><i class="gvz"></i><i class="gvn"></i></div><span class="gvgoal"></span></div>` : ''}
+      <div class="btnrow gvb"><button class="btn" data-gdemo>${icon('ear')}Vormachen</button>${flow ? `<button class="btn primary" data-ggo>${icon('play')}Start</button>` : ''}</div>${meterHTML()}</div></div>`;
+    const root = $('.grv', ex), svg = $('.ghand', ex), M = $('.gvmsg', ex), pads = i => $(`.gp[data-h="${i}"]`, ex);
+    const msg = (t, c = '') => { M.className = 'gvmsg ' + c; M.innerHTML = t; };
+    const goBtn = (ic, t) => { const b = $('[data-ggo]', ex); if (b) b.innerHTML = icon(ic) + t; };
+    function build() {
+      const all = GR.bars(s.bars, s.chords);
+      bars = s.rotate ? all.map(b => ({ c: s.chords[k % s.chords.length], p: b.p })) : all;
+      hits = GR.hits(bars, bassStrings);
+      $('.gvm', ex).innerHTML = bars.map((b, i) => {
+        const nc = !i || bars[i - 1].c !== b.c;
+        return `<div class="gvr${nc ? ' nc' : ''}" data-bar="${i}">${nc && !s.free && b.c !== 'Leersaiten' && hits.some(h => h.c === b.c && !h.app) ? `<button class="gvc" data-gchord="${esc(b.c)}" aria-label="${esc(U.cn(b.c))} ansehen">${U.cnH(b.c)}</button>` : '<b class="gvc"></b>'}${[...b.p].map((ch, q) => { const h = hits.findIndex(x => x.bar === i && x.pos === q); return ch === '.' ? gvPad('.') : gvPad(hits[h].k, hits[h].str, hits[h].app, h); }).join('')}</div>`;
+      }).join('');
+      const u = hits.find(h => !h.app && h.k === 'b') || hits.find(h => !h.app);
+      svg.style.setProperty('--r', u && u.k === 'b' ? u.str : u ? bassStrings(u.c)[0] : 0);
+    }
+    function ladder() {
+      if (!L) return;
+      const lo = Math.min(L.from, L.bpm) - 6, hi = Math.max(L.goal, L.bpm, L.best) + 6, x = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
+      const best = Math.max(L.best, L.old);
+      $('.gvbpm', ex).innerHTML = `${L.bpm}<small> BPM</small>`;
+      $('.gvf', ex).style.width = (best ? x(best) : 0) + '%';
+      $('.gvz', ex).style.left = x(L.goal) + '%';
+      $('.gvn', ex).style.left = x(L.bpm) + '%';
+      $('.gvgoal', ex).textContent = 'Ziel ' + L.goal;
+      $('.gvt', ex).style.setProperty('--t', (GR.tol(GR.gap(hits), L.bpm) / 0.26).toFixed(3));
+    }
+    const mark = (i, c, t) => { const p = pads(i); if (p) { p.classList.remove('next'); p.classList.add(c); if (t) p.dataset.t = t; } };
+    const nowPad = i => { $$('.gp.now', ex).forEach(p => p.classList.remove('now')); const r = $(`.gvr[data-bar="${Math.floor(i / 4)}"]`, ex), p = r && r.querySelectorAll('.gp')[i % 4]; if (p) p.classList.add('now'); };
+    const thumb = h => { if (h && h.k === 'b') svg.style.setProperty('--r', h.str); };
+
+    /* ----- Töne der App ----- */
+    function transport(list, bpm, total, countIn, onEnd) {
+      S.setLevels({ click: 0.85, guitar: 0.9, drums: 0, bass: 0 });
+      S.warmGuitar([...new Set(list.flatMap(midiOf))]);
+      const nextOwn = at => { const h = hits.find(x => !x.app && x.at > at); return h ? h.at - at : 0; };
+      const t = new S.Transport({ events: [], total, beats: 4 }, { bpm, groove: 'click', click: flow, countIn, bass: false, drums: false, part: b => list.filter(h => h.at === b).map(h => ({ k: h.k, midi: midiOf(h), off: h.app ? nextOwn(h.at) : 0 })), onEnd });
+      return t;
+    }
+    function halt() { if (tr) { tr.stop(); tr = null; } cancelAnimationFrame(raf); }
+    function demo(then) {
+      A.unlock(); halt(); clearTimeout(tm);
+      const was = state;
+      state = 'demo'; build();
+      root.classList.add('isdemo');
+      msg('Hör zu und schau auf die Hand', 'dim');
+      const total = bars.some(b => b.c !== bars[0].c || b.p !== bars[0].p) ? Math.min(8, bars.length * 4) : 4;   // ein Takt reicht, wenn alle gleich sind
+      tr = transport(hits.filter(h => h.at < total), flow ? L.bpm : 58, total, 0, () => {
+        halt(); state = 'idle'; root.classList.remove('isdemo'); $$('.gp.now', ex).forEach(p => p.classList.remove('now'));
+        mute = performance.now() + 500;
+        if (then) then(); else if (flow) idle(); else if (was === 'wait' || was === 'demo') wait(true);
+      });
+      lastI = -9; tr.start(0); frame();
+    }
+    function frame() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+      if (!tr || (state !== 'demo' && state !== 'run')) return;
+      const b = tr.beatAt(A.ctx.currentTime), i = Math.floor(b + 1e-6);
+      if (i !== lastI) {
+        lastI = i;
+        if (b < 0 && state === 'run') { if (tr.countBeats) msg(`<b class="gvcnt">${i + tr.countBeats + 1}</b>`); }
+        else if (b >= 0 && i < bars.length * 4) {
+          nowPad(i);
+          const h = hits.find(x => x.at === i);
+          thumb(h); if (h) handGo(svg, h.k);
+          if (state === 'run' && $('.gvcnt', M)) msg('Los!', 'dim');
+        }
+      }
+      if (state !== 'run') return;
+      // Der nächste eigene Schlag kündigt sich an: Der Ring zieht sich zusammen und trifft genau auf den Schlag
+      const n = hits.findIndex(h => !h.app && !h.res && h.at > b - 0.03), p = n < 0 ? null : pads(n);
+      if (p) { const w = Math.min(1.5, GR.gap(hits)); if (!p.classList.contains('next')) { $$('.gp.next', ex).forEach(q => q.classList.remove('next')); p.classList.add('next'); } p.style.setProperty('--p', Math.max(0, Math.min(1, 1 - (hits[n].at - b) / w)).toFixed(3)); }
+      if (A.det) listen(b);
+      updMeter(ex);
+    }
+
+    /* ----- Im Takt ----- */
+    function idle() {
+      state = 'idle'; ladder(); goBtn('play', k ? 'Weiter' : 'Start');
+      msg(k ? 'Pause' : 'Tipp auf Start oder schlag einmal an', 'dim');
+      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); mute = Math.max(mute, performance.now() + 400);
+      clearInterval(tm);
+      // Beide Hände sind an der Gitarre: Ein Anschlag startet die Übung
+      tm = setInterval(() => {
+        if (state !== 'idle' || !A.det) return;
+        updMeter(ex);
+        if (covered(ex) || performance.now() < mute) { A.det.onsets.forEach(o => seen.add(o.frame)); return; }
+        for (const on of A.det.onsets) { if (seen.has(on.frame)) continue; const r = R.strumIsReal(A.det, on, 5, true); if (r === null) continue; seen.add(on.frame); if (r) { run(); return; } }
+      }, 60);
+    }
+    function run() {
+      A.unlock(); clearInterval(tm); clearTimeout(tm); halt();
+      state = 'run'; build(); ladder(); goBtn('pause', 'Pause');
+      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); pend = []; typ = []; extra = 0; lastI = -9;
+      tr = transport(hits.filter(h => h.app), L.bpm, bars.length * 4, 1, () => { tm = setTimeout(endRound, 420); });
+      tr.start(0); frame();
+    }
+    function listen(b) {
+      const det = A.det, spb = 60 / L.bpm, tol = GR.tol(GR.gap(hits), L.bpm), give = tol + A.latency + 0.3;
+      for (const on of det.onsets) if (!seen.has(on.frame)) { seen.add(on.frame); pend.push(on); }
+      pend = pend.filter(on => {
+        let real = R.strumIsReal(det, on, 9, true);
+        if (real === null) return true;
+        const at = tr.beatAt(A.playedAt(on.frame));
+        let h = null, bd = 99;
+        for (const x of hits) { if (x.app || x.res) continue; const d = (at - x.at) * spb - off; if (Math.abs(d) < Math.abs(bd)) { bd = d; h = x; } }
+        const near = h && Math.abs(bd) <= tol;
+        if (!real && near && h.k === 'b') { real = R.bassReal(det, on, midiOf(h)); if (real === null) return true; }
+        if (!real) return false;
+        if (near) { h.res = Math.abs(bd) <= GR.PERFECT ? 'perfect' : 'good'; h.dt = bd; dts.push(bd + off); typ.push([h, on]); strokes++; hitShow(h); center(); }
+        else if (at > 0.4 && !hits.some(x => x.app && Math.abs((at - x.at) * spb) < 0.18)) extra++;
+        return false;
+      });
+      typ = typ.filter(([h, on]) => { const z = R.stroke(det, on, tones(h.c), own(h.c), h.k === 'b' ? h.str : bassStrings(h.c)[0]); if (!z) return true; h.z = z; return false; });
+      hits.forEach((h, i) => { if (!h.app && !h.res && (b - h.at) * spb > give) { h.res = 'miss'; mark(i, 'miss'); msg('Verpasst, einfach weiter', 'dim'); } });
+    }
+    // Ohne gemessene Latenz liegt oft alles gleichmäßig daneben. Das ist das Gerät, nicht der Spieler: mitteln
+    function center() {
+      if (st.settings.latencyMeasured || dts.length < 6) return;
+      const l = dts.slice(-12).sort((a, b) => a - b);
+      off = Math.max(-0.09, Math.min(0.09, l[l.length >> 1] * 0.8));
+    }
+    function hitShow(h) {
+      const ok = h.res === 'perfect', w = ok ? 'Genau!' : h.dt < 0 ? 'Etwas früh' : 'Etwas spät';
+      mark(hits.indexOf(h), ok ? 'ok' : 'mid', ok ? '' : h.dt < 0 ? '‹' : '›');
+      msg(w, ok ? 'good' : 'mid');
+      const x = Math.max(-1, Math.min(1, h.dt / 0.26));
+      dots.push({ x, c: ok ? 'ok' : 'mid' }); if (dots.length > 8) dots.shift();
+      $('.tgd', ex).innerHTML = dots.map((d, i) => `<em class="${d.c}${i === dots.length - 1 ? ' new' : ''}" style="left:${(50 + 50 * d.x).toFixed(1)}%;opacity:${(0.25 + 0.75 * (i + 1) / dots.length).toFixed(2)}"></em>`).join('');
+    }
+    function endRound() {
+      if (state !== 'run') return;
+      if (A.det) listen(bars.length * 4 + 9);
+      halt();
+      const g = GR.grade(hits, extra), at = L.bpm;
+      if (!g.got) {
+        // Nichts gehört: nicht herunterstufen, sondern nachfragen
+        if (++silent >= 2) { silent = 0; k++; idle(); msg('Ich höre dich nicht. Spiel etwas lauter oder rück näher ans Gerät.', 'bad'); return; }
+      } else silent = 0;
+      res.push(g); k++;
+      const d = g.got ? L.push(g) : (L.n++, L.done = L.n >= L.max, 'same');
+      if (L.best > csB(s.key)) { st.cs.b[s.key] = L.best; save(); }
+      ladder();
+      if (L.done) return finish();
+      const nxt = s.rotate ? ` Jetzt ${U.cnH(s.chords[k % s.chords.length])}.` : '';
+      run();
+      msg(d === 'up' ? `Sauber!${nxt} Etwas schneller: ${L.bpm}` : d === 'down' ? `Etwas ruhiger: ${L.bpm}.${nxt}` : `Fast. Nochmal mit ${at}.${nxt}`, d === 'up' ? 'good' : '');
+      lastI = -4;     // die Meldung bleibt den ersten Schlag vom Einzählen stehen
+    }
+    function finish() {
+      state = 'done'; clearTimeout(tm);
+      const g = GR.sum(res), best = Math.max(L.best, L.old), out = { g, best, now: L.best, old: L.old, goal: L.goal, to: s.to, key: s.key, strokes, tip: GR.tip(g, U.SN), reached: L.reached };
+      st.cs.n += strokes; save(); strokes = 0;
+      cfg.last = out;
+      if (last) return nx(g.hit);
+      root.innerHTML = csResult(out, `<button class="btn" data-gagain>${icon('restart')}Nochmal</button><button class="btn primary" data-gnext>${icon('play')}Weiter</button>`);
+      $('[data-gnext]', root).addEventListener('click', () => { A.unlock(); nx(g.hit); });
+      $('[data-gagain]', root).addEventListener('click', () => { A.unlock(); sub.redo(); });
+    }
+
+    /* ----- Ohne Takt ----- */
+    function wait(keep) {
+      state = 'wait'; clearInterval(tm);
+      if (!keep) { wi = 0; tries = 0; firstOk = 0; build(); }
+      else { build(); hits.forEach((h, i) => { if (i < wi) mark(i, 'ok'); }); }
+      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); armed = A.det ? A.det.total + Math.round(0.25 * A.det.sr) : 0;
+      ask();
+      tm = setInterval(tick, 40);
+    }
+    function ask() {
+      const h = hits[wi];
+      if (!h) return;
+      $$('.gp.now,.gp.next', ex).forEach(p => p.classList.remove('now', 'next'));
+      const p = pads(wi); if (p) { p.classList.add('now', 'next'); p.style.setProperty('--p', 1); }
+      root.dataset.want = h.k; thumb(h);
+      const nc = wi && hits[wi - 1].c !== h.c && h.c !== 'Leersaiten';
+      msg(nc ? `Greif ${U.cnH(h.c)}, dann Boom auf der ${U.SN[h.str]}` : h.k === 'b' ? `Boom${bars.some(b => b.c !== bars[0].c) || /a/.test(s.bars) ? `: ${U.SN[h.str]}` : ''}` : 'Chick', h.k === 'b' ? 'cb' : 'cs');
+    }
+    function tick() {
+      const det = A.det, h = hits[wi];
+      updMeter(ex);
+      if (!det || !h || state !== 'wait') return;
+      if (covered(ex) || performance.now() < mute) { det.onsets.forEach(o => seen.add(o.frame)); armed = det.total; return; }
+      for (const on of det.onsets) {
+        if (seen.has(on.frame)) continue;
+        if (on.frame <= armed) { seen.add(on.frame); continue; }
+        let real = R.strumIsReal(det, on, h.k === 'b' ? 3 : 6, true);
+        if (real === false && h.k === 'b') real = R.bassReal(det, on, midiOf(h));
+        if (real === null) return;
+        if (!real) { seen.add(on.frame); continue; }
+        const z = R.stroke(det, on, tones(h.c), own(h.c), h.k === 'b' ? h.str : bassStrings(h.c)[0]);
+        if (!z) return;
+        seen.add(on.frame);
+        if (z.silent || z.lost) continue;
+        judge(h, z, on);
+        return;
+      }
+    }
+    function judge(h, z, on) {
+      const ok = h.k === 'b' ? z.boom : z.chick;
+      strokes++;
+      // Nach zwei Fehlversuchen geht es trotzdem weiter: Es soll fließen, nicht prüfen
+      if (ok || tries >= 2) {
+        if (!tries && ok) firstOk++;
+        mark(wi, ok ? 'ok' : 'mid'); handGo(svg, h.k);
+        tries = 0; wi++; armed = on.frame + Math.round(0.1 * A.det.sr);
+        if (wi >= hits.length) {
+          clearInterval(tm); state = 'done'; delete root.dataset.want; msg('Geschafft!', 'good');
+          st.cs.n += strokes; strokes = 0; save();
+          tm = setTimeout(() => nx(0.6 + 0.4 * firstOk / hits.length), 900);
+          return;
+        }
+        ask();
+        return;
+      }
+      tries++;
+      const p = pads(wi); if (p) { p.classList.remove('no'); void p.offsetWidth; p.classList.add('no'); }
+      msg(h.k === 'b' ? (z.other >= 0 ? `Das war die ${U.SN[z.other]}. Gesucht ist die ${U.SN[h.str]}.` : 'Da klangen mehrere Saiten. Nur die eine, mit dem Daumen.') : 'Das war nur eine Saite. Streich über die dünnen.', 'mid');
+    }
+
+    ex.addEventListener('click', e => {
+      if (e.target.closest('[data-gdemo]')) { clearInterval(tm); clearTimeout(tm); return demo(); }
+      const c = e.target.closest('[data-gchord]');
+      if (c) { if (state === 'run') { halt(); idle(); } return openChordTest(c.dataset.gchord, 0); }
+      if (e.target.closest('[data-ggo]')) { A.unlock(); if (state === 'run') { clearTimeout(tm); halt(); idle(); msg('Pause', 'dim'); } else run(); }
+    });
+    const stop = () => { if (state === 'run' || state === 'demo') { clearTimeout(tm); halt(); root.classList.remove('isdemo'); if (flow) idle(); else wait(true); } };
+    const onVis = () => { if (document.visibilityState === 'hidden') stop(); };
+    for (const [t, f] of [['gt-pause', stop], ['gt-miclost', stop], ['visibilitychange', onVis]]) { document.addEventListener(t, f); sub.add(() => document.removeEventListener(t, f)); }
+    sub.add(() => { state = 'end'; clearInterval(tm); clearTimeout(tm); halt(); if (strokes) { st.cs.n += strokes; save(); } });
+    root._dbg = { get state() { return state; }, get tr() { return tr; }, get hits() { return hits; }, get L() { return L; }, get wi() { return wi; }, get res() { return res; }, get off() { return off; }, get extra() { return extra; } };
+    build(); ladder();
+    // Beim allerersten Mal macht die App es kurz vor, danach geht es direkt los
+    const fresh = cfg.cs && !(st.cs.s[cfg.cs.id] || {}).n && !/hinzuschauen/.test(s.title || '');
+    if (fresh && A.ctx && A.ctx.state === 'running') demo(() => (flow ? idle() : wait())); else if (flow) idle(); else wait();
+  }
+  const csPct = (a, b) => (b ? Math.round(100 * a / b) + ' %' : '–');
+  function csResult(r, btns) {
+    const up = r.old && r.now > r.old ? `Vorher ${r.old}.` : '';
+    return `<div class="gvres"><div class="gvbig"><b>${r.now || r.best || '–'}</b><span>BPM sauber gespielt</span></div>
+      <p class="lead">${r.now >= r.goal ? `${up} Ziel erreicht.` : r.now ? `${up} Ziel: ${r.goal}. Beim nächsten Mal geht es knapp darunter weiter.` : `Noch keine saubere Runde. Das ist normal, das Ziel ${r.goal} kommt mit der Übung.`}</p>
+      <div class="gvst"><span><b>${csPct(r.g.got, r.g.n)}</b>getroffen</span>${r.g.boomN ? `<span><b>${csPct(r.g.boomOk, r.g.boomN)}</b>Boom sauber</span>` : r.g.chickN ? `<span><b>${csPct(r.g.chickOk, r.g.chickN)}</b>Chick sauber</span>` : ''}<span><b>${r.g.got}</b>Schläge</span></div>
+      ${r.tip ? `<div class="unlock next">${icon('ear')}<div><b>Tipp</b><span>${esc(r.tip)}</span></div></div>` : ''}
+      ${btns ? `<div class="btnrow">${btns}</div>` : ''}</div>`;
+  }
+
+  /* ---------- Übersicht: alle Schritte, Tempo, passende Songs ---------- */
+  function openGroove(onClose) {
+    const o = overlay('full sw cs', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Country-Anschlag</h2><span></span></header><div class="ovb swb"></div>`, { onClose: typeof onClose === 'function' ? onClose : undefined });
+    const body = $('.swb', o.el);
+    function draw() {
+      if (o.closed) return;
+      const L = csList(), done = L.filter(x => x.ok).length, t = csTempo(), cur = L.find(x => x.cur), all = done === L.length;
+      const songs = csOk('wechsel') ? DATA.SONGS.filter(b => b.group !== 'Übungen').map(b => { const s = curSong(b), p = pathState(s).bonus; return p && !p.locked && !p.passed ? { s, d: Math.abs(s.bpm * 0.8 - t) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d).slice(0, 3) : [];
+      body.innerHTML = `<div class="swhero"><span class="kicker">${cur ? `Boom-Chick · Schritt ${cur.i + 1}` : 'Boom-Chick'}</span><h1>${all ? 'Der Anschlag sitzt' : cur ? esc(cur.s.title) : 'In kleinen Schritten'}</h1>
+          <p class="swmeta">Boom mit dem Daumen, Chick mit den Fingern. Jeden Tag zwei, drei Minuten bringen mehr als einmal lange.</p>
+          <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><b>${done} von ${L.length} Schritten</b></div>
+          ${t || st.cs.n ? `<p class="swmeta">${t ? `Dein Tempo mit Griffwechsel: <b>${t} BPM</b>. ` : ''}${st.cs.n ? `${st.cs.n.toLocaleString('de-DE')} Schläge geübt.` : ''}</p>` : ''}</div>
+        <ol class="stages">${L.map(x => `<li class="stg${x.ok ? ' done' : ''}${x.cur ? ' cur' : ''}${x.locked ? ' locked' : ''}"><span class="sn">${x.ok ? icon('check') : x.locked ? icon('lock') : `<b>${x.i + 1}</b>`}</span>
+            <div class="sb"><b>${esc(x.s.title)}</b><small>${esc(x.need || `${x.s.sub} · ≈ ${x.s.min} Min`)}</small>${x.r && x.r.stars ? U.stars(x.r.stars) : ''}</div>
+            <button class="btn${x.cur ? ' primary' : ''}" data-cs="${x.s.id}" ${x.locked ? 'data-lock' : ''} aria-label="${esc(x.s.title)} ${x.ok ? 'nochmal' : 'starten'}">${x.ok ? icon('restart') : x.locked ? icon('lock') : icon('play') + 'Start'}</button></li>`).join('')}
+          <li class="stg bonus${all ? ' cur' : csOk('wechsel') ? '' : ' locked'}"><span class="sn">${icon(csOk('wechsel') ? 'metro' : 'lock')}</span><div class="sb"><b>Auf Tempo</b><small>${csOk('wechsel') ? `${csB('leiter') ? `Bisher ${csB('leiter')} BPM. ` : ''}Jede gute Runde wird schneller · ≈ 3 Min` : 'Nach „Mit Griffwechsel“'}</small></div>${csOk('wechsel') ? `<button class="btn${all ? ' primary' : ''}" data-cs="leiter">${icon('play')}Start</button>` : ''}</li></ol>
+        ${songs.length ? `<h3 class="sec">Songs für diesen Anschlag</h3><div class="list">${songs.map(x => songRow(baseOf(x.s))).join('')}</div>` : ''}`;
+    }
+    o.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-cs]');
+      if (b) {
+        const x = csList().find(q => q.s.id === b.dataset.cs);
+        if (x && x.need) return U.toast(x.need + '.');
+        if (x && x.locked) return confirmSheet('Schritt überspringen?', 'Die Schritte davor machen diesen leichter. Du kannst trotzdem hier anfangen.', 'Trotzdem starten', () => startCs(x.s.id, draw));
+        return startCs(b.dataset.cs, draw);
+      }
+      const s = e.target.closest('[data-song]');
+      if (s) openSongWeg(s.dataset.song);
+    });
+    draw();
+  }
+  function csCard(where) {
+    const L = csList(), cur = L.find(x => x.cur), done = L.filter(x => x.ok).length, t = csTempo();
+    const txt = cur ? `Schritt ${cur.i + 1} von ${L.length}: ${cur.s.title}` : done === L.length ? (t ? `Geschafft. Dein Tempo: ${t} BPM` : 'Alle Schritte geschafft') : (L.find(x => x.need) || {}).need || '';
+    return `<button class="cscard${where ? ' ' + where : ''}" data-tool="groove"><span class="csic">${icon('metro')}</span><span class="cstx"><em>Anschlaghand</em><b>Country-Anschlag</b><small>${esc(txt)}</small><span class="csdots">${L.map(x => `<i class="${x.ok ? 'ok' : x.cur ? 'cur' : ''}"></i>`).join('')}</span></span></button>`;
+  }
+
   /* ================= Song-Seite mit Song-Weg ================= */
   function openSongWeg(id, startStage) {
     const first = findSong(id);
@@ -10174,25 +11299,37 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
             ${sg.locked ? '' : `<button class="btn${sg.cur ? ' primary' : ''}" data-stage="${i}" aria-label="${esc(sg.title)} ${sg.cur && !sg.rec ? 'starten' : 'nochmal'}">${sg.cur && !sg.rec ? icon('play') + 'Start' : icon('restart')}</button>`}
           </li>`).join('')}${p.bonus ? `<li class="stg bonus${p.bonus.passed ? ' done' : p.bonus.locked ? ' locked' : ''}">
             <span class="sn">${p.bonus.passed ? icon('check') : p.bonus.locked ? icon('lock') : icon('star')}</span>
-            <div class="sb"><b>${esc(p.bonus.title)} <em class="bns">Bonus</em></b><small>${esc(p.bonus.locked ? p.bonus.why : `${p.bonus.sub} · ≈ ${p.bonus.min} Min`)}</small>${p.bonus.rec ? U.stars(p.bonus.rec.stars) : ''}</div>
-            ${p.bonus.locked ? '' : `<button class="btn" data-stage="country" aria-label="Country-Anschlag starten">${p.bonus.rec ? icon('restart') : icon('play') + 'Start'}</button>`}
+            <div class="sb"><b>Country-Anschlag <em class="bns">Bonus</em></b><small>${esc(p.bonus.locked ? p.bonus.why : p.bonus.passed ? `Geschafft · ${p.bonus.name}` : `Stufe ${p.bonus.at + 1} von 3: ${p.bonus.title}. ${p.bonus.sub} · ≈ ${p.bonus.min} Min`)}</small><span class="csdots three">${p.bonus.rungs.map((r, i) => `<i class="${r.passed ? 'ok' : i === p.bonus.at ? 'cur' : ''}"></i>`).join('')}</span></div>
+            ${p.bonus.locked ? (p.bonus.need ? `<button class="btn" data-tool="groove" aria-label="Country-Anschlag üben">Üben</button>` : '') : `<button class="btn" data-stage="country" aria-label="Country-Anschlag starten">${p.bonus.passed ? icon('restart') : icon('play') + 'Start'}</button>`}
           </li>` : ''}</ol>
         <div class="btnrow">${(() => { const q = mineShare(song); return q < 0.999 && q >= 0.25 ? `<button class="btn" data-minesw>${icon('star')}Nur deine Griffe (${pct(q)})</button>` : ''; })()}<button class="btn" data-free>${icon('play')}Frei spielen</button></div>
         ${ytSection(base, song)}
         <h3 class="sec">Griffe in diesem Song</h3>
         ${chordStrip(song, p.capo)}`;
     }
+    // Link erkannt: gleich weiter zum Video, ohne noch einmal zu tippen
+    const setVideo = v => { st.yt[base.id] = { v, map: null, off: 0 }; save(true); draw(); openOriginal(base, lv, draw); };
+    o.el.addEventListener('input', e => { if (e.target.closest('.ytlink') && /youtu/.test(e.target.value) && YTM.id(e.target.value)) setVideo(YTM.id(e.target.value)); });
     o.el.addEventListener('click', e => {
       if (e.target.closest('[data-ytsave]')) {
-        const v = YTM.id($('.ytlink input', o.el).value);
-        if (!v) { U.toast('Das ist kein YouTube-Link. Kopier ihn in der YouTube-App über „Teilen“.', 'bad'); return; }
-        st.yt[base.id] = { v, map: null, off: 0 }; save(); draw(); return;
+        const inp = $('.ytlink input', o.el);
+        A.unlock();
+        const use = txt => {
+          const v = YTM.id(txt);
+          if (!v) { inp.focus(); U.toast(txt ? 'Das ist kein YouTube-Link. Kopier ihn in YouTube über „Teilen“ und „Link kopieren“.' : 'Kopier zuerst in YouTube den Link über „Teilen“.', 'bad'); return; }
+          setVideo(v);
+        };
+        if (inp.value.trim()) return use(inp.value);
+        // Den kopierten Link direkt aus der Zwischenablage holen; verbietet das der Browser, bleibt das Feld
+        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(use, () => { inp.focus(); U.toast('Tipp lange ins Feld und wähl „Einsetzen“.'); });
+        else { inp.focus(); U.toast('Tipp lange ins Feld und wähl „Einsetzen“.'); }
+        return;
       }
-      if (e.target.closest('[data-ytdel]')) return confirmSheet('Video entfernen?', 'Der Link und deine Mittipp-Zeiten für diesen Song werden gelöscht.', 'Entfernen', () => { delete st.yt[base.id]; save(); draw(); });
-      if (e.target.closest('[data-ytsync]')) return openYtSync(base, draw);
+      if (e.target.closest('[data-ytmore]')) return ytMore(base, lv, draw);
       if (e.target.closest('[data-listen]')) return openListen(base, draw);
       if (e.target.closest('[data-unfix]')) return confirmSheet('Taktlängen zurücksetzen?', 'Dann gelten wieder die geschätzten Längen. Dein Fortschritt in diesem Song bleibt.', 'Zurücksetzen', () => { delete st.fix[base.id]; applyFix(base); save(true); draw(); });
-      if (e.target.closest('[data-ytplay]')) { const y = ytSyncOf(base); return openPlayer(y.form ? Object.assign({}, song, { form: y.form }) : song, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: song.capo || 0, onClose: draw }); }
+      if (e.target.closest('[data-ytplay]')) return openOriginal(base, lv, draw);
+      if (e.target.closest('[data-tool="groove"]')) return openGroove(draw);
       const lb = e.target.closest('[data-lv]');
       if (lb) { lv = lb.dataset.lv; st.paths[base.id] = Object.assign({}, st.paths[base.id], { lv }); save(); draw(); return; }
       const cv = e.target.closest('[data-cv]');
@@ -10219,7 +11356,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       const chg = {}, rev = {};
       for (const [k, v] of Object.entries(st.chg)) chg[k] = v.avg;
       for (const [k, v] of Object.entries(st.rev)) rev[k] = v.box;
-      st.workout = { day: d, done: [], log: [], xp0: st.xp, fin: false, snap: { chg, rev, known: Object.keys(st.known) } };
+      st.workout = { day: d, done: [], log: [], xp0: st.xp, fin: false, snap: { chg, rev, known: Object.keys(st.known), cs: csTempo() } };
     }
     const w = st.workout;
     // Heute schon mit einer Version vor v0.17 trainiert: erledigte Blöcke übernehmen
@@ -10266,7 +11403,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     if (!pick || !pick.song || knownChords(false).size < 2) return null;
     const p = pathState(pick.song), bo = p.cur < 0 && p.bonus && !p.bonus.locked && !p.bonus.passed;
     if (p.cur < 0 && !bo) return null;
-    const b = bo ? stageBlock(pick.song, p.bonus, 'country', 'Dein Song-Weg') : stageBlock(pick.song, p.stages[p.cur], p.cur, 'Dein Song-Weg');
+    const b = bo ? stageBlock(pick.song, Object.assign({}, p.bonus, { title: 'Country-Anschlag, ' + p.bonus.title }), 'country', 'Dein Song-Weg') : stageBlock(pick.song, p.stages[p.cur], p.cur, 'Dein Song-Weg');
     return w.log.some(x => x.id === b.id) ? null : b;
   }
   function mineBlocks(w) {
@@ -10285,6 +11422,14 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     const due = revDue(3), weak = weakChanges(1)[0];
     return { id: 'warm', kind: 'warm', ic: 'flame', title: due.length ? 'Wiederholen' : 'Aufwärmen', sub: due.length ? due.map(d => U.cnList(d.chords, ' ↔ ')).join(' · ') : weak ? `Wechsel ${U.cnList(weak.pair, ' ↔ ')}` : knownChords(false).size >= 2 ? 'Griffe und Wechsel lockern' : 'Finger und Anschlag lockern', min: 2, run: cb => openWarmup(cb, true) };
   };
+  // Country-Anschlag: jeden Tag eine kurze Runde. Sitzt alles und reicht das Tempo, nur noch jeden dritten Tag.
+  function grooveBlock(w) {
+    if (w.log.some(x => x.kind === 'groove') || !st.lessons['l0-em']) return null;
+    const c = csCur(), n = GR.STEPS.length;
+    if (c) return { id: 'cs:' + c.s.id, kind: 'groove', ic: 'metro', title: 'Country-Anschlag', sub: `Schritt ${c.i + 1} von ${n}: ${c.s.title}`, min: c.s.min, run: cb => startCs(c.s.id, cb, true) };
+    if (!csReady() || (csB('leiter') >= GR.LEITER.to && dayNo() % 3)) return null;
+    return { id: 'cs:leiter', kind: 'groove', ic: 'metro', title: 'Country-Anschlag', sub: `Auf Tempo${csTempo() ? `, zuletzt ${csTempo()} BPM` : ''}`, min: 3, run: cb => startCs('leiter', cb, true) };
+  }
   const tuneBlock = () => ({ id: 'tune', kind: 'tune', ic: 'tuner', title: 'Stimmen', sub: 'Sechs Saiten kurz prüfen', min: 1, run: cb => openStimm(cb, true) });
   const blockMin = x => (x.sec ? x.sec / 60 : x.min || 2);
   // Was heute noch kommt. plus: so tun, als wäre dieser Block gerade fertig geworden (für „Als Nächstes“ auf der Ergebnisseite)
@@ -10295,7 +11440,10 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     if (w.fin) return { w, next, sum };
     const add = b => { next.push(b); sum += b.min; };
     if (knownChords(false).size && !did('tune') && !(st.tuned && st.tuned.day === w.day)) add(tuneBlock());
-    if (Object.keys(st.lessons).length && !did('warm')) add(warmBlock());
+    // Der Anschlag wärmt die Hände auf: Das Aufwärmen kommt nur dazu, wenn Wiederholungen fällig sind
+    const gb = grooveBlock(w);
+    if (Object.keys(st.lessons).length && !did('warm') && (!gb || revDue(1).length)) add(warmBlock());
+    if (gb) add(gb);
     const steps = w.log.filter(x => x.kind === 'lesson' || x.kind === 'song').length;
     const path = pathBlocks(w), g = goalBlock(w), mine = mineBlocks(w), end = mine[0] && !w.log.some(x => x.kind === 'mine') ? mine[0].min : 0;
     // Ein Schritt nach vorn gehört immer dazu, danach nur, was noch ins Tagesziel passt
@@ -10304,7 +11452,9 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     if (!k && path[0]) { add(path.shift()); k++; } else if (!k && g) { add(g); k++; }
     if (g && !next.includes(g) && sum < goal - 1 && fits(g)) add(g);
     while (path.length && sum < goal - 1 && fits(path[0])) add(path.shift());
-    for (const m of mine) if (sum < goal - 1) add(m);
+    // Der Song am Ende darf das Ziel etwas überziehen, sonst fiele er an Tagen mit neuer Lektion immer weg
+    const sang = w.log.some(x => x.kind === 'mine');
+    mine.forEach((m, i) => { if (sum < goal - 1 || (!i && !sang && sum <= goal + 1.5)) add(m); });
     while (path.length && sum < goal - 1) add(path.shift());
     return { w, next, sum };
   }
@@ -10349,6 +11499,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     }
     out.sort((x, y) => y.d - x.d);
     const res = out.slice(0, 3).map(x => x.t);
+    if (csTempo() > (snap.cs || 0) && snap.cs !== undefined) res.unshift(`Boom-Chick: ${snap.cs ? snap.cs + ' BPM → ' : ''}<b>${csTempo()} BPM</b>`);
     for (const c of Object.keys(st.known)) if (snap.known && !snap.known.includes(c) && c !== 'Leersaiten') res.push(`Neuer Griff: <b>${U.cnH(c)}</b>`);
     for (const [k, v] of Object.entries(st.rev)) {
       const b0 = snap.rev && snap.rev[k];
@@ -10374,7 +11525,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     return o;
   }
   function workoutCard() {
-    const { w, next, sum } = workoutPlan(), left = next.reduce((a, b) => a + b.min, 0);
+    const { w, next } = workoutPlan(), left = next.reduce((a, b) => a + b.min, 0);
     // Etappen desselben Songs in einer Zeile
     const pack = list => {
       const out = [];
@@ -10415,17 +11566,77 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     return Object.assign({}, y, { map, form: y.auto.form });
   }
   const fixTxt = base => { const f = st.fix[base.id]; return f && base.fixed ? `<p class="note">${icon('check')} Taktlängen am ${new Date(f.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} am Original angepasst. <button class="lnk in" data-unfix>Zurücksetzen</button></p>` : ''; };
+  const ytFind = base => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${base.title} ${base.artist && base.artist !== 'Traditional' ? base.artist : 'country'} official audio`);
   function ytSection(base, song) {
-    const y = ytSyncOf(base);
-    const head = '<h3 class="sec">Mit dem Original</h3>';
-    if (!y || !y.v) return `${head}<p class="note">Füg den YouTube-Link deiner Lieblingsversion ein. Danach tippst du einmal mit, und die Akkorde laufen synchron zum Video.</p>
-      <div class="ytlink"><input type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube-Link einfügen" aria-label="YouTube-Link"><button class="btn" data-ytsave>Speichern</button></div>
-      ${fixTxt(base)}${base.approx && !base.fixed ? `<div class="spot lis"><div><b>Taktlängen geschätzt</b><small>Spiel den Song einmal auf einem anderen Gerät ab. GuitarPal hört zu und passt die Takte an.</small></div><button class="btn" data-listen>${icon('ear')}Zuhören</button></div>` : ''}`;
+    const y = ytSyncOf(base), head = '<h3 class="sec">Mit dem Original</h3>';
+    if (!y || !y.v) return `${head}<p class="note">Link einfügen, Video starten, fertig. GuitarPal hört beim ersten Abspielen mit und legt die Akkorde selbst über das Video.</p>
+      <div class="ytlink"><input type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube-Link" aria-label="YouTube-Link"><button class="btn primary" data-ytsave>Einfügen</button></div>
+      <p class="note small">Noch keinen Link? <a class="lnk in" href="${esc(ytFind(base))}" target="_blank" rel="noopener">Auf YouTube suchen</a>, dort auf „Teilen“ und „Link kopieren“ tippen. Am besten passt die Studioversion.</p>
+      ${fixTxt(base)}${base.approx && !base.fixed ? `<p class="note small">Läuft der Song lieber auf einem anderen Gerät? <button class="lnk in" data-listen>Nur zuhören und Takte anpassen</button></p>` : ''}`;
     const n = y.map ? y.map.length : 0;
-    return `${head}<div class="ytcard"><img src="https://i.ytimg.com/vi/${esc(y.v)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><div><b>${y.auto ? 'Automatisch abgeglichen' : n ? `Mitgetippt: ${n} Wechsel` : 'Noch nicht abgeglichen'}</b><small>${n ? 'Die Akkorde laufen synchron zum Video.' : 'Lass das Video einmal laufen: GuitarPal hört zu und findet die Akkorde. Oder tipp selbst mit.'}${song.capo ? ` Kapo in den ${song.capo}. Bund.` : ''}</small></div></div>
-      ${base.tip && /Halbton/.test(base.tip) ? `<p class="note">${esc(base.tip)}</p>` : ''}
-      <div class="btnrow">${n ? `<button class="btn primary" data-ytplay>${icon('play')}Mit dem Original</button>` : ''}<button class="btn${n ? '' : ' primary'}" data-listen>${icon('ear')}${y.auto ? 'Neu abgleichen' : 'Automatisch abgleichen'}</button><button class="btn" data-ytsync>${icon('music')}${n && !y.auto ? 'Neu mittippen' : 'Mittippen'}</button><button class="btn ghost" data-ytdel>Entfernen</button></div>
-      ${fixTxt(base)}<p class="note">Über den Lautsprecher gibt es hier keine Sterne, weil das Mikrofon die Aufnahme mithört. Sterne holst du im Song-Weg mit der Band.</p>`;
+    return `${head}<div class="ytcard"><img src="https://i.ytimg.com/vi/${esc(y.v)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><div><b>${n ? (y.auto && y.auto.rough ? 'Grob abgeglichen' : 'Abgeglichen') : 'Bereit'}</b><small>${n ? (y.auto && y.auto.rough ? 'Die meisten Akkorde laufen richtig mit. Neu abgleichen geht unter „Ändern“.' : 'Die Akkorde laufen mit dem Video.') : 'Beim ersten Abspielen hört GuitarPal mit und findet die Akkorde. Laut stellen, ohne Kopfhörer, und noch nicht mitspielen.'}${n && song.capo ? ` Kapo in den ${song.capo}. Bund.` : ''}</small></div></div>
+      ${n && base.tip && /Halbton/.test(base.tip) ? `<p class="note">${esc(base.tip)}</p>` : ''}
+      <div class="btnrow"><button class="btn primary" data-ytplay>${icon('play')}${n ? 'Mit dem Original spielen' : 'Video öffnen'}</button><button class="btn" data-ytmore>${icon('gear')}Ändern</button></div>
+      ${fixTxt(base)}${n ? '<p class="note">Hier gibt es keine Sterne, weil das Mikrofon auch die Aufnahme hören würde. Sterne holst du im Song-Weg mit der Band.</p>' : ''}`;
+  }
+  // Mit dem Original spielen. Ist das Video noch nicht abgeglichen, hört GuitarPal beim ersten Abspielen mit.
+  function openOriginal(base, lv, onDone) {
+    const y = ytSyncOf(base);
+    if (!y || !y.v) return;
+    A.unlock();
+    if (y.map && y.map.length) { const s = lvSong(base, lv); return openPlayer(y.form ? Object.assign({}, s, { form: y.form }) : s, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: s.capo || 0, onClose: onDone }); }
+    // Immer vom Datensatz ausgehen, nicht von einer früheren Anpassung
+    resetSong(base);
+    const s = lvSong(base, lv), done = () => { applyFix(base); if (onDone) onDone(); };
+    openPlayer(s, { yt: { v: y.v, sync: y, baseId: base.id, learn: { base, chart: chartOf(base), sig: chartSig(base), again: () => openOriginal(base, lv, onDone), tap: () => openYtSync(base, onDone), after: onDone } }, fixedMode: true, capo: s.capo || 0, onClose: done });
+  }
+  function ytMore(base, lv, onDone) {
+    const y = st.yt[base.id] || {}, n = (y.map && y.map.length) || (y.auto && y.auto.p);
+    const o = overlay('sheet', `<div class="sheet-card"><h3>Video</h3><div class="helplist">
+      ${n ? `<button class="hl" data-m="neu">${icon('ear')}<span><b>Neu abgleichen</b><small>Das Video läuft noch einmal, GuitarPal hört mit</small></span></button>` : ''}
+      <button class="hl" data-m="weg">${icon('music')}<span><b>Anderes Video</b><small>Entfernt den Link und den Abgleich</small></span></button>
+      <button class="hl" data-m="tipp">${icon('metro')}<span><b>Von Hand mittippen</b><small>Nur nötig, wenn das Mithören nicht klappt</small></span></button></div>
+      <div class="btnrow"><button class="btn" data-close>Abbrechen</button></div></div>`);
+    o.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-m]');
+      if (!b) return;
+      o.close();
+      if (b.dataset.m === 'neu') { st.yt[base.id] = { v: y.v, map: null, off: 0 }; save(); setTimeout(() => openOriginal(base, lv, onDone), 240); }
+      if (b.dataset.m === 'weg') { delete st.yt[base.id]; save(); if (onDone) onDone(); }
+      if (b.dataset.m === 'tipp') setTimeout(() => openYtSync(base, onDone), 240);
+    });
+  }
+  // Ergebnis eines Abgleichs speichern: Taktlängen fürs Song-Blatt und beim Video der Beginn jedes Akkords in Videozeit
+  // rough: nur fürs Video verwenden, das Song-Blatt bleibt, wie es war
+  function saveAlign(base, chart, r, at, sig, video, rough) {
+    const k = {}, t = f => Math.round(at(f) * 1000) / 1000;
+    let n = 0;
+    r.k.forEach((x, i) => { if (x) { k[i] = x; n++; } });
+    const bpm = Math.abs(r.bpm / chart.bpm - 1) >= 0.025 ? Math.round(r.bpm) : 0;
+    if (rough) { /* nichts am Song-Blatt ändern */ }
+    else if (n || bpm) st.fix[base.id] = { at: Date.now(), sig, k, half: r.half, bpm: bpm || undefined }; else delete st.fix[base.id];
+    if (video) {
+      // Weg durch den Song: gehörte Reihenfolge der Teile, dazu Lücken, in denen etwas läuft, das nicht im Song-Blatt steht
+      const form = [], gap = {}, ff = base.form || base.sections.map((_, i) => i);
+      r.path.forEach((x, m) => { if (chart.secs.includes(x.i)) form.push(ff[chart.ev[x.i].fi]); const p = r.path[m - 1]; if (p && x.s - p.e > 5) gap[m] = t(p.e); });
+      st.yt[base.id] = Object.assign({}, st.yt[base.id], { map: null, auto: Object.assign({ p: r.path.map(x => t(x.s)), end: t(r.path[r.path.length - 1].e), form, gap }, rough ? { rough: 1 } : {}) });
+    }
+    applyFix(base); save(true);
+    return { n, bpm, rough };
+  }
+  // Den Abgleich im Hintergrund rechnen, damit die Oberfläche nicht stehen bleibt. Klappt das nicht, rechnet die Seite selbst.
+  function alignBg(F, chart, opt) {
+    return new Promise(res => {
+      const self = () => setTimeout(() => { let r = null; try { r = AL.run(F, chart, opt); } catch (e) { console.warn(e); } res(r); }, 40);
+      try {
+        const part = n => SRC.split(`/* ---- ${n} ---- */`)[1].split('/* ---- ')[0];
+        const w = new Worker(URL.createObjectURL(new Blob([part('dsp.js'), part('align.js'), 'onmessage=e=>{let r=null;try{r=GTAlign.run(e.data.F,e.data.chart,e.data.opt)}catch(x){}postMessage(r)}'], { type: 'text/javascript' })));
+        let over = false;
+        const end = r => { if (over) return; over = true; clearTimeout(tm); w.terminate(); if (r === undefined) self(); else res(r); }, tm = setTimeout(() => end(undefined), 45000);
+        w.onmessage = e => end(e.data); w.onerror = () => end(undefined);
+        w.postMessage({ F, chart, opt });
+      } catch (e) { self(); }
+    });
   }
   // Akkordfolge für den Abgleich: Akkorde mit Dauer in Zählzeiten und der erste Akkord jedes Teils
   function chartOf(base) {
@@ -10433,47 +11644,40 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
     const ev = tl.events.map((e, i) => { if (!i || tl.events[i - 1].fi !== e.fi) secs.push(i); const p = e.nc ? null : T.parseChord(e.c); return p ? { c: e.c, b: e.dur, root: p.root, bass: p.bass, iv: p.iv, fi: e.fi } : { c: e.c, b: e.dur, nc: true, fi: e.fi }; });
     return { bpm: base.bpm, beats: base.beats || 4, ev, secs, total: tl.total };
   }
-  /* Zuhören: Das Original läuft einmal (Video hier oder Musik auf einem anderen Gerät). Alle 0,1 s ein Chroma-Bild, mehr
-     wird nicht festgehalten. Danach legt GTAlign die bekannte Akkordfolge darüber. Übernommen wird nur auf Wunsch. */
+  // Ohne Video: Der Song läuft auf einem anderen Gerät, GuitarPal hört zu und passt nur die Taktlängen an
   function openListen(base, onDone) {
-    const y0 = st.yt[base.id], vid = !!(y0 && y0.v);
-    // Immer vom Datensatz ausgehen, nicht von einer früheren Anpassung
-    const hadFix = st.fix[base.id];
     const o = overlay('full listen', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Original anhören</h2><span></span></header><div class="ovb center"></div>`, { practice: true, onClose: () => { applyFix(base); if (onDone) onDone(); } });
     o.quiet = true;      // zählt nicht als Übungszeit
     const body = $('.ovb', o.el);
-    let v = null, id = 0;
-    o.add(() => { clearInterval(id); if (v) v.destroy(); });
+    let id = 0;
+    o.add(() => clearInterval(id));
     micGate(body, start);
     function start() {
-      clearInterval(id); if (v) { v.destroy(); v = null; }
+      clearInterval(id);
       resetSong(base);
-      const chart = chartOf(base), dur = chart.total * 60 / base.bpm;
-      body.innerHTML = `<div class="lsn">${vid ? '<div class="ytbox"><div class="ytv"></div></div>' : ''}
-        <h3>${esc(base.title)}</h3>
-        <p class="lead">${vid ? 'Das Video läuft einmal ganz durch, laut über den Lautsprecher und ohne Kopfhörer. GuitarPal hört zu und merkt sich, wann welcher Akkord kommt.' : 'Leg das Handy neben den Lautsprecher. Tipp auf Start und spiel den Song dann auf einem anderen Gerät einmal ganz ab, am besten die Studioversion.'}</p>
+      const chart = chartOf(base), sig = chartSig(base), dur = chart.total * 60 / base.bpm;
+      body.innerHTML = `<div class="lsn"><h3>${esc(base.title)}</h3>
+        <p class="lead">Leg das Handy neben den Lautsprecher. Tipp auf Start und spiel den Song dann auf einem anderen Gerät einmal ganz ab, am besten die Studioversion.</p>
         <div class="lsnrun" hidden><b class="lt">0:00</b><div class="bar"><i></i></div><small class="lm">Hört zu …</small></div>
         ${meterHTML()}
-        <div class="btnrow"><button class="btn primary big" data-lgo>${icon(vid ? 'play' : 'ear')}Start</button><button class="btn primary big" data-lend hidden>${icon('check')}Song ist zu Ende</button></div>
+        <div class="btnrow"><button class="btn primary big" data-lgo>${icon('ear')}Start</button><button class="btn primary big" data-lend hidden>${icon('check')}Song ist zu Ende</button></div>
         <p class="note small">Dauert so lange wie der Song, ${dur < 90 ? 'gut eine Minute' : `etwa ${Math.round(dur / 60)} Minuten`}. Gespeichert werden nur die Zeitpunkte, kein Ton.</p></div>`;
-      let F = [], VT = [], LV = [], s0 = -1, run = false, quiet = 0, det = null, tune0 = 0;
-      if (vid) v = YTM.video($('.ytv', body), y0.v, { state: x => { if (x === 1 && !run) go(); else if (x === 0 && run) stop(); }, error: c => U.toast(YTM.errText(c), 'bad') });
-      const go = () => {
-        if (run) return;
-        if (!A.on || !A.det) return start();
-        det = A.det; run = true; s0 = det.total; tune0 = det.tune; F = []; VT = []; LV = [];
-        $('.lsnrun', body).hidden = false; $('[data-lgo]', body).hidden = true; $('[data-lend]', body).hidden = false;
-      };
+      let F = [], LV = [], s0 = -1, run = false, quiet = 0, det = null, tune0 = 0;
       const stop = () => {
         if (!run) return;
         run = false; clearInterval(id);
         det.tune = tune0;       // die Aufnahme kann anders gestimmt sein als deine Gitarre
-        if (v) v.pause();
         if (F.length < 200) { U.toast('Das war zu kurz für einen Vergleich.', 'bad'); return start(); }
         body.innerHTML = `<div class="lsn"><div class="gate-ic okic">${icon('ear')}</div><h3>Vergleiche die Akkorde …</h3><p class="note">Ein paar Sekunden.</p></div>`;
-        setTimeout(() => result(chart, F, VT, LV), 60);
+        // Bei eigenen Songs ist das Tempo oft nur geraten: mehrere Tempi versuchen
+        alignBg(F, chart, Object.assign({ db: LV }, st.songs.includes(base) ? { tempi: [0.72, 0.82, 0.91, 1, 1.1, 1.22, 1.35] } : {})).then(r => { if (!o.closed) result(chart, sig, r); });
       };
-      $('[data-lgo]', body).addEventListener('click', () => { A.unlock(); if (v) { if (!v.ready) return U.toast('Das Video lädt noch.'); v.seek(0); v.play(); } else go(); });
+      $('[data-lgo]', body).addEventListener('click', () => {
+        if (run) return;
+        if (!A.on || !A.det) return start();
+        det = A.det; run = true; s0 = det.total; tune0 = det.tune; F = []; LV = [];
+        $('.lsnrun', body).hidden = false; $('[data-lgo]', body).hidden = true; $('[data-lend]', body).hidden = false;
+      });
       $('[data-lend]', body).addEventListener('click', stop);
       id = setInterval(() => {
         updMeter(body);
@@ -10482,46 +11686,35 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
         const hop = Math.round(det.sr / AL.FPS);
         // gleichmäßige Bilder, unabhängig davon, wann dieser Takt läuft
         for (let k = F.length; s0 + (k + 1) * hop <= det.total; k++) {
-          const end = s0 + (k + 1) * hop, late = (det.total - end) / det.sr;
-          if (late > 2) { F.push(new Float64Array(12)); LV.push(-90); VT.push(null); continue; }
+          const end = s0 + (k + 1) * hop;
+          if ((det.total - end) / det.sr > 2) { F.push(new Float64Array(12)); LV.push(-90); continue; }
           const a = det.analyze(end);
           F.push(Float64Array.from(a.chroma)); LV.push(a.db);
-          // Videozeit, die in der Mitte dieses Bildes zu hören war
-          VT.push(v ? v.time() - (late + A.latency + det.chromaN / 2 / det.sr) * (v.playing ? 1 : 0) : (end - det.chromaN / 2 - s0) / det.sr);
         }
         const t = F.length / AL.FPS;
         $('.lt', body).textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
         $('.lsnrun .bar i', body).style.width = Math.min(100, 100 * t / dur) + '%';
-        const now = LV.slice(-15), lo = Math.max(...now);
+        const lo = Math.max(...LV.slice(-15));
         $('.lm', body).textContent = lo < -58 ? 'Kaum etwas zu hören. Lauter, oder das Handy näher heran.' : 'Hört zu …';
         // Musik zu Ende: gut fünf Sekunden Stille nach mindestens einer Minute
         quiet = t > 60 && lo < Math.max(-62, Math.max(...LV.slice(0, -50)) - 32) ? quiet + 1 : 0;
-        if (!v && quiet > 60) stop();
-        if (t > 720) stop();
+        if (quiet > 60 || t > 720) stop();
       }, 90);
     }
-    function result(chart, F, VT, db) {
-      let r = null;
-      // Bei eigenen Songs ist das Tempo oft nur geraten: mehrere Tempi versuchen
-      try { r = AL.run(F, chart, Object.assign({ db }, st.songs.includes(base) ? { tempi: [0.72, 0.82, 0.91, 1, 1.1, 1.22, 1.35] } : {})); } catch (e) { console.warn(e); }
-      if (o.closed) return;
-      const ok = AL.trust(r);
+    function result(chart, sig, r) {
       o.el._res = r;
-      if (!ok) {
+      if (!AL.trust(r)) {
         body.innerHTML = `<div class="step done"><h2>Das passt nicht zusammen</h2><p class="lead">Die Akkorde im Song-Blatt und die Aufnahme passen nicht gut genug. Es wurde nichts geändert.</p>
-          <ul class="hlist"><li>Lauter abspielen, Handy näher an den Lautsprecher</li><li>Studioversion statt Live-Aufnahme</li><li>Nicht über Kopfhörer, und solange nicht mitspielen</li></ul>
-          <div class="btnrow"><button class="btn" data-close>Schließen</button><button class="btn primary" data-lagain>${icon('restart')}Nochmal</button></div>
-          ${r ? `<p class="note small">Gefunden ${Math.round(100 * r.cover)} %, Übereinstimmung ${fmt1(r.q)}, geändert ${Math.round(100 * r.changed)} %</p>` : ''}</div>`;
+          <ul class="hlist"><li>Lauter abspielen, Handy näher an den Lautsprecher</li><li>Studioversion statt Live-Aufnahme</li><li>Solange nicht mitspielen</li></ul>
+          <div class="btnrow"><button class="btn" data-close>Schließen</button><button class="btn primary" data-lagain>${icon('restart')}Nochmal</button></div></div>`;
         $('[data-lagain]', body).addEventListener('click', start);
         return;
       }
-      const k = {}, chg = [];
-      r.k.forEach((x, i) => { if (x) { k[i] = x; chg.push(i); } });
-      const bpm = Math.abs(r.bpm / base.bpm - 1) >= 0.025 ? Math.round(r.bpm) : 0, secs = timeline(base, 0).secs, B = chart.beats;
+      const chg = r.k.map((x, i) => (x ? i : -1)).filter(i => i >= 0), bpm = Math.abs(r.bpm / base.bpm - 1) >= 0.025 ? Math.round(r.bpm) : 0, secs = timeline(base, 0).secs, B = chart.beats;
       const bars = b => { const q = b / B; return `${q === 0.5 ? '½' : String(q).replace('.5', '½').replace(/^0½/, '½')}`; };
       // Änderungen je Teil; gleiche Teile mit gleichen Änderungen nur einmal nennen
       const per = new Map(), rows = [];
-      for (const i of chg) { const e = chart.ev[i]; if (!per.has(e.fi)) per.set(e.fi, []); per.get(e.fi).push(`${U.cnH(e.c)} ${bars(e.b)} → <b>${bars(e.b + k[i] * r.half)}</b>`); }
+      for (const i of chg) { const e = chart.ev[i]; if (!per.has(e.fi)) per.set(e.fi, []); per.get(e.fi).push(`${U.cnH(e.c)} ${bars(e.b)} → <b>${bars(e.b + r.k[i] * r.half)}</b>`); }
       for (const [fi, l] of per) {
         const n = String((secs.find(x => x.fi === fi) || {}).name || 'Teil').replace(/\s*\d+$/, ''), same = rows.find(x => x[0] === n && x[1].join() === l.join());
         if (same) same[2]++; else rows.push([n, l, 1]);
@@ -10529,26 +11722,11 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
       body.innerHTML = `<div class="step done lres"><div class="gate-ic okic">${icon('check')}</div><h2>Gefunden</h2>
         <p class="lead">${Math.round(100 * r.cover)} % der Akkorde erkannt${bpm ? `, Tempo ${bpm} statt ${base.bpm} BPM` : ''}. ${chg.length ? `${chg.length} von ${chart.ev.length} dauern anders als geschätzt.` : 'Die Taktlängen stimmen schon.'}</p>
         ${rows.length ? `<div class="lchg">${rows.slice(0, 6).map(([n, l, x]) => `<div><b>${esc(n)}${x > 1 ? ` (${x}×)` : ''}</b><span>${l.slice(0, 6).join(', ')}${l.length > 6 ? ` und ${l.length - 6} weitere` : ''}</span></div>`).join('')}${rows.length > 6 ? `<small>und ${rows.length - 6} weitere Teile</small>` : ''}<small>Dauer in Takten</small></div>` : ''}
-        ${chg.length || bpm ? `<label class="tg"><input type="checkbox" data-lf checked><span>Taktlängen anpassen <small>Gilt für alle Stufen dieses Songs. Zurücksetzen geht jederzeit, deine Sterne bleiben.</small></span></label>` : ''}
-        ${vid ? `<p class="note">Die Akkorde laufen ab jetzt synchron zum Video.</p>` : ''}
+        <p class="note">Gilt für alle Stufen dieses Songs. Zurücksetzen geht jederzeit, deine Sterne bleiben.</p>
         <div class="btnrow"><button class="btn" data-close>Verwerfen</button><button class="btn primary big" data-lsave>${icon('check')}Speichern</button></div></div>`;
-      $('[data-lsave]', body).addEventListener('click', () => {
-        const cb = $('[data-lf]', body);
-        if (cb ? cb.checked : false) st.fix[base.id] = { at: Date.now(), sig: chartSig(base), k, half: r.half, bpm: bpm || undefined };
-        else if (!cb) delete st.fix[base.id]; else if (!hadFix) delete st.fix[base.id];
-        if (vid) {
-          // Weg durch den Song: gehörte Reihenfolge der Teile, Beginn jedes Akkords in Videozeit, Lücken mit Fremdem
-          const at = f => { let t = VT[Math.max(0, Math.min(VT.length - 1, f))]; for (let q = f; t === null && q > 0; q--) t = VT[q]; return Math.round((t || 0) * 1000) / 1000; };
-          const form = [], gap = {}, ff = base.form || base.sections.map((_, i) => i);
-          r.path.forEach((x, n) => { if (chart.secs.includes(x.i)) form.push(ff[chart.ev[x.i].fi]); const pv = r.path[n - 1]; if (pv && x.s - pv.e > 5) gap[n] = at(pv.e); });
-          st.yt[base.id] = Object.assign({}, st.yt[base.id], { map: null, auto: { p: r.path.map(x => at(x.s)), end: at(r.path[r.path.length - 1].e), form, gap } });
-        }
-        applyFix(base); save(true); o.close();
-        U.toast(vid ? 'Gespeichert. Jetzt mit dem Original spielen.' : 'Gespeichert.', 'good');
-      });
+      $('[data-lsave]', body).addEventListener('click', () => { saveAlign(base, chart, r, f => f / AL.FPS, sig, false); o.close(); U.toast('Gespeichert.', 'good'); });
     }
   }
-  // Mittippen: Video läuft, du tippst bei jedem Akkordwechsel. Gespeichert wird Videozeit ↔ Zählzeit.
   function openYtSync(base, onDone) {
     const y = st.yt[base.id];
     if (!y) return;
@@ -10671,7 +11849,7 @@ body.has-ov #toast.show{transform:translate(-50%,0)}
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openListen, chartOf, ytSyncOf, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openListen, openOriginal, alignBg, chartOf, ytSyncOf, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, openGroove, startCs, csList, csChords, csSong, csTempo, grooveBlock, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();
 
 </script>

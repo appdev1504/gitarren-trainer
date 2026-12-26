@@ -194,6 +194,14 @@
       }
       if (o.click) play(inBar === 0 ? B.clickHi : B.click, t, 0.8, bus.click);
       const ev = this.eventAt(b);
+      // Country-Anschlag: einzelne Schläge der App. off = nach so vielen Zählzeiten abdämpfen, damit das Mikrofon beim
+      // nächsten eigenen Schlag nur die eigene Gitarre hört
+      if (o.part) for (const h of o.part(b) || []) {
+        const g = ctx.createGain();
+        g.connect(this.out);
+        if (h.off) { g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, Math.max(t + 0.1, t + h.off * spb - 0.1), 0.025); }
+        if (h.k === 'b') S.note(h.midi[0], t, 0.75, g); else S.strum(h.midi, t, 'down', 0.42, 0.014, g);
+      }
       if (o.drums && o.groove !== 'click') {
         const g = o.groove;
         const P = (buf, dt, v) => play(buf, t + dt * spb, v, dB);
@@ -240,7 +248,7 @@
             const dt = (h.at - inBar) * spb;
             if (h.k === 'b') S.note(ev.midi[0], t + dt, 0.55, out);
             // Aufschlag: nur die dünnen Saiten und etwas leiser, wie bei echten Spielern
-            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (o.pattern === 'bc' || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
+            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (/^bc/.test(o.pattern) || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
           }
         }
       }

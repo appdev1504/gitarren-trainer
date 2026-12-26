@@ -209,11 +209,12 @@
           ]
         },
         {
-          id: 'l2-boom', title: 'Boom-Chick: Bass und Schlag', min: 5,
+          id: 'l2-boom', title: 'Boom-Chick mit G, C und D', min: 5,
           steps: [
-            { t: 'info', title: 'Der Johnny-Cash-Groove', text: 'Auf **1** zupfst du nur den Basston (bei G die tiefe E-Saite), auf **2** schlägst du die hohen Saiten. Auf **3** kommt ein anderer Basston (bei G die D-Saite), auf **4** wieder ein Schlag. Boom – chick – boom – chick. Die App zählt vorerst jeden Anschlag; die Prüfung der einzelnen Basstöne folgt in einem späteren Update.', chord: 'G' },
-            { t: 'rhythm', chords: ['G', 'G', 'G', 'G'], bpm: 70, pattern: 'bc' },
-            { t: 'rhythm', chords: ['G', 'G', 'C', 'C', 'D', 'D', 'G', 'G'], bpm: 76, pattern: 'bc' }
+            { t: 'info', vis: 'strings', chords: ['G', 'C', 'D'], title: 'Boom-Chick mit vollen Griffen', text: 'Auf **1** und **3** zupft der Daumen die tiefste Saite des Griffs, auf **2** und **4** streichen die Finger über die dünnen Saiten. Fällt dir das noch schwer? Dann mach zuerst den Weg **Country-Anschlag** oben auf der Kurs-Seite: neun kleine Schritte, der erste nur mit dem Daumen.' },
+            { t: 'groove', mode: 'wait', chords: ['G', 'C', 'D'], bars: '0:bsbs 1:bsbs 2:bsbs 0:bsbs', title: 'Erst ohne Takt', text: 'Die App wartet nach jedem Schlag auf dich.' },
+            { t: 'groove', mode: 'flow', key: 'saiten', chords: ['G', 'C', 'D'], bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', rotate: true, from: 44, to: 56, rounds: 4, title: 'Jede Runde ein anderer Griff', text: 'Klappt eine Runde, wird es etwas schneller. Sonst wird es langsamer.' },
+            { t: 'groove', mode: 'flow', key: 'wechsel', chords: ['G', 'C'], bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 42, to: 54, rounds: 4, title: 'Mit Griffwechsel', text: 'Auf der **4** vor dem Wechsel ist Luft zum Umgreifen.' }
           ]
         },
         {
@@ -258,7 +259,7 @@
             { t: 'info', title: 'Vier Finger', chord: 'B7', text: 'Mittelfinger A-Saite 2. Bund, Zeigefinger D-Saite 1. Bund, Ringfinger G-Saite 2. Bund, kleiner Finger hohe e-Saite 2. Bund. B-Saite bleibt leer. E – A – B7 ist die Lieblingstonart von Johnny Cash und Randy Travis.' },
             { t: 'chord', chord: 'B7', reps: 3 },
             { t: 'change', chords: ['E', 'B7'], reps: 6 },
-            { t: 'rhythm', chords: ['E', 'E', 'A', 'A', 'B7', 'B7', 'E', 'E'], bpm: 76, pattern: 'bc' }
+            { t: 'rhythm', chords: ['E', 'E', 'A', 'A', 'B7', 'B7', 'E', 'E'], bpm: 66, pattern: 'h', title: 'E, A und B7 im Takt' }
           ]
         },
         {
@@ -1420,6 +1421,9 @@
     h: { name: 'Halbe (1 und 3)', hits: beats => beats === 3 ? [{ at: 0, k: 's' }] : [{ at: 0, k: 's' }, { at: 2, k: 's' }] },
     q: { name: 'Viertel', hits: beats => Array.from({ length: beats }, (_, i) => ({ at: i, k: 's' })) },
     bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] },
+    // Leichtere Fassungen auf dem Weg dorthin: halb so viele Schläge, oder die letzte Zählzeit bleibt frei zum Umgreifen
+    bc2: { name: 'Boom-Chick in Zeitlupe', hits: beats => [{ at: 0, k: 'b' }, { at: beats === 3 ? 1 : 2, k: 's' }] },
+    bcl: { name: 'Boom-Chick mit Luft', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }] },
     // Mit Aufschlägen: dir 'up' = von unten nach oben (Pfeil hoch im Laufband)
     du: { name: 'Ab-Auf in Achteln', hits: beats => Array.from({ length: beats * 2 }, (_, i) => ({ at: i / 2, k: 's', dir: i % 2 ? 'up' : 'down' })) },
     ddu: { name: 'Ab, Ab-Auf', hits: beats => beats === 3

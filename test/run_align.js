@@ -47,4 +47,20 @@ for (const s of pool) {
 }
 console.log(`Abgleich: ${(100 * was / n).toFixed(0)} % → ${(100 * ok / n).toFixed(1)} % der Dauern richtig, angenommen ${acc}/${tests}, falscher Song angenommen ${wrong}`);
 if (ok / n < 0.93 || acc < tests - 2 || wrong) bad++;
+// 3) Live-Abgleich: Wie schnell findet er die Stelle, und stimmt der angezeigte Akkord danach? Auch nach einem Sprung im Video
+{
+  let lock = 0, m = 0, sumT = 0, right = 0, seen = 0, again = 0;
+  for (const s of pool) {
+    const c = chart(s), T1 = 60 / s.bpm * (0.97 + 0.06 * rnd()), F = [], db = [], who = [], shift = rnd() < 0.5 ? 0 : 2; let t = 1.5;
+    for (let i = 0; i < 15; i++) { F.push(noise(new Float64Array(12), 1)); db.push(-80); who.push(-1); }
+    c.ev.forEach((e, i) => { const x = e.nc ? null : T.chordMidi(e.c, shift), tm = x ? D.template(x) : new Float64Array(12), long = rnd() < 0.15 ? e.b : 0; t += (e.b + long) * T1; while (F.length < t * AL.FPS) { F.push(noise(tm, 0.45)); db.push(-20 - 6 * rnd()); who.push(i); } });
+    const L = new AL.Live(c, { prior: [shift] }), show = k => { const q = L.cur; let i = q.i; if (k + 1 > q.end && i + 1 < c.ev.length) i++; return c.ev[i].c; }; let at = -1;
+    for (let k = 0; k < F.length; k++) { L.push(F[k], db[k]); if (L.locked && at < 0) at = k / 10; if (L.locked && who[k] >= 0 && who[k - 3] === who[k] && who[k + 3] === who[k]) { seen++; if (show(k) === c.ev[who[k]].c) right++; } }
+    m++; if (at >= 0) { lock++; sumT += at - 1.5; }
+    // Sprung in die Mitte: neu ansetzen und wieder einrasten
+    const mid = F.length >> 1; L.start(); let ok2 = false; for (let k = mid; k < F.length && !ok2; k++) { L.push(F[k], db[k]); ok2 = L.locked; } if (ok2) again++;
+  }
+  console.log(`Live: ${lock}/${m} eingerastet, im Mittel nach ${(sumT / Math.max(1, lock)).toFixed(0)} s, danach ${(100 * right / Math.max(1, seen)).toFixed(0)} % richtig · nach Sprung ${again}/${m}`);
+  if (lock < m - 1 || right / seen < 0.85 || again < m - 2) bad++;
+}
 console.log(bad ? `${bad} Fehler` : 'ok'); process.exitCode = bad ? 1 : 0;

@@ -377,6 +377,48 @@
     return false;
   }
 
+  /* ---------- Bass oder Schlag? (Country-Anschlag) ----------
+     Wo liegt die neue Energie nach dem Anschlag? Zupft der Daumen eine Basssaite, liegt sie fast ganz auf den Obertönen
+     dieses einen Tons. Ein Schlag über die dünnen Saiten bringt Töne, die dort nicht liegen.
+     v = klingende Töne der sechs Saiten (MIDI; Saiten außerhalb des Griffs leer), own = Saiten des Griffs, r = Basssaite.
+     Gemessen an Griffen, zusammengesetzt aus 1629 echten Nylontönen dreier Spieler: einzelner Basston zu 99,8 % erkannt,
+     Schlag 99,4 %, Schlag als Bass durchgewinkt 6 %, falsche Saite gemeldet 97 % und fast immer richtig benannt. Zwei dicke
+     Saiten gelten als Bass (96 %). Fehlt dem Mikrofon der Tiefbass (Hochpass bei 150 Hz), bleibt es etwa dabei.
+     Liefert null, solange nicht genug Klang da ist, sonst { boom, clean, chick, one, other, u }. */
+  const STROKE_T = 0.24, THIRD = 0.03, FIRST = 0.07;
+  function stroke(det, onset, v, own, r) {
+    const sr = det.sr, n = det.chromaN, end = onset.frame + Math.round(STROKE_T * sr * (n > 8192 ? 1.4 : 1));
+    if (det.total < end) return null;
+    if (det.total - onset.frame > det.size - 2 * n) return { boom: false, chick: false, one: -1, other: -1, lost: true };
+    const po = det.spec.run(det.copy(det.bufC, end)).slice(), pr = det.spec.run(det.copy(det.bufC, onset.frame - 64));
+    const at = f => Math.round(f * n / sr), k0 = at(75), kb = at(125), k1 = at(1500), f = new Float64Array(k1 + 4);
+    let mx = 0, all = 0, hi = 0;
+    for (let k = k0; k <= k1; k++) if (po[k] > mx) mx = po[k];
+    for (let k = k0; k <= k1; k++) {
+      if (po[k] < 0.02 * mx) continue;
+      const d = po[k] * po[k] - pr[k] * pr[k];
+      if (d > 0) { f[k] = d; all += d; if (k >= kb) hi += d; }
+    }
+    if (!(hi > 0)) return { boom: false, chick: false, one: -1, other: -1, silent: true };
+    const mask = new Uint8Array(k1 + 4), mark = (ms, H) => { mask.fill(0); for (const m of ms) for (let h = 1; h <= H; h++) { const c = D.midiToFreq(m) * h * n / sr, w = Math.max(2.2 * n / 8192 * 44100 / Math.max(44100, sr), c * 0.018); for (let k = Math.floor(c - w); k <= Math.ceil(c + w); k++) if (k >= 0 && k < mask.length) mask[k] = 1; } };
+    // Anteil außerhalb der Obertonreihen (ab 125 Hz, darunter liegt die Bassdrum) und Anteil in den ersten zwei Teiltönen
+    const out = ms => { mark(ms, 18); let o = 0; for (let k = kb; k <= k1; k++) if (!mask[k]) o += f[k]; return o / hi; };
+    const low = (ms, H = 2) => { mark(ms, H); let o = 0; for (let k = k0; k <= k1; k++) if (mask[k]) o += f[k]; return o / all; };
+    const u = out([v[r]]), pair = own.includes(r + 1) ? [v[r], v[r + 1]] : null, cand = [0, 1, 2, 3].filter(s => s !== r).map(s => [out([v[s]]), s]).sort((a, b) => a[0] - b[0]);
+    // Die Obertöne von E2 enthalten auch alle von E3. Passen beide, entscheidet der tiefe Grundton: Klingt er mit, war es
+    // die tiefe Saite, sonst die höhere
+    const lim = cand[0][0] <= 0.07 ? 0.07 : cand[0][0] + 0.02, fit = cand.filter(x => x[0] <= lim).sort((a, b) => v[a[1]] - v[b[1]]);
+    const single = fit.find(x => low([v[x[1]]], 1) >= 0.05) || fit[fit.length - 1];
+    // Passt alles auf eine andere einzelne Saite, war es die. Zwei dicke Saiten zusammen gelten als Bass.
+    // Zwei dicke Saiten: Ihre Grundtöne müssen da sein (bei G liegen auch die dünnen Saiten auf den Obertönen). Klingt der
+    // Grundton einer dritten Saite mit, der in keiner der beiden Reihen liegt (bei G das D), war es ein Schlag
+    const third = () => { mark(pair, 18); const more = own.filter(s => s > r + 1 && !mask[at(D.midiToFreq(v[s]))]); return more.some(s => low([v[s]], 1) > THIRD); };
+    const clean = u <= 0.12, wrong = !clean && single[0] <= 0.07, boom = clean || (!wrong && !!pair && out(pair) <= 0.1 && low(pair) >= 0.5 && low(pair, 1) >= FIRST && !third());
+    const one = u <= 0.05 ? r : own.map(s => [out([v[s]]), s]).filter(x => x[0] <= 0.05).map(x => x[1])[0];
+    // Schlag: Töne außerhalb der Bassreihe, oder die tiefen Teiltöne der Basssaite fehlen (E-Dur: G♯ klingt oft leise)
+    return { boom, clean, chick: (u > 0.06 && one === undefined) || low([v[r]]) < 0.1, one: one === undefined ? -1 : one, other: wrong || (!boom && single[0] <= 0.1) ? single[1] : -1, u };
+  }
+
   // Aufschlag an der erwarteten Stelle (Mikro-Sample `frame`) gehört? Aufschläge treffen nur die dünnen Saiten,
   // während der Akkord noch klingt; der Onset-Detektor überhört sie oft. null = noch nicht genug Audio,
   // sonst { frame, ratio } oder false. before/after: Suchfenster in Sekunden um die erwartete Stelle.
@@ -593,7 +635,7 @@
     }
   }
 
-  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
+  const api = { candidates, target, thresholds, judge, ChordCheck, NoteCheck, StringCheck, strumIsReal, bassReal, stroke, upHeard, latestReal, octaveFix, voicing, nnls, stringFit, klang, KlangWatch, stringTune, TuneWatch, KLANG_T1, setPersonal, Collect };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GTRecog = api;
 })(typeof self !== 'undefined' ? self : this);

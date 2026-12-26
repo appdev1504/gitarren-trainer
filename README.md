@@ -6,7 +6,24 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.17: Fortschritt gesichert, Training, das zählt, nur deine Griffe
+## Neu in v0.18: Country-Anschlag in kleinen Schritten, Videos ohne Mittippen
+
+- **Eigener Weg für die Anschlaghand** (Karte auf der Kurs-Seite, Kachel unter Werkzeuge): neun Schritte zu zwei bis vier Minuten.
+  1. Boom: nur der Daumen, eine Saite, ohne Griff. 2. Chick: nur die Finger. 3. Beides ohne Takt, die App wartet. 4. In Zeitlupe, ein Schlag alle zwei Zählzeiten. 5. Boom-Chick im Takt auf Em. 6. Andere Griffe, andere Basssaite. 7. Mit Griffwechsel, die 4 davor ist frei zum Umgreifen. 8. Erster Song. 9. Wechselbass.
+  - Eine gezeichnete Hand macht die Bewegung vor, die Punkte darunter zeigen Reihenfolge und Basssaite. Geübt wird nur mit Griffen, die schon sitzen, und mit dem Wechsel, der am leichtesten fällt.
+  - Ist eine Hand-Bewegung noch neu, spielt die App die andere dazu. Ein Anschlag startet die Übung, damit beide Hände an der Gitarre bleiben.
+- **Tempo-Leiter:** Eine gute Runde macht die nächste etwas schneller, eine schwache etwas langsamer, nie unter 40 BPM. Beim nächsten Mal geht es knapp unter dem besten sauberen Tempo weiter. Ein Schritt ist mit dem Zieltempo geschafft, spätestens aber beim dritten Mal. Danach gibt es „Auf Tempo“ bis 96 BPM und weiter.
+- **Jeden Tag eine kurze Runde im Training**, erst der nächste Schritt, später die Tempo-Leiter.
+- **Bass oder Schlag?** GuitarPal hört, ob beim Boom nur die eine Saite klingt, nennt eine falsche Saite beim Namen und gibt nach der Übung einen Tipp zu dem, was am meisten bremst.
+  - Gemessen an Griffen, zusammengesetzt aus 1.629 echten Nylontönen: Basston 99,8 % erkannt, Schlag 99,4 %, Schlag als Bass durchgewinkt 6 %, falsche Saite 97 % gemeldet. Noch nicht an einem echten iPhone gemessen.
+- **In Songs:** Der Bonus Country-Anschlag hat drei Stufen (Zeitlupe, dein Tempo, wie auf der Bühne) und richtet sich nach dem eigenen Tempo. Songs mit Boom-Chick im Original werden mit Schlägen auf 1 und 3 gespielt, bis Schritt 7 geschafft ist. Die Lektion „Boom-Chick“ nutzt dieselben Übungen.
+- **YouTube: Link einfügen, Video starten, fertig.** Beim ersten Abspielen hört GuitarPal mit, zeigt nach einigen Sekunden die passenden Akkorde und speichert den Abgleich am Ende des Videos. Ab dem zweiten Mal bleibt das Mikrofon aus. Mittippen gibt es nur noch als Ausweg unter „Ändern“.
+  - Passt eine Aufnahme nur ungefähr, legt die App die Akkorde grob über das Video und lässt das Song-Blatt unverändert. Passt sie gar nicht oder erlaubt der Kanal kein Einbetten, sagt die App das und fragt nach einem anderen Link.
+  - Gemessen nur an simulierten Band-Aufnahmen: Alle 44 rasten ein, im Mittel elf Sekunden nach dem ersten Akkord, danach stimmt der angezeigte Akkord zu 88 % (schwere Aufnahmen 82 %). Am Ende gespeichert: 40 genau, 4 grob. Der genaue Abgleich läuft im Hintergrund (Web Worker).
+- **Kleinigkeiten:** Fortschrittsbalken in Lektionen auch im Querformat sichtbar.
+- Fortschritt bleibt erhalten, geprüft mit acht echten alten Versionen (v0.6 bis v0.17) und 60 beschädigten Ständen.
+
+## v0.17: Fortschritt gesichert, Training, das zählt, nur deine Griffe
 
 - **Fortschritt sichern.**
   - Vor jedem Update legt die App von selbst eine genaue Kopie des alten Stands an, ebenso vor dem Laden einer Sicherung, vor „Kurs von vorn beginnen“ und wenn ein Stand beschädigt ist. Unter „Ich“ › Frühere Stände geht es dorthin zurück.
@@ -209,16 +226,17 @@ Alles wird auf dem Gerät ausgewertet, gesendet wird nichts. Aufnahmen speichert
 | Datei | Inhalt |
 |---|---|
 | `src/dsp.js` | FFT, Tonhöhe (McLeod), Chroma mit Obertonmodell, Anschlagserkennung per spektralem Fluss |
-| `src/recog.js` | Akkord- und Tonprüfung, Griff-Check Saite für Saite, Prüfung echter Anschläge (gegen Drums aus dem Lautsprecher) |
+| `src/recog.js` | Akkord- und Tonprüfung, Griff-Check Saite für Saite, Bass oder Schlag, Prüfung echter Anschläge (gegen Drums aus dem Lautsprecher) |
 | `src/theory.js` | Akkordsymbole, Griffbibliothek, Barrégriffe, Griff-Finder |
 | `src/synth.js` | Nylon-Gitarre, Drums, Bass, Klick, Transport |
 | `src/audio.js` | AudioContext, Mikrofon (AudioWorklet), Latenz, Wake Lock |
 | `src/data.js` | Kurs und Song-Library (Akkordblatt-Format, siehe Kommentar in der Datei) |
 | `src/arrange.js` | Stufen pro Song: Einstieg, Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Mini-Griffe, Akkorde pro Takt) |
-| `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Takt-Uhr aus den Mittipp-Zeiten |
+| `src/groove.js` | Country-Anschlag: die neun Schritte, Muster, Tempo-Leiter, Auswertung und Tipps (ohne Oberfläche) |
+| `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Uhr zwischen Videozeit und Zählzeit |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/backup.js` | Sicherung als Datei, automatische Kopien, Zusammenführen zweier Geräte ohne Doppelzählung, WAV und ZIP für „Das war richtig“ |
-| `src/align.js` | Bekannte Akkordfolge an eine Aufnahme legen (Halb-Takt-Raster, Viterbi mit Dauern), Tempo, Tonart-Versatz und Taktlängen schätzen, Prüfregel gegen falsche Songs |
+| `src/align.js` | Bekannte Akkordfolge an eine Aufnahme legen (Halb-Takt-Raster, Viterbi mit Dauern), Tempo, Tonart-Versatz und Taktlängen schätzen, Prüfregel gegen falsche Songs. `A.Live` findet die Stelle schon beim Mithören |
 | `src/qr.js` | QR-Code als SVG (Byte-Modus, Fehlerkorrektur M, Version 1–10) für „Auf anderem Gerät öffnen“ |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
@@ -232,14 +250,16 @@ node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
 node test/run_backup.js                # Sicherung: zusammenführen, doppelt laden, beschädigte Stände, ZIP
-node test/run_align.js                 # Takte am Original: alle Songs, Abgleich und falsche Songs
+node test/run_align.js                 # Takte am Original: alle Songs, Abgleich, falsche Songs, Mithören live
+node test/run_groove.js                # Country-Anschlag: Schritte, Tempo-Leiter mit erdachten Spielern, Tipps, Bass oder Schlag
 python3 test/umstieg.py                # Fortschritt aus echten alten Versionen (aus der Git-Geschichte) übernehmen, dazu 60 beschädigte Stände; vor jedem Release laufen lassen
 python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
 node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
 python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
 python3 test/e2e.py neustart           # QR-Code (mit OpenCV gelesen), Link mit ?start=neu, Kurs von vorn beginnen
-python3 test/e2e.py sichern training stimmen verstimmt mine klang_song country richtig zuhoeren   # Szenarien zu v0.17
+python3 test/e2e.py sichern training stimmen verstimmt mine klang_song richtig zuhoeren   # Szenarien zu v0.17
+python3 test/e2e.py anschlag country video youtube   # Szenarien zu v0.18: virtueller Spieler für den Anschlag, Video mit simulierter Aufnahme
 node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
 node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen
 node test/eval_klang.js --real <Guitar_Only> --mix <schlagzeug.wav> --mixdb -6   # Klang-Check, auch mit Band aus dem Lautsprecher
@@ -251,9 +271,9 @@ Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 
 ## Fahrplan
 
 - **v1.0, was noch fehlt:**
-  - **Test mit echter Nylon-Gitarre am iPhone:** Beim Üben „Das war richtig“ antippen, wenn die App etwas überhört, und die Aufnahmen unter „Ich“ teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen.
-  - **Takte am Original mit echten Songs prüfen:** Der Abgleich ist bisher nur an simulierten Aufnahmen gemessen.
-  - **Level 4 „Fingerpicking & Travis“** mit Basston-Erkennung (Wechselbass, Pinch), dazu gezupfte Fassungen wie bei Lady May.
+  - **Test mit echter Nylon-Gitarre am iPhone:** Beim Üben „Das war richtig“ antippen, wenn die App etwas überhört, und die Aufnahmen unter „Ich“ teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen. Dasselbe gilt für Boom und Chick.
+  - **Videos mit echten Songs prüfen:** Das Mithören ist bisher nur an simulierten Aufnahmen gemessen, noch nicht am iPhone mit echtem YouTube-Ton.
+  - **Level 4 „Fingerpicking & Travis“** mit Zupfmustern (Travis, Pinch), dazu gezupfte Fassungen wie bei Lady May.
   - **Schriften lokal** statt von Google: läuft dann komplett offline und lädt nichts von fremden Servern.
   - **Bedienungshilfen:** VoiceOver-Beschriftungen überall, Kontraste nach WCAG AA, größere Schrift aus den iOS-Einstellungen.
   - **Song-Editor:** eigene und mitgelieferte Songs von Hand korrigieren (Teile, Akkorde, Tempo, Kapo). Taktlängen gleicht die App seit v0.17 am Original ab.

@@ -152,9 +152,121 @@
     return { path, T: best.T, bpm: 60 / best.T, shift: best.shift, k, half,
       q: len ? sum / len : 0, cover: new Set(path.map(p => p.i)).size / N, changed: path.length ? path.filter(p => p.k).length / path.length : 1, agree: multi ? agree / multi : null };
   };
+  /* ---------- Live: Akkorde finden, während das Video läuft ----------
+     Dieselbe Suche, aber Bild für Bild nur vorwärts: Nach jedem Bild (0,1 s) steht fest, welcher Akkord des Song-Blatts
+     gerade am wahrscheinlichsten klingt und wann er begonnen hat. Tonart und Tempo laufen als Annahmen mit, die schwachen
+     fallen nach und nach weg. Den genauen Abgleich macht am Ende A.run über die ganze Aufnahme. */
+  const LR = 1024;
+  A.Live = class {
+    constructor(chart, opt = {}) {
+      const ev = this.ev = chart.ev, N = this.N = ev.length;
+      this.half = chart.beats === 3 ? 3 : 2; this.n = 0; this.on = 0;
+      this.secs = chart.secs.filter((x, j, a) => x < N && (j === 0 || x !== a[j - 1]));
+      this.secEnd = this.secs.map((x, j) => (j + 1 < this.secs.length ? this.secs[j + 1] : N) - 1);
+      this.secOf = new Int32Array(N);
+      this.secs.forEach((x, j) => { for (let i = x; i <= this.secEnd[j]; i++) this.secOf[i] = j; });
+      this.key = ev.map(e => (e.nc ? 'N' : e.root + '|' + e.iv.join(',') + '|' + e.bass));
+      this.uniq = [...new Set(this.key)]; this.ki = this.key.map(k => this.uniq.indexOf(k));
+      this.bg = TRI.map(([r, iv]) => tmpl(r, iv, r));
+      // Tonart, in der die Aufnahme wahrscheinlich steht (Griffe plus Kapo), bekommt einen Vorsprung, Nachbarn einen kleinen
+      const pr = [...new Set((opt.prior || []).map(x => ((x % 12) + 12) % 12))];
+      this.bonus = sh => (pr.includes(sh) ? 9 : pr.some(x => { const d = Math.abs(x - sh); return d === 1 || d === 11; }) ? 4 : 0);
+      const T0 = 60 / chart.bpm, shifts = opt.shifts || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      // Summen der Bewertung je Tonart und Akkord (Ringspeicher)
+      this.cum = {};
+      for (const sh of shifts) this.cum[sh] = this.uniq.map(() => new Float64Array(LR));
+      this.hy = [];
+      for (const q of opt.tempi || [0.955, 1, 1.045]) {
+        const T = T0 * q, cand = candidates(ev, T, this.half, 4);
+        // Kosten, wenn ein Akkord schon d Bilder klingt: der günstigste Abschluss, der noch möglich ist
+        const hold = cand.map(c => { const m = Math.min(LR - 2, Math.max(...c.d)), h = new Float64Array(m + 2).fill(1e9); for (let x = 0; x < c.d.length; x++) if (c.d[x] <= m) h[c.d[x]] = Math.min(h[c.d[x]], c.c[x]); for (let d = m; d > 0; d--) h[d] = Math.min(h[d], h[d + 1]); h[0] = h[1]; return h; });
+        for (const sh of shifts) this.hy.push({ sh, T, cand, hold, V: new Float64Array(N * LR).fill(-1e15), B: new Float64Array(N * LR).fill(-1e15), gap: new Float64Array(this.secs.length).fill(-1e15) });
+      }
+      this.lv = []; this.cur = null; this.ema = 0; this.hist = []; this.locked = false; this.keep = 0;
+      this.start(null);
+    }
+    // Neu ansetzen, z. B. nach einem Sprung im Video. at = { i } : ungefähre Stelle, sonst offen
+    start() {
+      for (const h of this.hy) { h.V.fill(-1e15); h.B.fill(-1e15); h.gap.fill(-1e15); }
+      for (const sh in this.cum) for (const c of this.cum[sh]) c.fill(0);
+      this.n = 0; this.on = 0; this.cur = null; this.hist = []; this.ema = 0; this.locked = false; this.keep = 0;
+      for (const h of this.hy) for (let i = 0; i < this.N; i++) if (this.secs.includes(i)) h.B[i * LR] = this.secOf[i] ? -(JUMP * 0.4) : 0;
+    }
+    push(F, db) {
+      const N = this.N, n = ++this.n, at = n % LR, pr = (n - 1) % LR;
+      // Stille erkennen: gegen den lautesten Pegel der letzten Zeit
+      this.lv.push(db); if (this.lv.length > 300) this.lv.shift();
+      const quiet = db !== undefined && db < Math.max(-68, Math.max(...this.lv) - 34);
+      let m = 0, q = 0;
+      if (!quiet) { for (const t of this.bg) { const s = D.dot(F, t); m += s; q += s * s; } m /= this.bg.length; q = Math.sqrt(Math.max(1e-4, q / this.bg.length - m * m)); this.on++; }
+      for (const sh in this.cum) {
+        const C = this.cum[sh];
+        for (let u = 0; u < C.length; u++) {
+          const k = this.uniq[u];
+          let z;
+          if (k === 'N') z = 0.3; else if (quiet) z = -0.8; else { const [r, iv, b] = k.split('|'), t = tmpl((+r + +sh) % 12, iv.split(',').map(Number), (+b + +sh) % 12); z = (D.dot(F, t) - m) / q; }
+          C[u][at] = C[u][pr] + Math.max(-1.5, Math.min(2.4, z));
+        }
+      }
+      for (const h of this.hy) {
+        const C = this.cum[h.sh], V = h.V, B = h.B;
+        for (let i = 0; i < N; i++) {
+          const c = C[this.ki[i]], cd = h.cand[i], o = i * LR, ct = c[at];
+          let b = -1e15;
+          for (let x = 0; x < cd.d.length; x++) { const d = cd.d[x]; if (d > n || d >= LR - 1) continue; const s = (n - d) % LR, v = B[o + s] + ct - c[s] - cd.c[x]; if (v > b) b = v; }
+          V[o + at] = b;
+        }
+        let top = -1e15;
+        for (let j = 0; j < this.secs.length; j++) { const v = V[this.secEnd[j] * LR + at]; if (v > top) top = v; h.gap[j] = v - GAP_IN > h.gap[j] + GAP ? v - GAP_IN : h.gap[j] + GAP; }
+        for (let i = 0; i < N; i++) {
+          const o = i * LR + at, j = this.secOf[i];
+          if (i !== this.secs[j]) { B[o] = V[(i - 1) * LR + at]; continue; }
+          let b = -LEAD * n - (j ? JUMP + 4 * j : 0);
+          if (j) b = Math.max(b, V[(i - 1) * LR + at], h.gap[j - 1]);
+          B[o] = Math.max(b, top - JUMP);
+        }
+      }
+      if (n % 2 === 0) this.pick();
+      return this.cur;
+    }
+    // Beste laufende Stelle: Akkord i, begonnen vor d Bildern
+    best(h) {
+      const N = this.N, n = this.n, at = n % LR, C = this.cum[h.sh];
+      let v = -1e15, bi = -1, bd = 0;
+      for (let i = 0; i < N; i++) {
+        const c = C[this.ki[i]], o = i * LR, ho = h.hold[i], m = Math.min(ho.length - 2, n, LR - 2), ct = c[at];
+        for (let d = 1; d <= m; d++) { const s = (n - d) % LR, x = h.B[o + s] + ct - c[s] - ho[d]; if (x > v) { v = x; bi = i; bd = d; } }
+      }
+      return { i: bi, s: n - bd, v: v + this.bonus(h.sh) };
+    }
+    pick() {
+      const L = this.hy.map(h => Object.assign({ h }, this.best(h))).sort((a, b) => b.v - a.v);
+      // Schwache Annahmen nach und nach fallen lassen
+      const want = this.on > 260 ? 2 : this.on > 160 ? 6 : this.on > 90 ? 14 : 99;
+      if (this.hy.length > want) { this.hy = L.slice(0, want).map(x => x.h); const use = new Set(this.hy.map(h => String(h.sh))); for (const sh in this.cum) if (!use.has(sh)) delete this.cum[sh]; }
+      const b = L[0], p = this.cur;
+      if (!b || b.i < 0) return;
+      const C = this.cum[b.h.sh], c = C && C[this.ki[b.i]], back = Math.min(2, this.n), z = c ? (c[this.n % LR] - c[(this.n - back) % LR]) / back : 0;
+      this.ema += (z - this.ema) * 0.045;
+      if (!p || p.i !== b.i || Math.abs(p.s - b.s) > 6) { this.hist.push({ i: b.i, s: b.s, at: this.n }); if (this.hist.length > 40) this.hist.shift(); }
+      this.keep = p && p.sh === b.h.sh ? this.keep + 2 : 0;
+      const nb = this.ev[b.i].b, alt = L.find(x => x.h.sh !== b.h.sh);
+      this.cur = { i: b.i, s: b.s, T: b.h.T, sh: b.h.sh, end: b.s + nb * b.h.T * FPS, margin: alt ? b.v - alt.v : 99, q: this.ema };
+      // Eingerastet: Tonart steht seit fünf Sekunden klar fest, die Akkorde passen, und mindestens zwei Wechsel kamen wie erwartet
+      const good = this.keep >= 50 && this.cur.margin > 6 && this.ema > 0.75 && this.changes() >= 2;
+      if (good) this.locked = true; else if (this.locked && this.ema < 0.15) this.locked = false;
+    }
+    // Wie viele der letzten Wechsel gingen im Song-Blatt genau einen Akkord weiter?
+    changes() { let k = 0; for (let x = this.hist.length - 1; x > 0; x--) { const a = this.hist[x - 1].i, b = this.hist[x].i; if (b === a) continue; if (b === a + 1) k++; else break; } return k; }
+  };
+
   // Verlässlich? Ein falscher Song passt zwar irgendwie, braucht dafür aber viele Änderungen, lässt Teile aus, und gleiche
   // Teile widersprechen sich. Schwellen an erzeugten Aufnahmen bestimmt (Lautsprecher, Hall, lauter Gesang).
   A.trust = r => !!r && r.q >= 1.1 && r.cover >= 0.7 && r.changed <= 0.45 && (r.agree === null || r.agree >= 0.75);
+  // Nicht sicher, aber brauchbar: reicht, um die Akkorde über ein Video zu legen, nicht um das Song-Blatt zu ändern.
+  // In erzeugten Aufnahmen lagen hier alle abgelehnten richtigen Songs (4 von 44, im Schnitt 82 % der Längen richtig)
+  // und 6 % der falschen Songs.
+  A.maybe = r => !!r && r.q >= 1.3 && r.cover >= 0.7 && r.changed <= 0.5 && (r.agree === null || r.agree >= 0.65);
 
   if (typeof module !== 'undefined' && module.exports) module.exports = A;
   else root.GTAlign = A;
