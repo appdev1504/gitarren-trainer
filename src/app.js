@@ -1,10 +1,10 @@
 /* GuitarPal · App */
 (function () {
   'use strict';
-  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup, AL = GTAlign, GR = GTGroove;
+  const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup, HL = GTListen, GR = GTGroove;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.18.0';
-  // Eigener Quelltext, für Rechnungen im Hintergrund (alignBg). Nur jetzt lesbar: render() ersetzt später den Seiteninhalt
+  const VERSION = '0.19.0';
+  // Eigener Quelltext, für Rechnungen im Hintergrund (earStart). Nur jetzt lesbar: render() ersetzt später den Seiteninhalt
   const SRC = (document.currentScript || {}).textContent || '';
 
   /* ================= Speicher ================= */
@@ -531,7 +531,8 @@
   /* ================= Song-Weg ================= */
   const isMastered = id => !!(st.stages[id + ':auftritt'] && st.stages[id + ':auftritt'].stars >= 2);
   const masteredCount = () => new Set(Object.entries(st.stages).filter(([k, v]) => k.endsWith(':auftritt') && v.stars >= 2).map(([k]) => k.split(':')[0].split('~')[0])).size;
-  const secName = (song, si) => String((song.sections[si] || {}).name || 'Teil').replace(/\s*\d+$/, '') || 'Teil';
+  // Gehörte Songs haben nummerierte Teile mit Zeitangabe („Teil 3 · 0:48“): dort zählt die Nummer, sonst fällt sie weg
+  const secName = (song, si) => { const n = String((song.sections[si] || {}).name || 'Teil'); return /^Teil \d/.test(n) ? n.replace(/ · .*/, '') : n.replace(/\s*\d+$/, '') || 'Teil'; };
   // Teile mit gleicher Akkordfolge nur einmal üben (Strophe 1 und 2 sind derselbe Teil)
   function uniqueSections(song) {
     const form = song.form || song.sections.map((_, i) => i), seen = new Set(), out = [];
@@ -547,6 +548,13 @@
   const partSong = (song, form, suffix) => Object.assign({}, song, { id: song.id + '#' + form.join('-'), title: song.title + (suffix ? ' · ' + suffix : ''), form });
   function shortSong(song) {
     const us = uniqueSections(song), full = timeline(song, 0).total;
+    // Aus einem Video gehört: keine Strophen und Refrains bekannt, die ersten anderthalb Minuten reichen
+    if (song.source === 'video') {
+      const form = [];
+      for (let i = 0; i < song.sections.length; i++) { form.push(i); if (songMin(partSong(song, form)) >= 1.5) break; }
+      const part = partSong(song, form, 'Kurzfassung');
+      return timeline(part, 0).total >= 0.75 * full ? song : part;
+    }
     let part = partSong(song, us, 'Kurzfassung');
     // Immer noch über drei Minuten: von jedem Teil (Strophe, Refrain …) nur die erste Fassung
     if (songMin(part) > 3) {
@@ -607,7 +615,7 @@
     const us = uniqueSections(song).slice(0, 5);
     const evN = us.reduce((a, si) => a + chordSeq(partSong(song, [si])).length, 0);
     stages.push({ id: 'teile', ic: 'path', title: 'Teil für Teil', sub: `${us.map(si => secName(song, si)).join(', ')} im Warte-Modus`, pass: 1, min: Math.max(1, Math.round(evN * 2.5 / 60 + us.length * 0.3)),
-      steps: us.map(si => ({ t: 'song', songObj: partSong(song, [si], secName(song, si)), mode: 'wait', capo, title: `Teil: ${secName(song, si)}`, text: `Die App wartet bei jedem Akkord auf dich.${capoTxt}` })) });
+      steps: us.map(si => ({ t: 'song', songObj: partSong(song, [si], secName(song, si)), mode: 'wait', capo, title: /^Teil/.test(secName(song, si)) ? secName(song, si) : `Teil: ${secName(song, si)}`, text: `Die App wartet bei jedem Akkord auf dich.${capoTxt}` })) });
     // 4–6 Im Takt, Tempo-Leiter
     const short = shortSong(song), sb = timeline(short, 0).total, fb = timeline(song, 0).total, pat = playPat(song);
     const shortTxt = short === song ? 'ganzer Song' : 'jeder Teil einmal';
@@ -1210,6 +1218,11 @@
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.19', title: 'Neu: Jedes YouTube-Video geht', btn: ['yt', 'music', 'Song aus YouTube'], items: [
+      'Link einfügen, Video einmal laufen lassen, fertig. GuitarPal hört die Akkorde jetzt aus dem Video selbst heraus und lehnt keinen Link mehr ab.',
+      'Das geht auch mit Songs, die nicht in der App sind: Unter „Songs“ wird aus jedem Video ein eigener Song mit Stufen und Song-Weg.',
+      'Takt, Tempo und Kapo kommen aus dem Video. Ohne Kapo spielen geht unter „Ändern“.',
+      'Old Habits ist berichtigt: Der Song läuft im Dreivierteltakt.'] },
     { id: '0.18', title: 'Neu: Country-Anschlag in kleinen Schritten, Videos ohne Mittippen', btn: ['groove', 'metro', 'Country-Anschlag üben'], items: [
       'Country-Anschlag: neun kleine Schritte. Erst nur der Daumen, dann nur die Finger, dann beides ohne Takt, in Zeitlupe und erst am Ende mit Griffwechsel.',
       'Das Tempo passt sich dir an: Klappt eine Runde, wird es etwas schneller, sonst langsamer. Jeden Tag gibt es davon eine kurze Runde im Training.',
@@ -1336,7 +1349,7 @@
       if (e.target.closest('[data-bakout]')) return backupOut();
       if (e.target.closest('[data-baklater]')) { st.bak = Object.assign({}, st.bak, { later: Date.now() + 7 * 864e5 }); save(); return render(); }
       const nw = e.target.closest('[data-newsx],[data-newsgo]');
-      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'groove') openGroove(); else if (g === 'mine') { const m = mineToday(); if (m) openMine(m.base.id); else go('songs'); } else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
+      if (nw) { st.news = NEWS[0].id; save(); render(); const g = nw.dataset.newsgo; if (g === 'lat') openTool('latency'); else if (g === 'calib') openTool('calib'); else if (g === 'handoff') openHandoff(); else if (g === 'groove') openGroove(); else if (g === 'yt') { songGroup = 'Alle'; songQuery = ''; go('songs'); } else if (g === 'mine') { const m = mineToday(); if (m) openMine(m.base.id); else go('songs'); } else if (g === 'hank' || g === 'strait' || g === 'coe') { songGroup = { hank: 'Hank Williams Jr.', strait: 'George Strait', coe: 'David Allan Coe' }[g]; songQuery = ''; go('songs'); } return; }
       if (e.target.closest('[data-minenext]')) { mineNext(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
       const mi = e.target.closest('[data-mine]'); if (mi) return openMine(mi.dataset.mine);
       const l = e.target.closest('[data-lesson]'); if (l) return openLesson(l.dataset.lesson);
@@ -1455,9 +1468,9 @@
   function songsBody() {
     let body;
     if (songGroup === 'Meine Songs') {
-      body = `<button class="btn primary big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
+      body = `${ytNew()}<button class="btn big wide" data-import>${icon('plus')}Song als Akkord-Sheet einfügen</button>
         ${st.songs.length ? `<div class="list">${st.songs.map(s => `<div class="rowwrap">${songRow(s)}<button class="icon-btn" data-del="${esc(s.id)}" aria-label="${esc(s.title)} löschen">${icon('trash')}</button></div>`).join('')}</div>`
-        : `<div class="empty"><p>Hier landen deine eigenen Songs. Kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
+        : `<div class="empty"><p>Hier landen deine eigenen Songs. Füg oben einen YouTube-Link ein oder kopier das Akkord-Sheet eines Songs, etwa von Ultimate Guitar, und füg es ein. Teile wie [Verse] und die Kapo-Angabe werden erkannt, die Akkorde stehen dann über deinem Text.</p></div>`}`;
     } else if (songQuery.trim()) {
       body = songSearchHTML();
     } else {
@@ -1465,10 +1478,11 @@
       const by = DATA.GROUPS.map(g => [g, list.filter(x => x.group === g)]).filter(([, l]) => l.length);
       body = `<p class="note">${songGroup === 'Country Mix' ? 'Songs aus deiner Playlist „Country Mix“. ' : ''}Jeder Song hat bis zu vier Stufen: Einstieg mit Mini-Griffen, Leicht, Mittel und Original. Zu jeder Stufe gehört ein Song-Weg. Grün = Griff sitzt schon.</p>` +
         by.map(([g, l]) => `${songGroup === 'Alle' ? `<h3 class="sec">${esc(g)}</h3>` : ''}<div class="list">${l.map(songRow).join('')}</div>`).join('');
-      if (songGroup === 'Alle' || songGroup === 'Country Mix') body = forYouHTML(songGroup) + body;
+      if (songGroup === 'Alle' || songGroup === 'Country Mix') body = (songGroup === 'Alle' ? ytNew() : '') + forYouHTML(songGroup) + body;
     }
     return body;
   }
+  const ytNew = () => `<div class="ytnew"><h3>${icon('music')}Song aus YouTube</h3><p class="note">Link einfügen, Video einmal laufen lassen. GuitarPal hört die Akkorde heraus und macht daraus einen Song für dich.</p>${linkBox()}</div>`;
   // „Für dich": jetzt spielbare Songs zuerst (in der empfohlenen Stufe), sonst die mit den wenigsten neuen Griffen
   function forYouHTML(group) {
     const known = knownChords();
@@ -1493,6 +1507,7 @@
     // Gewählte Gruppe sichtbar machen (z. B. „Hank Williams Jr.“ ganz rechts in der Chip-Leiste)
     const chip = v.querySelector('.chiprow button.on'), row = chip && chip.parentElement;
     if (row && chip.offsetLeft + chip.offsetWidth > row.clientWidth) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+    bindLink(v, id => { const i = $('.ytlink input', v); if (i) i.value = ''; openVideoSong(id); });
     v.addEventListener('input', e => {
       if (!e.target.matches('.ssearch input')) return;
       songQuery = e.target.value;
@@ -1505,7 +1520,7 @@
     const d = e.target.closest('[data-del]');
     if (d) {
       const s = st.songs.find(x => x.id === d.dataset.del);
-      return confirmSheet('Song löschen?', `„${s.title}“ wird von diesem Gerät entfernt.`, 'Löschen', () => { st.songs = st.songs.filter(x => x !== s); save(true); render(); });
+      return confirmSheet('Song löschen?', `„${s.title}“ wird von diesem Gerät entfernt.`, 'Löschen', () => { st.songs = st.songs.filter(x => x !== s); if (s.source === 'video') delete st.yt[s.id]; save(true); render(); });
     }
     const mi = e.target.closest('[data-mine]'); if (mi) return openMine(mi.dataset.mine);
     const s = e.target.closest('[data-song]'); if (s) openSongWeg(s.dataset.song);
@@ -2641,9 +2656,7 @@
   // Spieler in ein Element rendern. opts: mode ('wait'|'play'|'listen'), fixedMode, onDone(result), rhythm (Lektion), standalone
   function player(box, o, song, opts = {}) {
     const isImport = song.source === 'import';
-    const ytS = opts.yt || null;   // { v, sync, baseId, learn }: Original von YouTube statt Band, ohne Bewertung
-    // learn = { base, chart, sig, again, tap }: erstes Abspielen. GuitarPal hört mit, findet die Akkorde und speichert den Abgleich
-    const learn = ytS && ytS.learn ? ytS.learn : null;
+    const ytS = opts.yt || null;   // { v, sync, baseId }: Original von YouTube statt Band, ohne Bewertung
     const P = {
       mode: ytS ? 'yt' : opts.mode || (st.songStats[song.id] && st.songStats[song.id].stars ? 'play' : 'wait'),
       // Einstieg ist schon langsamer gesetzt, deshalb dort 100 % als Start
@@ -2657,7 +2670,7 @@
     };
     let share = 1, wAuto = null, autoT = [];
     let kstat = {}, kq = [], kws = {}, kStopW = () => {};   // Klang: gezählte stumpfe Saiten, Warteschlange im Takt, Wächter je Griff
-    const loopOk = !opts.rhythm && !opts.lock && !learn;     // beim Mithören läuft das Video einmal ungestört durch
+    const loopOk = !opts.rhythm && !opts.lock;
     let full = null, loopT = 0, loopBase = P.tempo;
     let curRef = null, lastEvI = -1;
     let tl, hits, tr = null, raf = 0, state = 'idle', pauseBeat = 0, lastAna = 0, seen = new Set(), pend = [], fb = null, fbT = 0, fbK = '';
@@ -2671,7 +2684,7 @@
         <header class="ovh">
           ${opts.standalone ? `<button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button>` : '<span></span>'}
           <div class="ptitle"><b>${esc(song.title)}${song.lvLabel ? ` <em class="lvt">${esc(song.lvLabel)}</em>` : ''}</b><small class="pmeta"></small></div>
-          <div class="phr"><button class="tchip" data-tempo aria-label="Tempo ändern"${learn ? ' hidden' : ''}><b class="tcv"></b><small class="tcb"></small></button>${opts.rhythm || learn ? '' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}</div>
+          <div class="phr"><button class="tchip" data-tempo aria-label="Tempo ändern"><b class="tcv"></b><small class="tcb"></small></button>${opts.rhythm ? '' : `<button class="icon-btn" data-set aria-label="Einstellungen">${icon('gear')}</button>`}</div>
         </header>
         <div class="pchords">
           <div class="pnow"><span class="lbl">Jetzt</span><div class="cname">–</div></div>
@@ -2751,7 +2764,7 @@
       const e0 = P.mode === 'wait' ? wList[0] : tl.events[0];
       if (e0) markRef(e0.refs[0].ref, true);
       if (P.mine && share < 0.999 && P.mode !== 'listen') msg(`Du spielst ${pct(share)}, die grauen Griffe übernimmt die App.`);
-      else msg(learn ? 'Tipp auf das Video. GuitarPal hört mit und findet die Akkorde.' : ytS ? `${P.capo ? `Kapo in den ${P.capo}. Bund, dann` : 'Dann'} tipp auf das Video. Die Akkorde laufen mit.`.replace(/^Dann t/, 'T') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
+      else msg(ytS ? `${P.capo ? `Kapo in den ${P.capo}. Bund, dann` : 'Dann'} tipp auf das Video. Die Akkorde laufen mit.`.replace(/^Dann t/, 'T') : P.mode === 'wait' ? 'Warte-Modus: Die App wartet bei jedem Akkord auf dich.' : P.mode === 'listen' ? (opts.rhythm ? 'Hör zu und schau auf die Pfeile: ▼ runter, ▲ hoch.' : 'Hör dir den Song mit Gitarre an.') : 'Mit Band im Takt. Erst kommt ein Takt zum Einzählen.');
       $('.score', box).textContent = '';
       draw(P.mode === 'wait' ? 0 : -tl.beats);
     }
@@ -3207,13 +3220,13 @@
       if (done) msg('Ende vom Video. Nochmal?');
     }
     if (ytS) {
-      ytClk = learn ? null : YTM.clock(ytS.sync, song.bpm);
-      P.ytRate = learn ? 1 : (ytS.sync && ytS.sync.rate) || 1;
+      ytClk = YTM.clock(ytS.sync, song.bpm);
+      P.ytRate = (ytS.sync && ytS.sync.rate) || 1;
       vid = YTM.video($('.ytv', box), ytS.v, {
         ready: () => { if ((P.ytRate || 1) !== 1) vid.setRate(P.ytRate); },
         state: x => {
           if (x === 1) $('.ytbox', box).classList.remove('pulse');
-          if (x === 1 && state !== 'run') ytRun(); else if (x === 2 && state === 'run') ytHold(false); else if (x === 0) { ytHold(true); if (learn) learnEnd(); }
+          if (x === 1 && state !== 'run') ytRun(); else if (x === 2 && state === 'run') ytHold(false); else if (x === 0) ytHold(true);
         },
         error: c => {
           msg(YTM.errText(c), 'bad');
@@ -3225,113 +3238,8 @@
           $('[data-lother]', sh).addEventListener('click', () => { delete st.yt[ytS.baseId]; save(); o.close(); });
         }
       });
-      if (learn) learnInit(); else A.stopMic(0);     // ohne Mikrofon spielt das iPhone das Video in voller Lautstärke
-      o.add(() => { clearInterval(ytTick); if (learn) learnClose(); if (vid) vid.destroy(); });
-    }
-    /* Mithören: Bilder nach Videozeit ablegen (so schaden Pausen und Sprünge nicht) und laufend die Stelle im Song suchen */
-    function learnInit() {
-      const evB = timeline(learn.base, 0).events, live = new AL.Live(learn.chart, { prior: learn.base.source === 'import' ? null : [0, song.capo || 0, learn.base.capo || 0] }), fr = [];
-      let det = null, s0 = 0, k = 0, ref = null, tune0 = 0, have = 0, lockAt = 0, t0 = 0, tot = -1, totAt = 0;
-      learn.live = live; learn.fr = fr; learn.done = false;
-      learn.have = () => have / AL.FPS;
-      learn.untune = () => { if (det) det.tune = tune0; };
-      ytClk = {
-        beat(t) { const c = live.cur; return !c || !ref || (live.on < 60 && !live.locked) ? -tl.beats : evB[c.i].start + Math.max(0, (ref.n + (t - ref.vt) * AL.FPS - c.s) / AL.FPS / c.T); },
-        time: () => (vid ? vid.time() : 0)
-      };
-      const tick = () => {
-        const d = A.det;
-        if (!d || !A.on || !vid || learn.done) return;
-        if (d !== det) { det = d; tune0 = d.tune; s0 = d.total; k = 0; }
-        if (!vid.playing) { s0 = d.total; k = 0; return; }
-        if (!t0) t0 = performance.now();
-        // Hält das iPhone das Mikrofon an, sobald das Video läuft? Einmal anstoßen, sonst sagen, was hilft
-        if (d.total !== tot) { tot = d.total; totAt = performance.now(); }
-        else if (performance.now() - totAt > 1500) {
-          if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
-          if (performance.now() - totAt > 4000) { said = ''; msg('Das Mikrofon steht gerade still. Tipp einmal neben das Video.', 'bad'); }
-          return;
-        }
-        const hop = Math.round(d.sr / AL.FPS);
-        for (; s0 + (k + 1) * hop <= d.total; k++) {
-          const end = s0 + (k + 1) * hop, late = (d.total - end) / d.sr;
-          if (late > 2) continue;
-          // Videozeit, die in der Mitte dieses Bildes zu hören war
-          const a = d.analyze(end), vt = vid.time() - (late + A.latency + d.chromaN / 2 / d.sr), q = Math.round(vt * AL.FPS);
-          if (q < 0) continue;
-          if (!fr[q]) have++;
-          fr[q] = { c: Float64Array.from(a.chroma), db: a.db };
-          if (ref && Math.abs(vt - ref.vt - 1 / AL.FPS) > 0.9) live.start();
-          live.push(a.chroma, a.db);
-          ref = { vt, n: live.n };
-        }
-        say();
-      };
-      let said = '';
-      const say = () => {
-        const last = fr.slice(-30).filter(Boolean), loud = last.length ? Math.max(...last.map(x => x.db)) : -90, c = live.cur;
-        let t, cl = '';
-        if (loud < -58 && performance.now() - t0 > 5000) { t = 'Ich höre das Video kaum. Mach es lauter und nimm die Kopfhörer raus.'; cl = 'bad'; }
-        else if (live.locked) {
-          if (!lockAt) lockAt = performance.now();
-          t = performance.now() - lockAt < 5000 ? 'Gefunden! Die Akkorde laufen mit.' : 'Lass das Video einmal durchlaufen, dann ist der Abgleich gespeichert.'; cl = performance.now() - lockAt < 5000 ? 'good' : '';
-        } else { lockAt = 0; t = c && live.on > 40 ? `Hört mit. Gerade klingt es nach ${evB[c.i].c}.` : 'Hört mit …'; }
-        if (t !== said) { said = t; msg(t, cl); }
-      };
-      learn.id = setInterval(tick, 90);
-      const gate = () => { const m = $('.pmic', box); micGate(m, () => { m.innerHTML = ''; }, { mini: true }); };
-      if (A.on) A.cancelStop(); else A.startMic().catch(gate);
-    }
-    function learnFrames() {
-      const F = [], db = [];
-      let p = null, gap = 0;
-      for (let i = 0; i < learn.fr.length; i++) { const x = learn.fr[i]; if (x) { p = x; gap = 0; } else gap++; const y = x || (gap <= 3 ? p : null); F.push(y ? y.c : new Float64Array(12)); db.push(y ? y.db : -90); }
-      return { F, db };
-    }
-    // Den ganzen Song gehört? Dann genau abgleichen und speichern
-    function learnRun(cb) {
-      const { F, db } = learnFrames();
-      learn.done = true; clearInterval(learn.id); learn.untune();
-      alignBg(F, learn.chart, Object.assign({ db }, st.songs.includes(learn.base) ? { tempi: [0.72, 0.82, 0.91, 1, 1.1, 1.22, 1.35] } : {})).then(r => {
-        const n = learn.chart.ev.length, end = r && r.path.length ? r.path[r.path.length - 1] : null;
-        // Bis zum Schluss gehört: letzter Teil des Song-Blatts erreicht oder das Video ist fast durch
-        const whole = !!end && (end.i >= n - 3 || F.length / AL.FPS > 0.85 * (learn.dur || 1e9)), sure = AL.trust(r);
-        learn.res = r;
-        cb(whole && (sure || AL.maybe(r)) ? saveAlign(learn.base, learn.chart, r, f => f / AL.FPS, learn.sig, true, !sure) : null, r);
-      });
-    }
-    function learnEnd() {
-      if (learn.done) return;
-      learn.dur = vid.duration();
-      if (learn.have() < 25) { msg('Das war zu kurz. Lass das Video einmal ganz laufen.', 'bad'); return; }
-      msg('Speichere den Abgleich …');
-      learnRun((sv, r) => {
-        if (o.closed) return;
-        const sh = $('.psheet', box);
-        sh.hidden = false; sh.className = 'psheet result';
-        sh.innerHTML = sv && sv.rough ? `<div class="sheet-card"><h3>Grob abgeglichen</h3><p>Die meisten Akkorde laufen jetzt richtig mit dem Video. An manchen Stellen können sie danebenliegen. Ein zweiter Durchlauf mit mehr Lautstärke oder die Studioversion hilft oft.</p>
-            <div class="btnrow"><button class="btn" data-lagain>${icon('restart')}Nochmal</button><button class="btn primary" data-lplay>${icon('play')}Mitspielen</button></div>
-            <button class="lnk" data-lother>Anderes Video</button></div>`
-          : sv ? `<div class="sheet-card"><div class="gate-ic okic">${icon('check')}</div><h3>Fertig abgeglichen</h3><p>Ab jetzt laufen die Akkorde von Anfang an mit dem Video.${sv.n ? ` ${sv.n} ${sv.n === 1 ? 'Akkord dauert' : 'Akkorde dauern'} anders als im Song-Blatt, das ist angepasst.` : ''}</p>
-            <div class="btnrow"><button class="btn" data-close>Fertig</button><button class="btn primary big" data-lplay>${icon('play')}Mitspielen</button></div></div>`
-          : `<div class="sheet-card"><h3>Dieses Video passt nicht</h3><p>Aufnahme und Song-Blatt passen nicht zusammen. Oft hilft die Studioversion statt einer Live-Aufnahme. Mach das Video laut und spiel beim ersten Mal nicht mit.</p>
-            <div class="btnrow"><button class="btn" data-lother>${icon('music')}Anderes Video</button><button class="btn primary" data-lagain>${icon('restart')}Nochmal</button></div>
-            <button class="lnk" data-ltap>Lieber von Hand mittippen</button></div>`;
-        const goTo = f => { o.close(); setTimeout(f, 260); }, on = (q, f) => { const b = $(q, sh); if (b) b.addEventListener('click', f); };
-        on('[data-lplay]', () => goTo(learn.again));
-        on('[data-lagain]', () => { st.yt[learn.base.id] = { v: ytS.v, map: null, off: 0 }; save(); goTo(learn.again); });
-        on('[data-lother]', () => { delete st.yt[learn.base.id]; save(); o.close(); });
-        on('[data-ltap]', () => goTo(learn.tap));
-      });
-    }
-    // Vorher geschlossen: Wer fast bis zum Ende gehört hat, soll nicht noch einmal warten müssen
-    function learnClose() {
-      clearInterval(learn.id);
-      if (learn.done) return;
-      learn.dur = vid ? vid.duration() : 0;
-      const need = 0.8 * Math.min(learn.dur || 1e9, learn.chart.total * 60 / learn.chart.bpm);
-      if (learn.have() >= need) learnRun(sv => { U.toast(sv ? `${sv.rough ? 'Grob abgeglichen' : 'Abgleich gespeichert'}. Die Akkorde laufen jetzt mit dem Video.` : 'Der Abgleich hat noch nicht geklappt. Lass das Video einmal ganz laufen.', sv ? 'good' : ''); if (learn.after) learn.after(); });
-      else { learn.done = true; learn.untune(); if (learn.have() > 8) U.toast('Lass das Video einmal bis zum Ende laufen, dann ist der Abgleich gespeichert.'); }
+      A.stopMic(0);     // ohne Mikrofon spielt das iPhone das Video in voller Lautstärke
+      o.add(() => { clearInterval(ytTick); if (vid) vid.destroy(); });
     }
     function pausePlay() {
       if (!tr) return;
@@ -4688,6 +4596,8 @@
           <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * p.done / p.total)}%"></i></div><b>${p.mastered ? `${icon('star')}Gemeistert` : `${p.done} von ${p.total} Etappen`}</b></div>
           ${capoSel}
         </div>
+        ${ytSection(base, song)}
+        <h3 class="sec">Song-Weg mit der Band</h3>
         <ol class="stages">${p.stages.map((sg, i) => `
           <li class="stg${sg.passed ? ' done' : ''}${sg.cur ? ' cur' : ''}${sg.locked ? ' locked' : ''}">
             <span class="sn">${sg.passed ? icon('check') : sg.locked ? icon('lock') : icon(sg.ic)}</span>
@@ -4699,30 +4609,13 @@
             ${p.bonus.locked ? (p.bonus.need ? `<button class="btn" data-tool="groove" aria-label="Country-Anschlag üben">Üben</button>` : '') : `<button class="btn" data-stage="country" aria-label="Country-Anschlag starten">${p.bonus.passed ? icon('restart') : icon('play') + 'Start'}</button>`}
           </li>` : ''}</ol>
         <div class="btnrow">${(() => { const q = mineShare(song); return q < 0.999 && q >= 0.25 ? `<button class="btn" data-minesw>${icon('star')}Nur deine Griffe (${pct(q)})</button>` : ''; })()}<button class="btn" data-free>${icon('play')}Frei spielen</button></div>
-        ${ytSection(base, song)}
         <h3 class="sec">Griffe in diesem Song</h3>
         ${chordStrip(song, p.capo)}`;
     }
     // Link erkannt: gleich weiter zum Video, ohne noch einmal zu tippen
-    const setVideo = v => { st.yt[base.id] = { v, map: null, off: 0 }; save(true); draw(); openOriginal(base, lv, draw); };
-    o.el.addEventListener('input', e => { if (e.target.closest('.ytlink') && /youtu/.test(e.target.value) && YTM.id(e.target.value)) setVideo(YTM.id(e.target.value)); });
+    bindLink(o.el, v => { st.yt[base.id] = { v, map: null, off: 0 }; save(true); draw(); openOriginal(base, lv, draw); });
     o.el.addEventListener('click', e => {
-      if (e.target.closest('[data-ytsave]')) {
-        const inp = $('.ytlink input', o.el);
-        A.unlock();
-        const use = txt => {
-          const v = YTM.id(txt);
-          if (!v) { inp.focus(); U.toast(txt ? 'Das ist kein YouTube-Link. Kopier ihn in YouTube über „Teilen“ und „Link kopieren“.' : 'Kopier zuerst in YouTube den Link über „Teilen“.', 'bad'); return; }
-          setVideo(v);
-        };
-        if (inp.value.trim()) return use(inp.value);
-        // Den kopierten Link direkt aus der Zwischenablage holen; verbietet das der Browser, bleibt das Feld
-        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(use, () => { inp.focus(); U.toast('Tipp lange ins Feld und wähl „Einsetzen“.'); });
-        else { inp.focus(); U.toast('Tipp lange ins Feld und wähl „Einsetzen“.'); }
-        return;
-      }
       if (e.target.closest('[data-ytmore]')) return ytMore(base, lv, draw);
-      if (e.target.closest('[data-listen]')) return openListen(base, draw);
       if (e.target.closest('[data-unfix]')) return confirmSheet('Taktlängen zurücksetzen?', 'Dann gelten wieder die geschätzten Längen. Dein Fortschritt in diesem Song bleibt.', 'Zurücksetzen', () => { delete st.fix[base.id]; applyFix(base); save(true); draw(); });
       if (e.target.closest('[data-ytplay]')) return openOriginal(base, lv, draw);
       if (e.target.closest('[data-tool="groove"]')) return openGroove(draw);
@@ -4944,12 +4837,36 @@
     </article>`;
   }
 
-  /* ================= Mit dem Original (YouTube) ================= */
-  // Zuordnung Videozeit ↔ Zählzeit: von Hand getippt (map) oder beim Zuhören gefunden (auto: Weg durch den Song).
-  // auto wird erst hier in Zählzeiten umgerechnet, damit es auch nach geänderten Taktlängen stimmt.
+  /* ================= Mit dem Original (YouTube) =================
+     Link einfügen, Video einmal laufen lassen, fertig: GuitarPal hört die Akkorde aus dem Video heraus (listen.js) und merkt
+     sich, wann welcher beginnt. Im Video gelten diese Akkorde und nicht die aus dem Song-Blatt. */
+  const mmss = t => { const x = Math.max(0, Math.round(t)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+  const vidCache = new Map();
+  const barToks = (b, m) => b.split(' ').map(x => { const [c, n] = x.split(':'); return { c, b: n ? +n : m }; });
+  // Der Song, wie er im Video klingt: Takte und Akkorde aus dem Gehörten, Griffe und Stufen wie bei jedem Song
+  function ytBase(base) {
+    const w = (st.yt[base.id] || {}).own;
+    if (!w || !w.b || !w.b.length) return base;
+    const old = vidCache.get(base.id);
+    if (old && old.w === w && old.base === base) return old.s;
+    const sections = [], N = w.b.length, bare = !!w.bare && w.capo > 0;
+    for (let i = 0; i < N;) {
+      const n = N - i < 12 ? N - i : 8;
+      sections.push({ name: `Teil ${sections.length + 1} · ${mmss(w.t[i])}`, seq: w.b.slice(i, i + n).flatMap(b => barToks(b, w.m)).map(x => (bare ? { c: sounds(x.c, w.capo), b: x.b } : x)) });
+      i += n;
+    }
+    const s = Object.assign({}, base, { sections, beats: w.m, bpm: w.bpm, capo: bare ? 0 : w.capo, bare, approx: false, video: true });
+    for (const k of ['form', 'sec0', 'bpm0', 'fixed', 'tip', 'lv']) delete s[k];
+    if (w.m === 3) { s.pattern = 'w'; s.groove = 'waltz'; } else if (base.beats === 3) { s.pattern = 'h'; s.groove = 'two'; }
+    vidCache.set(base.id, { w, base, s });
+    return s;
+  }
+  // Uhr zwischen Videozeit und Zählzeit: aus dem Gehörten, bei älteren Ständen aus dem Abgleich oder dem Mittippen
   function ytSyncOf(base) {
     const y = st.yt[base.id];
-    if (!y || !y.auto || !y.auto.p) return y || null;
+    if (!y) return null;
+    if (y.own && y.own.b && y.own.b.length) { const w = y.own; return Object.assign({}, y, { map: [...w.t.map((t, i) => [t, i * w.m]), [w.end, w.b.length * w.m]] }); }
+    if (!y.auto || !y.auto.p) return y;
     const s = Object.assign({}, base, { form: y.auto.form }), evs = timeline(s, 0).events, map = [];
     y.auto.p.forEach((t, n) => {
       if (!evs[n]) return;
@@ -4961,168 +4878,271 @@
     if (l) map.push([y.auto.end, l.start + l.dur]);
     return Object.assign({}, y, { map, form: y.auto.form });
   }
+  // Die gewünschte Stufe. Gibt es sie nicht eigens, ist sie gleich der nächsten: Ein Song nur mit leichten Griffen hat kein eigenes „Leicht“
+  const lvNear = (base, lv) => { const L = lvList(base), way = { einstieg: ['einstieg', 'leicht'], leicht: ['leicht'], mittel: ['mittel', 'leicht'] }[lv] || []; for (const k of way) { const x = L.find(e => e.lv === k); if (x) return x.song; } return L[L.length - 1].song; };
   const fixTxt = base => { const f = st.fix[base.id]; return f && base.fixed ? `<p class="note">${icon('check')} Taktlängen am ${new Date(f.at).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} am Original angepasst. <button class="lnk in" data-unfix>Zurücksetzen</button></p>` : ''; };
-  const ytFind = base => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${base.title} ${base.artist && base.artist !== 'Traditional' ? base.artist : 'country'} official audio`);
+  const ytFind = base => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${base.title} ${base.artist && base.artist !== 'Traditional' ? base.artist : 'country'}`);
+  const linkBox = () => `<div class="ytlink"><input type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube-Link" aria-label="YouTube-Link"><button class="btn primary" data-ytsave>Einfügen</button></div>`;
+  // Eingefügten Link erkennen: beim Einsetzen ins Feld sofort, über den Knopf aus der Zwischenablage
+  function bindLink(root, go) {
+    root.addEventListener('input', e => { if (!e.target.closest('.ytlink')) return; earLoad().catch(() => {}); if (/youtu/.test(e.target.value) && YTM.id(e.target.value)) go(YTM.id(e.target.value)); });
+    root.addEventListener('click', e => {
+      if (!e.target.closest('[data-ytsave]')) return;
+      const inp = $('input', e.target.closest('.ytlink')), hint = () => { inp.focus(); U.toast('Tipp lange ins Feld und wähl „Einsetzen“.'); };
+      A.unlock(); earLoad().catch(() => {});
+      const use = txt => {
+        const v = YTM.id(txt);
+        if (v) return go(v);
+        inp.focus(); U.toast(txt ? 'Das ist kein YouTube-Link. Kopier ihn in YouTube über „Teilen“ und „Link kopieren“.' : 'Kopier zuerst in YouTube den Link über „Teilen“.', 'bad');
+      };
+      if (inp.value.trim()) return use(inp.value);
+      // Den kopierten Link direkt aus der Zwischenablage holen; verbietet das der Browser, bleibt das Feld
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(use, hint); else hint();
+    });
+  }
+  // Wie ein Griff mit Kapo k klingt
+  const plain = HL.namer(null, 0), sounds = (c, k) => { const q = c === 'N.C.' ? null : T.parseChord(c); return q ? plain(((q.root + k) % 12) * 2 + (q.minor ? 1 : 0), !q.minor && q.iv.includes(10)) : c; };
+  // Was gehört wurde, in einem Satz: erst die Griffe, mit Kapo auch, wie sie klingen
+  function heardTxt(s, res) {
+    const L = ytChords(s), k = s.capo || 0, meter = `${res.bpm} BPM${res.m === 3 ? ', Dreivierteltakt' : ''}`;
+    return k ? `Mit <b>Kapo ${k}</b> greifst du <b>${L.map(U.cnH).join(', ')}</b>. Das klingt wie ${[...new Set(L.map(c => U.cnH(sounds(c, k))))].join(', ')}. ${meter}.` : `Deine Griffe: <b>${L.map(U.cnH).join(', ')}</b>. ${meter}.`;
+  }
+  // Welche Griffe kommen im Video vor? Häufigste zuerst
+  function ytChords(song) {
+    const n = new Map();
+    for (const e of timeline(song, 0).events) if (!e.nc) n.set(e.c, (n.get(e.c) || 0) + e.dur);
+    const all = [...n.values()].reduce((a, b) => a + b, 0) || 1;
+    return [...n].sort((a, b) => b[1] - a[1]).filter(([, d], i) => i < 3 || d / all > 0.02).map(x => x[0]);
+  }
   function ytSection(base, song) {
     const y = ytSyncOf(base), head = '<h3 class="sec">Mit dem Original</h3>';
-    if (!y || !y.v) return `${head}<p class="note">Link einfügen, Video starten, fertig. GuitarPal hört beim ersten Abspielen mit und legt die Akkorde selbst über das Video.</p>
-      <div class="ytlink"><input type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube-Link" aria-label="YouTube-Link"><button class="btn primary" data-ytsave>Einfügen</button></div>
-      <p class="note small">Noch keinen Link? <a class="lnk in" href="${esc(ytFind(base))}" target="_blank" rel="noopener">Auf YouTube suchen</a>, dort auf „Teilen“ und „Link kopieren“ tippen. Am besten passt die Studioversion.</p>
-      ${fixTxt(base)}${base.approx && !base.fixed ? `<p class="note small">Läuft der Song lieber auf einem anderen Gerät? <button class="lnk in" data-listen>Nur zuhören und Takte anpassen</button></p>` : ''}`;
-    const n = y.map ? y.map.length : 0;
-    return `${head}<div class="ytcard"><img src="https://i.ytimg.com/vi/${esc(y.v)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><div><b>${n ? (y.auto && y.auto.rough ? 'Grob abgeglichen' : 'Abgeglichen') : 'Bereit'}</b><small>${n ? (y.auto && y.auto.rough ? 'Die meisten Akkorde laufen richtig mit. Neu abgleichen geht unter „Ändern“.' : 'Die Akkorde laufen mit dem Video.') : 'Beim ersten Abspielen hört GuitarPal mit und findet die Akkorde. Laut stellen, ohne Kopfhörer, und noch nicht mitspielen.'}${n && song.capo ? ` Kapo in den ${song.capo}. Bund.` : ''}</small></div></div>
-      ${n && base.tip && /Halbton/.test(base.tip) ? `<p class="note">${esc(base.tip)}</p>` : ''}
-      <div class="btnrow"><button class="btn primary" data-ytplay>${icon('play')}${n ? 'Mit dem Original spielen' : 'Video öffnen'}</button><button class="btn" data-ytmore>${icon('gear')}Ändern</button></div>
+    if (!y || !y.v) return `${head}<div class="ytnew flat">${linkBox()}
+      <p class="note small">Link einfügen, Video einmal laufen lassen, fertig. <a class="lnk in" href="${esc(ytFind(base))}" target="_blank" rel="noopener">Auf YouTube suchen</a></p></div>
+      ${fixTxt(base)}`;
+    const n = y.map ? y.map.length : 0, w = y.own, s = w ? lvNear(ytBase(base), song.lv || 'orig') : null, L = s ? ytChords(s) : [];
+    const txt = w ? `${L.slice(0, 5).map(U.cn).join(', ')}${L.length > 5 ? ' …' : ''} · ${w.bpm} BPM${w.m === 3 ? ' · Dreivierteltakt' : ''}${s.capo ? ` · Kapo ${s.capo}` : ''}` : n ? 'Die Akkorde laufen mit dem Video.' : 'Lass das Video einmal laut durchlaufen, ohne Kopfhörer. GuitarPal hört die Akkorde heraus.';
+    return `${head}<div class="ytcard"><img src="https://i.ytimg.com/vi/${esc(y.v)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><div><b>${n ? (w && w.part ? `Gehört bis ${mmss(w.part)}` : 'Akkorde aus dem Video') : 'Bereit zum Anhören'}</b><small>${txt}</small></div></div>
+      ${w && w.part ? '<p class="note small">Für den Rest lass das Video unter „Ändern“ noch einmal ganz durchlaufen.</p>' : ''}
+      <div class="btnrow"><button class="btn primary" data-ytplay>${icon('play')}${n ? 'Mit dem Original spielen' : 'Video anhören'}</button><button class="btn" data-ytmore>${icon('gear')}Ändern</button></div>
       ${fixTxt(base)}${n ? '<p class="note">Hier gibt es keine Sterne, weil das Mikrofon auch die Aufnahme hören würde. Sterne holst du im Song-Weg mit der Band.</p>' : ''}`;
   }
-  // Mit dem Original spielen. Ist das Video noch nicht abgeglichen, hört GuitarPal beim ersten Abspielen mit.
+  // Mit dem Original spielen. Hat GuitarPal das Video noch nicht gehört, kommt zuerst das Anhören.
   function openOriginal(base, lv, onDone) {
     const y = ytSyncOf(base);
     if (!y || !y.v) return;
     A.unlock();
-    if (y.map && y.map.length) { const s = lvSong(base, lv); return openPlayer(y.form ? Object.assign({}, s, { form: y.form }) : s, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: s.capo || 0, onClose: onDone }); }
-    // Immer vom Datensatz ausgehen, nicht von einer früheren Anpassung
-    resetSong(base);
-    const s = lvSong(base, lv), done = () => { applyFix(base); if (onDone) onDone(); };
-    openPlayer(s, { yt: { v: y.v, sync: y, baseId: base.id, learn: { base, chart: chartOf(base), sig: chartSig(base), again: () => openOriginal(base, lv, onDone), tap: () => openYtSync(base, onDone), after: onDone } }, fixedMode: true, capo: s.capo || 0, onClose: done });
+    if (!y.map || !y.map.length) return openHear(base, lv, onDone);
+    const s = lvNear(ytBase(base), lv);
+    openPlayer(y.form ? Object.assign({}, s, { form: y.form }) : s, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: s.capo || 0, onClose: onDone });
   }
   function ytMore(base, lv, onDone) {
-    const y = st.yt[base.id] || {}, n = (y.map && y.map.length) || (y.auto && y.auto.p);
+    const y = st.yt[base.id] || {}, n = (y.map && y.map.length) || (y.auto && y.auto.p) || y.own;
     const o = overlay('sheet', `<div class="sheet-card"><h3>Video</h3><div class="helplist">
-      ${n ? `<button class="hl" data-m="neu">${icon('ear')}<span><b>Neu abgleichen</b><small>Das Video läuft noch einmal, GuitarPal hört mit</small></span></button>` : ''}
-      <button class="hl" data-m="weg">${icon('music')}<span><b>Anderes Video</b><small>Entfernt den Link und den Abgleich</small></span></button>
-      <button class="hl" data-m="tipp">${icon('metro')}<span><b>Von Hand mittippen</b><small>Nur nötig, wenn das Mithören nicht klappt</small></span></button></div>
+      ${n ? `<button class="hl" data-m="neu">${icon('ear')}<span><b>Neu anhören</b><small>Das Video läuft noch einmal, GuitarPal hört die Akkorde neu heraus</small></span></button>` : ''}
+      ${y.own && y.own.capo ? `<button class="hl" data-m="kapo">${icon('grid')}<span><b>${y.own.bare ? `Mit Kapo ${y.own.capo} spielen` : 'Ohne Kapo spielen'}</b><small>${y.own.bare ? 'Leichtere Griffe' : 'Die Griffe werden schwerer, passen aber genauso zum Video'}</small></span></button>` : ''}
+      <button class="hl" data-m="weg">${icon('music')}<span><b>Anderes Video</b><small>Entfernt den Link und die Akkorde dazu</small></span></button>
+      ${base.source === 'video' ? '' : `<button class="hl" data-m="tipp">${icon('metro')}<span><b>Von Hand mittippen</b><small>Nur nötig, wenn das Anhören nicht klappt</small></span></button>`}
+      ${hearReport && hearReport.id === base.id ? `<button class="hl" data-m="bericht">${icon('share')}<span><b>Akkorde falsch? Bericht teilen</b><small>Messwerte ohne Ton, damit sich die Erkennung verbessern lässt</small></span></button>` : ''}</div>
       <div class="btnrow"><button class="btn" data-close>Abbrechen</button></div></div>`);
     o.el.addEventListener('click', e => {
       const b = e.target.closest('[data-m]');
       if (!b) return;
       o.close();
-      if (b.dataset.m === 'neu') { st.yt[base.id] = { v: y.v, map: null, off: 0 }; save(); setTimeout(() => openOriginal(base, lv, onDone), 240); }
+      if (b.dataset.m === 'neu') setTimeout(() => openHear(base, lv, onDone), 240);
       if (b.dataset.m === 'weg') { delete st.yt[base.id]; save(); if (onDone) onDone(); }
+      if (b.dataset.m === 'kapo') { y.own = Object.assign({}, y.own, { bare: !y.own.bare }); save(); if (onDone) onDone(); }
       if (b.dataset.m === 'tipp') setTimeout(() => openYtSync(base, onDone), 240);
+      if (b.dataset.m === 'bericht') hearShare();
     });
   }
-  // Ergebnis eines Abgleichs speichern: Taktlängen fürs Song-Blatt und beim Video der Beginn jedes Akkords in Videozeit
-  // rough: nur fürs Video verwenden, das Song-Blatt bleibt, wie es war
-  function saveAlign(base, chart, r, at, sig, video, rough) {
-    const k = {}, t = f => Math.round(at(f) * 1000) / 1000;
-    let n = 0;
-    r.k.forEach((x, i) => { if (x) { k[i] = x; n++; } });
-    const bpm = Math.abs(r.bpm / chart.bpm - 1) >= 0.025 ? Math.round(r.bpm) : 0;
-    if (rough) { /* nichts am Song-Blatt ändern */ }
-    else if (n || bpm) st.fix[base.id] = { at: Date.now(), sig, k, half: r.half, bpm: bpm || undefined }; else delete st.fix[base.id];
-    if (video) {
-      // Weg durch den Song: gehörte Reihenfolge der Teile, dazu Lücken, in denen etwas läuft, das nicht im Song-Blatt steht
-      const form = [], gap = {}, ff = base.form || base.sections.map((_, i) => i);
-      r.path.forEach((x, m) => { if (chart.secs.includes(x.i)) form.push(ff[chart.ev[x.i].fi]); const p = r.path[m - 1]; if (p && x.s - p.e > 5) gap[m] = t(p.e); });
-      st.yt[base.id] = Object.assign({}, st.yt[base.id], { map: null, auto: Object.assign({ p: r.path.map(x => t(x.s)), end: t(r.path[r.path.length - 1].e), form, gap }, rough ? { rough: 1 } : {}) });
+
+  /* ---------- Video anhören ----------
+     Das Mikrofon hört das Video aus dem Lautsprecher. Ein Hintergrund-Prozess rechnet mit, die Seite bleibt flüssig. */
+  let earBuf = null, hearReport = null;
+  const earLoad = () => earBuf || (earBuf = fetch('model/btc.bin').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).catch(e => { earBuf = null; throw e; }));
+  function earStart(on) {
+    try {
+      const code = SRC.split('/* ---- listen.js ---- */')[1].split('/* ---- ')[0];
+      const w = new Worker(URL.createObjectURL(new Blob([code, 'GTListen.worker(self)'], { type: 'text/javascript' })));
+      w.onmessage = e => on(e.data); w.onerror = e => on({ k: 'error', m: e.message });
+      return { post: (m, t) => w.postMessage(m, t || []), end: () => w.terminate(), bg: true };
+    } catch (e) {
+      // Kein Hintergrund-Prozess möglich: in der Seite rechnen
+      let live = true; const me = { postMessage: m => setTimeout(() => { if (live) on(m); }, 0) };
+      HL.worker(me);
+      return { post: m => me.onmessage({ data: m }), end: () => { live = false; } };
     }
-    applyFix(base); save(true);
-    return { n, bpm, rough };
   }
-  // Den Abgleich im Hintergrund rechnen, damit die Oberfläche nicht stehen bleibt. Klappt das nicht, rechnet die Seite selbst.
-  function alignBg(F, chart, opt) {
-    return new Promise(res => {
-      const self = () => setTimeout(() => { let r = null; try { r = AL.run(F, chart, opt); } catch (e) { console.warn(e); } res(r); }, 40);
-      try {
-        const part = n => SRC.split(`/* ---- ${n} ---- */`)[1].split('/* ---- ')[0];
-        const w = new Worker(URL.createObjectURL(new Blob([part('dsp.js'), part('align.js'), 'onmessage=e=>{let r=null;try{r=GTAlign.run(e.data.F,e.data.chart,e.data.opt)}catch(x){}postMessage(r)}'], { type: 'text/javascript' })));
-        let over = false;
-        const end = r => { if (over) return; over = true; clearTimeout(tm); w.terminate(); if (r === undefined) self(); else res(r); }, tm = setTimeout(() => end(undefined), 45000);
-        w.onmessage = e => end(e.data); w.onerror = () => end(undefined);
-        w.postMessage({ F, chart, opt });
-      } catch (e) { self(); }
+  // Was GuitarPal über den Song schon weiß: Griffe, Kapo, Tempo. Hilft beim Heraushören, entscheidet aber nicht.
+  function songInfo(base) {
+    if (base.neu) return null;
+    const n = new Map();
+    for (const e of timeline(base, 0).events) if (!e.nc) n.set(e.c, (n.get(e.c) || 0) + e.dur);
+    const chords = [...n].map(([c, d]) => { const p = T.parseChord(c); return { c, n: d, r: p.root, m: p.iv.includes(3) && !p.iv.includes(4), sev: p.iv.includes(10) && p.iv.includes(4) }; });
+    return { capo: base.capo || 0, bpm: st.songs.includes(base) && base.source !== 'video' ? 0 : base.bpm, beats: base.beats || 4, chords };
+  }
+  const gripCosts = () => { const M = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], m = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm']; return M.flatMap((x, i) => [AR.gripCost(x), AR.gripCost(m[i])]); };
+  function openHear(base, lv, onDone) {
+    const v = (st.yt[base.id] || {}).v, info = songInfo(base), nm = HL.namer(info, info ? info.capo : 0);
+    if (!v) return;
+    const o = overlay('full hearv', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>${esc(base.neu ? 'Song aus YouTube' : base.title)}</h2><span></span></header>
+      <div class="ovb"><div class="hearg"><div class="ytbox"><div class="ytv"></div></div>
+      <div class="hear"><div class="hmic"></div>
+        <p class="hmsg" aria-live="polite">Tipp auf das Video. GuitarPal hört zu.</p>
+        <div class="hprog"><div class="bar"><i></i></div><small></small></div>
+        <div class="hnow" hidden><b></b><small>gerade zu hören</small></div>
+        <div class="hrow" aria-hidden="true"></div>
+        <ul class="hlist htips"><li>Laut stellen, ohne Kopfhörer</li><li>Einmal ganz durchlaufen lassen</li><li>Noch nicht mitspielen</li></ul>
+        <button class="btn" data-hend hidden>Reicht mir, weiter</button>
+      </div></div></div>`);
+    o.quiet = true;            // zählt nicht als Übungszeit
+    A.wantAwake = true; A.keepAwake(true);
+    const el = q => $(q, o.el), box = el('.ytbox');
+    let vid = null, det = null, pos = 0, lastV = -1, lastAt = 0, tot = -1, totAt = 0, t0 = 0, loud = [], secs = 0, over = false, closed = false, said = '', cur = null, run = 0, ear = null, netOk = false, dur = 0, wait = 0;
+    const say = (t, cl) => { if (t === said) return; said = t; const m = el('.hmsg'); m.textContent = t; m.className = 'hmsg ' + (cl || ''); };
+    const heard = L => {
+      for (const x of L) {
+        if (x.q < 0.35 || x.c === 24) { run = 0; continue; }
+        if (cur === x.c) { run = 0; continue; }
+        // Ein Wechsel zählt erst, wenn er eine knappe halbe Sekunde hält
+        if (++run < 4) continue;
+        cur = x.c; run = 0;
+        el('.hnow').hidden = false; el('.hnow b').innerHTML = U.cnH(nm(cur, false));
+        const r = el('.hrow'), i = document.createElement('i'); i.innerHTML = U.cnH(nm(cur, false)); r.appendChild(i); while (r.children.length > 30) r.firstChild.remove(); r.scrollLeft = 1e6;
+      }
+    };
+    ear = earStart(m => {
+      if (m.k === 'ready') netOk = true;
+      if (m.k === 'now' && !closed) heard(m.now);
+      if (m.k === 'done') { clearTimeout(wait); hearReport = { id: base.id, v, dur, res: m.res, raw: m.raw, bg: !!ear.bg }; ear.end(); done(m.res); }
+      if (m.k === 'error') { clearTimeout(wait); console.warn('Anhören:', m.m); ear.end(); done(null); }
     });
-  }
-  // Akkordfolge für den Abgleich: Akkorde mit Dauer in Zählzeiten und der erste Akkord jedes Teils
-  function chartOf(base) {
-    const tl = timeline(base, 0), secs = [];
-    const ev = tl.events.map((e, i) => { if (!i || tl.events[i - 1].fi !== e.fi) secs.push(i); const p = e.nc ? null : T.parseChord(e.c); return p ? { c: e.c, b: e.dur, root: p.root, bass: p.bass, iv: p.iv, fi: e.fi } : { c: e.c, b: e.dur, nc: true, fi: e.fi }; });
-    return { bpm: base.bpm, beats: base.beats || 4, ev, secs, total: tl.total };
-  }
-  // Ohne Video: Der Song läuft auf einem anderen Gerät, GuitarPal hört zu und passt nur die Taktlängen an
-  function openListen(base, onDone) {
-    const o = overlay('full listen', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Original anhören</h2><span></span></header><div class="ovb center"></div>`, { practice: true, onClose: () => { applyFix(base); if (onDone) onDone(); } });
-    o.quiet = true;      // zählt nicht als Übungszeit
-    const body = $('.ovb', o.el);
-    let id = 0;
-    o.add(() => clearInterval(id));
-    micGate(body, start);
-    function start() {
-      clearInterval(id);
-      resetSong(base);
-      const chart = chartOf(base), sig = chartSig(base), dur = chart.total * 60 / base.bpm;
-      body.innerHTML = `<div class="lsn"><h3>${esc(base.title)}</h3>
-        <p class="lead">Leg das Handy neben den Lautsprecher. Tipp auf Start und spiel den Song dann auf einem anderen Gerät einmal ganz ab, am besten die Studioversion.</p>
-        <div class="lsnrun" hidden><b class="lt">0:00</b><div class="bar"><i></i></div><small class="lm">Hört zu …</small></div>
-        ${meterHTML()}
-        <div class="btnrow"><button class="btn primary big" data-lgo>${icon('ear')}Start</button><button class="btn primary big" data-lend hidden>${icon('check')}Song ist zu Ende</button></div>
-        <p class="note small">Dauert so lange wie der Song, ${dur < 90 ? 'gut eine Minute' : `etwa ${Math.round(dur / 60)} Minuten`}. Gespeichert werden nur die Zeitpunkte, kein Ton.</p></div>`;
-      let F = [], LV = [], s0 = -1, run = false, quiet = 0, det = null, tune0 = 0;
-      const stop = () => {
-        if (!run) return;
-        run = false; clearInterval(id);
-        det.tune = tune0;       // die Aufnahme kann anders gestimmt sein als deine Gitarre
-        if (F.length < 200) { U.toast('Das war zu kurz für einen Vergleich.', 'bad'); return start(); }
-        body.innerHTML = `<div class="lsn"><div class="gate-ic okic">${icon('ear')}</div><h3>Vergleiche die Akkorde …</h3><p class="note">Ein paar Sekunden.</p></div>`;
-        // Bei eigenen Songs ist das Tempo oft nur geraten: mehrere Tempi versuchen
-        alignBg(F, chart, Object.assign({ db: LV }, st.songs.includes(base) ? { tempi: [0.72, 0.82, 0.91, 1, 1.1, 1.22, 1.35] } : {})).then(r => { if (!o.closed) result(chart, sig, r); });
-      };
-      $('[data-lgo]', body).addEventListener('click', () => {
-        if (run) return;
-        if (!A.on || !A.det) return start();
-        det = A.det; run = true; s0 = det.total; tune0 = det.tune; F = []; LV = [];
-        $('.lsnrun', body).hidden = false; $('[data-lgo]', body).hidden = true; $('[data-lend]', body).hidden = false;
+    earLoad().then(b => { if (A.ctx) ear.post({ k: 'net', buf: b.slice(0), sr: A.ctx.sampleRate }); }, () => { over = true; say('Das Gehör von GuitarPal ließ sich nicht laden. Dafür braucht es beim ersten Mal Internet.', 'bad'); });
+    const finish = () => {
+      if (over) return;
+      over = true; clearInterval(id);
+      dur = (vid && vid.duration()) || dur;
+      if (secs < 20) { if (!closed) { over = false; id = setInterval(tick, 100); say('Das war zu kurz. Starte das Video noch einmal.', 'bad'); } else ear.end(); return; }
+      if (!closed) { say('Ordne die Akkorde …'); el('.hprog i').style.width = '100%'; }
+      wait = setTimeout(() => { ear.end(); done(null); }, 45000);
+      ear.post({ k: 'end', song: info, costs: gripCosts(), raw: true });
+    };
+    const tick = () => {
+      const d = A.det;
+      if (over || !vid) return;
+      if (!d || !A.on) { det = null; return; }
+      if (d !== det) { det = d; pos = d.total; tot = -1; }
+      if (!vid.playing) { pos = d.total; lastV = -1; return; }
+      const now = vid.time(), tm = performance.now();
+      if (!t0) { t0 = tm; box.classList.remove('pulse'); }
+      dur = vid.duration() || dur;
+      if (secs > 45 && el('[data-hend]').hidden) { el('[data-hend]').hidden = false; el('.htips').hidden = true; }
+      if (dur) { el('.hprog i').style.width = Math.min(100, 100 * now / dur) + '%'; el('.hprog small').textContent = `${mmss(now)} von ${mmss(dur)}`; }
+      // Hält das iPhone das Mikrofon an, sobald das Video läuft? Einmal anstoßen, sonst sagen, was hilft
+      if (d.total !== tot) { tot = d.total; totAt = tm; }
+      else if (tm - totAt > 1500) { if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); if (tm - totAt > 4000) say('Das Mikrofon steht gerade still. Tipp einmal neben das Video.', 'bad'); return; }
+      // Steht die Videozeit (Werbung, Laden), nichts aufnehmen
+      if (now > lastV + 1e-3) { lastV = now; lastAt = tm; } else if (tm - lastAt > 250) { pos = d.total; return; }
+      let have = d.total - pos;
+      if (have < d.sr * 0.09) return;
+      const max = d.ring.length - 8192; if (have > max) { pos = d.total - max; have = max; }
+      const x = new Float32Array(have); let e = 0;
+      for (let i = 0; i < have; i++) { const q = d.ring[(pos + i) & d.mask]; x[i] = q; e += q * q; }
+      pos += have; secs += have / d.sr;
+      loud.push(10 * Math.log10(e / have + 1e-12)); if (loud.length > 40) loud.shift();
+      ear.post({ k: 'pcm', x, vt: now - have / d.sr - A.latency }, [x.buffer]);
+      if (tm - t0 > 5000 && Math.max(...loud) < -58) say('Ich höre das Video kaum. Mach es lauter und nimm die Kopfhörer raus.', 'bad');
+      else if (!netOk && tm - t0 > 3000) say('Lade das Gehör (3 MB, nur beim ersten Mal) …');
+      else say(cur === null ? 'Hört zu …' : 'Hört zu und schreibt mit. Lass das Video einmal durchlaufen.');
+    };
+    let id = setInterval(tick, 100);
+    el('[data-hend]').addEventListener('click', e => { e.target.hidden = true; if (vid) vid.pause(); finish(); });
+    vid = YTM.video(el('.ytv'), v, {
+      state: x => { if (x === 1) box.classList.remove('pulse'); if (x === 0) finish(); },
+      error: c => {
+        over = true; say(YTM.errText(c), 'bad');
+        if ([2, 100, 101, 150].includes(c)) sheet('Dieses Video läuft hier nicht', YTM.errText(c), [['weg', 'music', 'Anderes Video', 1]]);
+      }
+    });
+    setTimeout(() => { if (!closed && !t0) box.classList.add('pulse'); }, 1500);
+    const gate = () => { const m = el('.hmic'); micGate(m, () => { m.innerHTML = ''; }, { mini: true }); };
+    if (A.on) A.cancelStop(); else A.startMic().catch(gate);
+    o.add(() => { closed = true; clearInterval(id); if (!over) finish(); if (vid) vid.destroy(); });
+    const part = res => (dur && res.dur < 0.85 * dur ? Math.round(res.end) : undefined);
+    /* Ergebnis: Hat GuitarPal die Akkorde klar gehört, gelten sie. Ob sie zum Song-Blatt passen, spielt keine Rolle. */
+    function done(res) {
+      if (closed && base.neu) return;
+      const good = !!res && res.ok && res.clear >= 0.45 && res.b.length >= 4;
+      if (good) {
+        const t = vid && !closed ? vid.title() : '';
+        st.yt[base.id] = { v, off: 0, name: t || undefined, own: { at: Date.now(), m: res.m, bpm: res.bpm, capo: res.capo, t: res.t, b: res.b, end: res.end, fit: res.fit ? 1 : 0, cover: res.cover, part: part(res) } };
+        save(true);
+      }
+      if (closed) { if (secs >= 20 && !base.neu) U.toast(good ? 'Die Akkorde aus dem Video sind gespeichert.' : 'Ich habe das Video noch nicht genug gehört. Lass es einmal ganz durchlaufen.', good ? 'good' : ''); if (good && !base.neu && onDone) onDone(); return; }
+      A.stopMic(0);
+      if (!good) return sheet(res && res.got > 20 && res.clear < 0.45 ? 'Ich habe das Video kaum gehört' : 'Das hat noch nicht geklappt', 'Mach das Video lauter, nimm die Kopfhörer raus und leg das Gerät frei hin. Dann noch einmal.', [['weg', 'music', 'Anderes Video'], ['neu', 'restart', 'Nochmal', 1]], true);
+      if (base.neu) return hearNew(res);
+      sheet('Fertig', `${heardTxt(lvNear(ytBase(base), lv), res)} ${res.fit ? '' : 'In meinem Song-Blatt stehen andere Akkorde, im Video gelten die gehörten. '}${part(res) ? 'Der Rest fehlt noch, dafür lass das Video später einmal ganz durchlaufen.' : 'Ab jetzt laufen sie von Anfang an mit.'}`, [['zu', '', 'Schließen'], ['play', 'play', 'Mitspielen', 1]]);
+    }
+    function sheet(h, txt, btns, rep) {
+      const x = document.createElement('div');
+      x.className = 'psheet result hres';
+      x.innerHTML = `<div class="sheet-card"><h3>${h}</h3><p>${txt}</p><div class="btnrow">${btns.map(([k, ic, t, main]) => `<button class="btn${main ? ' primary' : ''}" data-h="${k}">${ic ? icon(ic) : ''}${t}</button>`).join('')}</div>${rep ? '<button class="lnk" data-h="bericht">Klappt es immer noch nicht? Bericht teilen</button>' : ''}</div>`;
+      el('.hearg').appendChild(x);
+      x.addEventListener('click', e => {
+        const b = e.target.closest('[data-h]'); if (!b) return;
+        const k = b.dataset.h, go = f => { o.close(); setTimeout(f, 260); };
+        if (k === 'bericht') return hearShare();
+        if (k === 'weg') { delete st.yt[base.id]; save(); o.close(); if (onDone) setTimeout(onDone, 0); }
+        if (k === 'neu') go(() => openHear(base, lv, onDone));
+        if (k === 'zu') { o.close(); if (onDone) setTimeout(onDone, 0); }
+        if (k === 'play') go(() => { if (onDone) onDone(); openOriginal(base, lv, onDone); });
       });
-      $('[data-lend]', body).addEventListener('click', stop);
-      id = setInterval(() => {
-        updMeter(body);
-        if (!run) return;
-        if (det !== A.det) { run = false; U.toast('Das Mikrofon wurde unterbrochen. Bitte noch einmal.', 'bad'); return start(); }
-        const hop = Math.round(det.sr / AL.FPS);
-        // gleichmäßige Bilder, unabhängig davon, wann dieser Takt läuft
-        for (let k = F.length; s0 + (k + 1) * hop <= det.total; k++) {
-          const end = s0 + (k + 1) * hop;
-          if ((det.total - end) / det.sr > 2) { F.push(new Float64Array(12)); LV.push(-90); continue; }
-          const a = det.analyze(end);
-          F.push(Float64Array.from(a.chroma)); LV.push(a.db);
-        }
-        const t = F.length / AL.FPS;
-        $('.lt', body).textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-        $('.lsnrun .bar i', body).style.width = Math.min(100, 100 * t / dur) + '%';
-        const lo = Math.max(...LV.slice(-15));
-        $('.lm', body).textContent = lo < -58 ? 'Kaum etwas zu hören. Lauter, oder das Handy näher heran.' : 'Hört zu …';
-        // Musik zu Ende: gut fünf Sekunden Stille nach mindestens einer Minute
-        quiet = t > 60 && lo < Math.max(-62, Math.max(...LV.slice(0, -50)) - 32) ? quiet + 1 : 0;
-        if (quiet > 60 || t > 720) stop();
-      }, 90);
     }
-    function result(chart, sig, r) {
-      o.el._res = r;
-      if (!AL.trust(r)) {
-        body.innerHTML = `<div class="step done"><h2>Das passt nicht zusammen</h2><p class="lead">Die Akkorde im Song-Blatt und die Aufnahme passen nicht gut genug. Es wurde nichts geändert.</p>
-          <ul class="hlist"><li>Lauter abspielen, Handy näher an den Lautsprecher</li><li>Studioversion statt Live-Aufnahme</li><li>Solange nicht mitspielen</li></ul>
-          <div class="btnrow"><button class="btn" data-close>Schließen</button><button class="btn primary" data-lagain>${icon('restart')}Nochmal</button></div></div>`;
-        $('[data-lagain]', body).addEventListener('click', start);
-        return;
-      }
-      const chg = r.k.map((x, i) => (x ? i : -1)).filter(i => i >= 0), bpm = Math.abs(r.bpm / base.bpm - 1) >= 0.025 ? Math.round(r.bpm) : 0, secs = timeline(base, 0).secs, B = chart.beats;
-      const bars = b => { const q = b / B; return `${q === 0.5 ? '½' : String(q).replace('.5', '½').replace(/^0½/, '½')}`; };
-      // Änderungen je Teil; gleiche Teile mit gleichen Änderungen nur einmal nennen
-      const per = new Map(), rows = [];
-      for (const i of chg) { const e = chart.ev[i]; if (!per.has(e.fi)) per.set(e.fi, []); per.get(e.fi).push(`${U.cnH(e.c)} ${bars(e.b)} → <b>${bars(e.b + r.k[i] * r.half)}</b>`); }
-      for (const [fi, l] of per) {
-        const n = String((secs.find(x => x.fi === fi) || {}).name || 'Teil').replace(/\s*\d+$/, ''), same = rows.find(x => x[0] === n && x[1].join() === l.join());
-        if (same) same[2]++; else rows.push([n, l, 1]);
-      }
-      body.innerHTML = `<div class="step done lres"><div class="gate-ic okic">${icon('check')}</div><h2>Gefunden</h2>
-        <p class="lead">${Math.round(100 * r.cover)} % der Akkorde erkannt${bpm ? `, Tempo ${bpm} statt ${base.bpm} BPM` : ''}. ${chg.length ? `${chg.length} von ${chart.ev.length} dauern anders als geschätzt.` : 'Die Taktlängen stimmen schon.'}</p>
-        ${rows.length ? `<div class="lchg">${rows.slice(0, 6).map(([n, l, x]) => `<div><b>${esc(n)}${x > 1 ? ` (${x}×)` : ''}</b><span>${l.slice(0, 6).join(', ')}${l.length > 6 ? ` und ${l.length - 6} weitere` : ''}</span></div>`).join('')}${rows.length > 6 ? `<small>und ${rows.length - 6} weitere Teile</small>` : ''}<small>Dauer in Takten</small></div>` : ''}
-        <p class="note">Gilt für alle Stufen dieses Songs. Zurücksetzen geht jederzeit, deine Sterne bleiben.</p>
-        <div class="btnrow"><button class="btn" data-close>Verwerfen</button><button class="btn primary big" data-lsave>${icon('check')}Speichern</button></div></div>`;
-      $('[data-lsave]', body).addEventListener('click', () => { saveAlign(base, chart, r, f => f / AL.FPS, sig, false); o.close(); U.toast('Gespeichert.', 'good'); });
+    // Neuer Song: Titel aus YouTube vorschlagen und unter „Meine Songs“ ablegen
+    function hearNew(res) {
+      const y = st.yt[base.id], raw = String(y.name || '').replace(/[([](official|offizielles|lyrics?|audio|video|hd|hq|4k|remaster(ed)?|live)[^)\]]*[)\]]/gi, '').replace(/\s*[|•].*$/, '').replace(/\s{2,}/g, ' ').trim(), sp = raw.split(/\s+[-–—]\s+/), txt = heardTxt(ytBase(Object.assign({}, base)), res);
+      vidCache.delete(base.id);
+      const x = document.createElement('div');
+      x.className = 'psheet result hres';
+      x.innerHTML = `<div class="sheet-card"><h3>Fertig</h3><p>${txt}</p>
+        <div class="form"><label class="fl">Titel<input type="text" data-f="title" value="${esc(sp.length > 1 ? sp.slice(1).join(' - ') : raw)}" placeholder="Songtitel"></label><label class="fl">Interpret<input type="text" data-f="artist" value="${esc(sp.length > 1 ? sp[0] : '')}" placeholder="z. B. George Strait"></label></div>
+        <div class="btnrow"><button class="btn" data-close>Verwerfen</button><button class="btn primary" data-hsave>${icon('check')}Speichern</button></div></div>`;
+      el('.hearg').appendChild(x);
+      $('[data-hsave]', x).addEventListener('click', () => {
+        const f = k => $(`[data-f="${k}"]`, x).value.trim(), song = videoSong(base.id, f('title') || 'Song aus YouTube', f('artist'), y.own);
+        base.saved = true; st.songs.unshift(song); save(true); o.close(); songGroup = 'Meine Songs'; go('songs');
+        setTimeout(() => openSongWeg(song.id), 260);
+      });
     }
   }
+  // Eigener Song aus einem Video: verhält sich danach wie jeder andere Song, mit Stufen, Song-Weg und Band
+  function videoSong(id, title, artist, w) {
+    const s = ytBase({ id, title, artist, beats: 4, pattern: 'h', groove: 'two', sections: [] }), sc = (s.sections || []).map(x => ({ name: x.name.replace(/ · .*/, ''), seq: x.seq }));
+    vidCache.delete(id);
+    return { id, title, artist, group: 'Meine Songs', source: 'video', key: keyOf(w), capo: w.capo, bpm: w.bpm, beats: w.m, groove: s.groove, pattern: s.pattern, sections: sc };
+  }
+  // Tonart nur zur Anzeige: der Grundton des Akkords, der am längsten klingt, in Dur oder Moll
+  function keyOf(w) {
+    const n = new Map(); w.b.forEach((b, i) => { for (const t of barToks(b, w.m)) if (t.c !== 'N.C.') n.set(t.c, (n.get(t.c) || 0) + t.b + (i > w.b.length - 3 ? 4 : 0)); });
+    const top = [...n].sort((a, b) => b[1] - a[1])[0], p = top && T.parseChord(top[0]);
+    if (!p) return '';
+    const M = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], r = (p.root + (w.capo || 0)) % 12;
+    return M[r] + (p.iv.includes(3) && !p.iv.includes(4) ? 'm' : '');
+  }
+  function openVideoSong(v) {
+    A.unlock(); earLoad().catch(() => {});
+    const base = { id: 'v' + Date.now().toString(36), title: 'Song aus YouTube', neu: true, beats: 4, bpm: 100, sections: [], capo: 0 };
+    st.yt[base.id] = { v };
+    openHear(base, 'orig', null);
+    const o = stack[stack.length - 1]; if (o) o.add(() => setTimeout(() => { if (!base.saved) { delete st.yt[base.id]; save(); } }, 0));
+  }
+  function hearShare() {
+    if (!hearReport) return;
+    const r = hearReport, set = { version: VERSION, geraet: navigator.userAgent, video: r.v, song: r.id, dauer: r.dur, hintergrund: r.bg, latenz: A.latency, rate: A.ctx ? A.ctx.sampleRate : 0, ergebnis: r.res, daten: r.raw };
+    fileOut('GuitarPal-Bericht.json', JSON.stringify(set), 'application/json', () => U.toast('Bericht erstellt.', 'good'));
+  }
+
   function openYtSync(base, onDone) {
     const y = st.yt[base.id];
     if (!y) return;
@@ -5245,5 +5265,5 @@
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openListen, openOriginal, alignBg, chartOf, ytSyncOf, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, openGroove, startCs, csList, csChords, csSong, csTempo, grooveBlock, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openOriginal, openHear, openVideoSong, ytBase, ytSyncOf, songInfo, HL, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, openGroove, startCs, csList, csChords, csSong, csTempo, grooveBlock, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();

@@ -85,6 +85,7 @@
       pause() { if (p && ready) p.pauseVideo(); },
       seek(t) { if (p && ready) { p.seekTo(Math.max(0, t), true); base = Math.max(0, t); at = performance.now(); } },
       duration() { try { return (p && ready && p.getDuration && +p.getDuration()) || 0; } catch (e) { return 0; } },
+      title() { try { const d = p && ready && p.getVideoData && p.getVideoData(); return (d && d.title) || ''; } catch (e) { return ''; } },
       setRate(r) { rate = r; if (p && ready && p.setPlaybackRate) p.setPlaybackRate(r); },
       destroy() { dead = true; try { if (p && p.destroy) p.destroy(); } catch (e) { /* schon weg */ } p = null; }
     };

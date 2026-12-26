@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'test', 'shots')
-VER = {'0.6': 'd50f888', '0.9': '7fcae0f', '0.10': 'dce66cb', '0.13': 'a794475', '0.14': 'cde16a9', '0.15': 'ed0c547', '0.16': 'f5cadb9', '0.17': '9d1d602'}
+VER = {'0.6': 'd50f888', '0.9': '7fcae0f', '0.10': 'dce66cb', '0.13': 'a794475', '0.14': 'cde16a9', '0.15': 'ed0c547', '0.16': 'f5cadb9', '0.17': '9d1d602', '0.18': 'b93d80a'}
 PORT = 8767
 tmp = tempfile.mkdtemp()
 
@@ -33,6 +33,7 @@ FILL = """(() => {
   if ('festigen' in st || GTApp.festigenSong) st.festigen = Object.assign({}, st.festigen, { 'l1-em7': { song: S[0].id, why: 'Test', done: true } });
   if (GTApp.workoutDone) st.workout = { day: key(0), done: ['warm', 'learn', 'song'], xp0: 1200, fin: true, snap: { chg: {}, rev: {}, known: [] } };
   // ab v0.17: Takte am Original, automatisch abgeglichenes Video, „Das war richtig“, geschaffte Trainings, eigene Bestwerte
+  if (st.cs && st.cs.s) { st.cs.s.daumen = { n: 2, ok: 1, stars: 3, last: now - 3e8 }; st.cs.s.finger = { n: 1, ok: 1, stars: 2, last: now - 2e8 }; st.cs.b.daumen = 61; st.cs.b.finger = 57; st.cs.n = 412; }
   if (st.fix) { st.fix[S[4].id] = { at: now - 2e8, sig: 'x', k: { 1: 1 }, half: 2 }; st.right.G = 2; st.trained[key(3)] = 1; st.yt[S[3].id] = { v: 'zyxwvutsrqp', map: null, off: 0.05, rate: 0.75, auto: { p: [1.2, 4.4, 8.1], end: 12.5, form: [0], gap: {} } }; if (st.mine) st.mine[S[1].id] = { best: 3, plays: 2 }; }
   st.calib = { at: now - 1e8, tune: 0.07, floor: -70, strings: [0.1, 0, 0, 0, 0, 0], chords: { Em: { key: 'x', c: Array(12).fill(0.1) } } };
   localStorage.setItem('guitarpal.v1', JSON.stringify(st));

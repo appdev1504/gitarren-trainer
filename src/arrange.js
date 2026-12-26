@@ -205,7 +205,7 @@
   function build(song, lv) {
     let best = null;
     const cost0 = lv === 'einstieg' ? miniCost : gripCost;
-    for (let c = 0; c <= 7; c++) {
+    for (let c = 0; c <= (song.bare ? 0 : 7); c++) {              // bare: ausdrücklich ohne Kapo
       const r = arrange(song, lv, c);
       let cost = r.chords.reduce((a, s) => a + cost0(s), 0) + capoPen(c) + 3 * r.rel;
       if (c === (song.capo || 0)) cost -= lv === 'mittel' ? 1.2 : 0.4;

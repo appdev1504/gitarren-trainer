@@ -6,7 +6,19 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.18: Country-Anschlag in kleinen Schritten, Videos ohne Mittippen
+## Neu in v0.19: Jedes YouTube-Video geht
+
+- **Link einfügen, Video einmal laufen lassen, fertig.** GuitarPal hört die Akkorde aus dem Video selbst heraus. Bis v0.18 wurde die Akkordfolge aus dem Song-Blatt an die Aufnahme gelegt; stimmte das Blatt nicht, lehnte die App das richtige Original ab. Jetzt gilt, was im Video zu hören ist, und kein Link wird mehr abgelehnt.
+  - Das Song-Blatt hilft nur noch bei den Namen der Griffe, beim Kapo und beim Tempo. Liegt es daneben, zählt das Gehörte: Bei bis zu 10 % falschem Tempo fand das Programm in 14 echten Aufnahmen fast immer das richtige.
+  - Takt (3/4 oder 4/4), Tempo, Taktanfänge und Kapo kommen aus der Aufnahme. Ist es mit Kapo leichter, sagt die App, wie es klingt. „Ohne Kapo spielen“ steht unter „Ändern“.
+  - Wird das Video früher geschlossen, bleibt gespeichert, was bis dahin zu hören war.
+- **Song aus YouTube** (Seite „Songs“): Aus jedem Video wird ein eigener Song mit Stufen, Song-Weg und Band. Titel und Interpret schlägt die App aus dem Videotitel vor.
+- **Wie es funktioniert:** Ein Akkord-Netz (BTC, Park u. a., ISMIR 2019) läuft im Hintergrund auf dem Gerät. Es wird beim ersten Mal geladen (3 MB) und dann behalten. Der Ton verlässt das Gerät nicht und wird nicht gespeichert.
+  - Gemessen an 14 frei lizenzierten Aufnahmen mit nachgebildetem Handy-Klang, verglichen mit dem Original-Netz an der sauberen Datei: im Mittel zu 80 % der Zeit derselbe Akkord, bei Songs mit Band und Gesang meist 81 bis 96 %, bei zwei untypischen Stücken nur 29 und 54 %. Ohne Song-Blatt ist es fast gleich (80 %). Am iPhone mit echtem YouTube-Ton ist es noch nicht gemessen.
+- **Old Habits** läuft jetzt im Dreivierteltakt, wie im Original.
+- **Entfallen:** „Nur zuhören und Takte anpassen“ (`src/align.js`). Angepasste Taktlängen und Videos aus v0.17 und v0.18 funktionieren weiter.
+
+## v0.18: Country-Anschlag in kleinen Schritten, Videos ohne Mittippen
 
 - **Eigener Weg für die Anschlaghand** (Karte auf der Kurs-Seite, Kachel unter Werkzeuge): neun Schritte zu zwei bis vier Minuten.
   1. Boom: nur der Daumen, eine Saite, ohne Griff. 2. Chick: nur die Finger. 3. Beides ohne Takt, die App wartet. 4. In Zeitlupe, ein Schlag alle zwei Zählzeiten. 5. Boom-Chick im Takt auf Em. 6. Andere Griffe, andere Basssaite. 7. Mit Griffwechsel, die 4 davor ist frei zum Umgreifen. 8. Erster Song. 9. Wechselbass.
@@ -236,7 +248,7 @@ Alles wird auf dem Gerät ausgewertet, gesendet wird nichts. Aufnahmen speichert
 | `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Uhr zwischen Videozeit und Zählzeit |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/backup.js` | Sicherung als Datei, automatische Kopien, Zusammenführen zweier Geräte ohne Doppelzählung, WAV und ZIP für „Das war richtig“ |
-| `src/align.js` | Bekannte Akkordfolge an eine Aufnahme legen (Halb-Takt-Raster, Viterbi mit Dauern), Tempo, Tonart-Versatz und Taktlängen schätzen, Prüfregel gegen falsche Songs. `A.Live` findet die Stelle schon beim Mithören |
+| `src/listen.js`, `model/btc.bin` | Akkorde aus einer Aufnahme heraushören: Abtastrate, Konstante-Q-Analyse, Akkord-Netz mit 8-Bit-Gewichten, Tempo, Betonungen, Takte, Kapo und Griffnamen. Läuft als Web Worker. `tools/export_chordnet.py` packt die Gewichte ohne PyTorch |
 | `src/qr.js` | QR-Code als SVG (Byte-Modus, Fehlerkorrektur M, Version 1–10) für „Auf anderem Gerät öffnen“ |
 | `src/app.js`, `src/ui.js`, `src/style.css` | Oberfläche |
 
@@ -250,7 +262,7 @@ node test/run_dsp.js                   # Erkennung offline prüfen
 node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v zeigt die Griffe pro Stufe)
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
 node test/run_backup.js                # Sicherung: zusammenführen, doppelt laden, beschädigte Stände, ZIP
-node test/run_align.js                 # Takte am Original: alle Songs, Abgleich, falsche Songs, Mithören live
+node test/run_listen.js                # Akkorde heraushören: Tempo, 3/4 oder 4/4, Kapo, Sprünge im Video, unbekannte Songs, Rauschen (-v zeigt Werte)
 node test/run_groove.js                # Country-Anschlag: Schritte, Tempo-Leiter mit erdachten Spielern, Tipps, Bass oder Schlag
 python3 test/umstieg.py                # Fortschritt aus echten alten Versionen (aus der Git-Geschichte) übernehmen, dazu 60 beschädigte Stände; vor jedem Release laufen lassen
 python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
@@ -258,8 +270,9 @@ node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und 
 python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
 python3 test/e2e.py neustart           # QR-Code (mit OpenCV gelesen), Link mit ?start=neu, Kurs von vorn beginnen
-python3 test/e2e.py sichern training stimmen verstimmt mine klang_song richtig zuhoeren   # Szenarien zu v0.17
-python3 test/e2e.py anschlag country video youtube   # Szenarien zu v0.18: virtueller Spieler für den Anschlag, Video mit simulierter Aufnahme
+python3 test/e2e.py sichern training stimmen verstimmt mine klang_song richtig   # Szenarien zu v0.17
+python3 test/e2e.py anschlag country   # Szenarien zu v0.18: virtueller Spieler für den Anschlag
+python3 test/e2e.py video youtube      # Szenarien zu v0.19: Anhören mit simulierter Aufnahme, anderer Song, abgebrochen, zu leise, eigener Song
 node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
 node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen
 node test/eval_klang.js --real <Guitar_Only> --mix <schlagzeug.wav> --mixdb -6   # Klang-Check, auch mit Band aus dem Lautsprecher
@@ -272,9 +285,13 @@ Die beiden Datensätze liegen nicht im Repo: „Guitar Only“ (Osmalskyj u. a. 
 
 - **v1.0, was noch fehlt:**
   - **Test mit echter Nylon-Gitarre am iPhone:** Beim Üben „Das war richtig“ antippen, wenn die App etwas überhört, und die Aufnahmen unter „Ich“ teilen. Damit wird die Erkennung auf Gitarre, iPhone-Mikrofon und Raum abgestimmt. Bisher ist sie nur an fremden Aufnahmen gemessen. Dasselbe gilt für Boom und Chick.
-  - **Videos mit echten Songs prüfen:** Das Mithören ist bisher nur an simulierten Aufnahmen gemessen, noch nicht am iPhone mit echtem YouTube-Ton.
+  - **Videos am iPhone prüfen:** Das Heraushören ist an 14 echten Aufnahmen mit nachgebildetem Handy-Klang gemessen, noch nicht mit echtem YouTube-Ton am iPhone. Stimmen die Akkorde nicht, hilft „Bericht teilen“ unter „Ändern“ (Messwerte ohne Ton).
   - **Level 4 „Fingerpicking & Travis“** mit Zupfmustern (Travis, Pinch), dazu gezupfte Fassungen wie bei Lady May.
   - **Schriften lokal** statt von Google: läuft dann komplett offline und lädt nichts von fremden Servern.
   - **Bedienungshilfen:** VoiceOver-Beschriftungen überall, Kontraste nach WCAG AA, größere Schrift aus den iOS-Einstellungen.
-  - **Song-Editor:** eigene und mitgelieferte Songs von Hand korrigieren (Teile, Akkorde, Tempo, Kapo). Taktlängen gleicht die App seit v0.17 am Original ab.
+  - **Song-Editor:** eigene und mitgelieferte Songs von Hand korrigieren (Teile, Akkorde, Tempo, Kapo). Für Videos hört die App die Takte seit v0.19 selbst heraus.
 - **Danach (1.x):** Level 5 „Licks & Intros“ und Level 6 „Volle Barrés“, AirPods-Kalibrierung, automatischer Sync zwischen iPhone und iPad (bisher über die Sicherungsdatei), weitere Songs.
+
+## Fremde Bestandteile
+
+- `model/btc.bin`: Akkord-Netz aus „A Bi-Directional Transformer for Musical Chord Recognition“ (Park, Choi, Jeon, Kim, Park; ISMIR 2019), github.com/jayg996/BTC-ISMIR19, Gewichte auf 8 Bit gerundet. MIT-Lizenz, Copyright (c) 2019 Jonggwon Park, Text in `model/LICENSE-BTC.txt`.

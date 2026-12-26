@@ -86,7 +86,7 @@
     for (const s of b.songs || []) if (!o.songs.some(x => x.id === s.id)) o.songs.push(clone(s));
     o.paths = Object.assign({}, clone(b.paths), clone(a.paths));
     o.tempo = Object.assign({}, b.tempo, a.tempo);
-    o.yt = mapBy(a.yt, b.yt, (x, y) => { if (!x || !y) return clone(x || y); const n = q => (q.map || []).length + (q.auto && q.auto.p ? q.auto.p.length : 0); return clone(n(y) > n(x) ? y : x); });
+    o.yt = mapBy(a.yt, b.yt, (x, y) => { if (!x || !y) return clone(x || y); const n = q => (q.own && q.own.b ? (q.own.part ? 5e3 : 1e4) + q.own.b.length : 0) + (q.map || []).length + (q.auto && q.auto.p ? q.auto.p.length : 0); return clone(n(y) > n(x) ? y : x); });
     o.fix = mapBy(a.fix, b.fix, (x, y) => { if (!x || !y) return clone(x || y); return clone(num(y.at) > num(x.at) ? y : x); });
     o.festigen = mapBy(a.festigen, b.festigen, (x, y) => { if (!x || !y) return clone(x || y); return Object.assign({}, clone(y), clone(x), x.done || y.done ? { done: true } : {}); });
     // Country-Anschlag: je Schritt und je Übung gilt der bessere Stand

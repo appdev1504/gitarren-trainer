@@ -56,4 +56,8 @@ t('ZIP mit WAV ist lesbar', () => {
   const out = require('child_process').execFileSync('python3', ['-I', '-c', 'import zipfile,sys,wave,io\nz=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None\nw=wave.open(io.BytesIO(z.read("klang/D 1.wav")))\nprint(z.read("daten.json").decode(), w.getframerate(), w.getnframes())', f], { encoding: 'utf8' }).trim();
   assert.strictEqual(out, '{"a":"ä"} 48000 480');
 });
+t('Video: gehörte Akkorde schlagen ältere Abgleiche, ganz gehört schlägt halb gehört', () => {
+  const w = (n, part) => ({ v: 'x', own: { b: Array(n).fill('G'), t: Array(n).fill(0), part } }), X = { yt: { s: { v: 'x', map: Array(40).fill([0, 0]) }, t: w(20, 60), u: w(70) } }, Z = { yt: { s: w(30), t: w(90), u: { v: 'x' } } };
+  for (const m of [B.merge(X, Z), B.merge(Z, X)]) { assert.strictEqual(m.yt.s.own.b.length, 30); assert.strictEqual(m.yt.t.own.b.length, 90); assert.strictEqual(m.yt.u.own.b.length, 70); }
+});
 console.log(`Sicherung: ${n} Prüfungen ok${process.exitCode ? ', mit Fehlern' : ''}`);

@@ -709,15 +709,13 @@
     },
     {
       id: 'old-habits', title: 'Old Habits', artist: 'Hank Williams Jr.', group: 'Hank Williams Jr.', year: '1980', key: 'D', capo: 0,
-      bpm: 106, beats: 4, groove: 'ballad', pattern: 'h', approx: true,
-      tip: 'Das D7 führt jedes Mal zum G. Gut, um Septakkorde zu üben.',
+      bpm: 106, beats: 3, groove: 'waltz', pattern: 'w', approx: true,
+      tip: 'Ein Dreivierteltakt: Zähl 1, 2, 3 und schlag auf der 1. Das D7 führt jedes Mal zum G.',
       sections: [
-        { name: 'Intro', lines: ['D G A7 D'] },
-        { name: 'Strophe 1', lines: ['D D7 G:2', 'A7:2 D:2', 'D D7 G:2', 'A7:2 D:2'] },
-        { name: 'Strophe 2', lines: ['D D7 G:2', 'A7:2 D:2', 'D D7 G:2', 'A7:2 D:2'] },
-        { name: 'Refrain', lines: ['G:2 D:2', 'A7:2 D D7', 'G:2 D:2', 'A7:2 D:2'] },
-        { name: 'Zwischenspiel', lines: ['D D7 G:2', 'A7:2 D:2'] },
-        { name: 'Refrain', lines: ['G:2 D:2', 'A7:2 D D7', 'G:2 D:2', 'A7:2 D:2'] },
+        { name: 'Intro', lines: ['G:4', 'A7:2 D:2'] },
+        { name: 'Strophe 1', lines: ['D:2 D7:2 G:4', 'A7:4 D:4', 'D:2 D7:2 G:4', 'A7:4 D:4'] },
+        { name: 'Strophe 2', lines: ['D:2 D7:2 G:4', 'A7:4 D:4', 'D:2 D7:2 G:4', 'A7:4 D:4'] },
+        { name: 'Refrain', lines: ['G:4 D:4', 'A7:4 D:2 D7:2', 'G:4 D:4', 'A7:4 D:4'] },
         { name: 'Schluss', lines: ['A7:2 D:2'] }
       ]
     },

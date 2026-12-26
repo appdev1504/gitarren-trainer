@@ -1,5 +1,5 @@
 """Ende-zu-Ende: echte Seite in Chrome, Mikrofon = WAV-Datei. python3 test/e2e.py [szenario]"""
-import os, json, sys, time, subprocess, traceback
+import os, json, re, sys, time, subprocess, traceback
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -727,6 +727,7 @@ YT_FAKE = """window.__ytFake = { Player: class {
   now() { return this.st === 1 ? this.t + (performance.now() - this.at) / 1000 * this.rate : this.t; }
   getCurrentTime() { return this.now(); }
   getDuration() { return window.__ytDur || 0; }
+  getVideoData() { return { title: window.__ytTitle || "" }; }
   playVideo() { this.t = this.now(); this.at = performance.now(); this.st = 1; this.o.events.onStateChange({ data: 1 }); }
   pauseVideo() { this.t = this.now(); this.at = performance.now(); this.st = 2; this.o.events.onStateChange({ data: 2 }); }
   seekTo(x) { this.t = x; this.at = performance.now(); }
@@ -753,13 +754,13 @@ def youtube(p):
         r['bad_link_kept'] = pg.locator('.ytlink input').count()
         r['suche'] = pg.locator('.pad a[href*="youtube.com/results"], .swb a[href*="youtube.com/results"]').first.get_attribute('href')
         pg.locator('.ytlink input').fill('https://youtu.be/AbCdEfGhIjK?si=test'); pg.wait_for_timeout(900)
-        r['oeffnet_gleich'] = [pg.locator('.player.yt').count(), pg.locator('.player .msg').inner_text()]
+        r['oeffnet_gleich'] = [pg.locator('.hearv').count(), pg.locator('.hmsg').inner_text()]
         shot(pg, f'y_{tag}_erstes')
-        pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(500)
+        pg.locator('.hearv [data-close]').first.click(); pg.wait_for_timeout(500)
         r['card'] = pg.locator('.ytcard b').inner_text()
         r['saved_id'] = pg.evaluate("GTApp.st().yt['neon-moon'].v")
         shot(pg, f'y_{tag}_song')
-        # Von Hand mittippen, falls das Mithören nicht klappt
+        # Von Hand mittippen, falls das Anhören nicht klappt
         pg.locator('[data-ytmore]').click(); pg.wait_for_timeout(350); r['aendern'] = pg.locator('.ov.in .hl b').all_inner_texts(); shot(pg, f'y_{tag}_aendern')
         pg.locator('[data-m="tipp"]').click(); pg.wait_for_timeout(700)
         r['host'] = pg.evaluate("window.__ytOpts.host")
@@ -2254,7 +2255,7 @@ def original(pg, sid, tmp, wrong=False):
     import numpy as np
     sys.path.insert(0, os.path.join(ROOT, 'test'))
     import gen_audio as G
-    ch = pg.evaluate(f"(() => {{ const c = GTApp.chartOf(GTApp.findSong('{sid}')); return {{ bpm: c.bpm, ev: c.ev.map(e => [e.c, e.b]), secs: c.secs, total: c.total }}; }})()")
+    ch = pg.evaluate(f"(() => {{ const s = GTApp.findSong('{sid}'), t = GTApp.timeline(s, 0); return {{ bpm: s.bpm, ev: t.events.map(e => [e.c, e.dur]) }}; }})()")
     per = len(ch['ev']) // 2; add = {1: 4, 4: 4}          # in jeder Strophe: 2. und 5. Akkord einen Takt länger
     spb = 60 / (ch['bpm'] * 1.03); t = 2.0; true = []
     seq = [(c, beats + add.get(i % per, 0)) for i, (c, beats) in enumerate(ch['ev'])] if not wrong else [(c, b2) for c, b2 in zip(['Em', 'A7', 'Bm', 'Em', 'F', 'Am', 'E', 'B7', 'Em', 'A', 'Bm', 'F'], [8, 4, 12, 6, 8, 6, 8, 10, 4, 8, 12, 8])]
@@ -2271,7 +2272,7 @@ def orig_page(b, sid, yt=None):
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True)
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
-    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.18', yt: %s, stages: {'%s:griffe': {stars: 3, plays: 2}}, settings:{latencyMeasured:true, latency:0.02}})); }" % (json.dumps(yt or {}), sid))
+    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.19', yt: %s, stages: {'%s:griffe': {stars: 3, plays: 2}}, settings:{latencyMeasured:true, latency:0.02}})); }" % (json.dumps(yt or {}), sid))
     pg.add_init_script(MIC_PATCH); pg.add_init_script(YT_FAKE)
     # Rechnet wirklich der Hintergrund-Prozess? Seine Antworten mitzählen
     pg.add_init_script("(() => { const W = Worker; window.__bg = []; window.Worker = class extends W { constructor(...a) { super(...a); this.addEventListener('message', e => window.__bg.push(e.data ? 'ok' : 'leer')); this.addEventListener('error', e => window.__bg.push('Fehler ' + e.message)); } }; })()")
@@ -2279,92 +2280,93 @@ def orig_page(b, sid, yt=None):
     return pg, errs
 
 
-def zuhoeren(p):
-    # v0.17: Takte am Original, wenn der Song auf einem anderen Gerät läuft (ohne Video)
-    tmp = os.path.join(ROOT, 'test/e2e/tmp_orig.wav'); sid = 'wabash-cannonball'
-    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav')); pg, errs = orig_page(b, sid); r = {}
-    ch, seq, true, dur = original(pg, sid, tmp)
-    pg.evaluate(f"GTApp.openListen(GTApp.findSong('{sid}'))"); pg.wait_for_timeout(400); start_mic(pg); pg.wait_for_timeout(300)
-    pg.locator('[data-lgo]').click(); pg.evaluate(FEEDNOW, '/test/e2e/tmp_orig.wav'); pg.wait_for_timeout(int(dur * 1000))
-    t0 = time.time(); pg.locator('[data-lend]').click(); pg.locator('.listen .step.done').wait_for(timeout=40000); r['rechenzeit_s'] = round(time.time() - t0, 1)
-    r['ergebnis'] = pg.locator('.listen .step.done').inner_text().replace('\n', ' | ')[:420]; shot(pg, 'zuhoeren_ergebnis')
-    pg.locator('[data-lsave]').click(); pg.wait_for_timeout(500)
-    r['stimmt'] = pg.evaluate(f"GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])") == [[c, b2] for c, b2 in seq]
-    r['errors'] = errs[:5]; b.close(); os.remove(tmp)
-    results['zuhoeren'] = r
+def gehoert(own, seq, true, dur, cap):
+    """Anteil der Zeit, in der der gehörte Akkord stimmt (Grundton und Dur/Moll, klingend). own: Ergebnis der App, cap: Kapo der Aufnahme"""
+    N = {'C': 0, 'Db': 1, 'C#': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'Ab': 8, 'G#': 8, 'A': 9, 'Bb': 10, 'B': 11}
+    def snd(c, k):
+        m = re.match(r'([A-G][b#]?)(m(?!aj))?', c)
+        return None if c == 'N.C.' else ((N[m.group(1)] + k) % 12, bool(m.group(2)))
+    ok = n = 0; ends = own['t'][1:] + [own['end']]
+    for i, b in enumerate(own['b']):
+        T = (ends[i] - own['t'][i]) / own['m']; a = 0
+        for x in b.split(' '):
+            c, _, z = x.partition(':'); z = int(z) if z else own['m']
+            for q in range(int(own['t'][i] * 10 + a * T * 10), int(own['t'][i] * 10 + (a + z) * T * 10)):
+                k = [j for j, w in enumerate(true) if w <= q / 10]
+                if k and not any(abs(w - q / 10) < 0.35 for w in true) and q / 10 < dur - 3: n += 1; ok += snd(c, own['capo']) == snd(seq[k[-1]][0], cap)
+            a += z
+    return round(ok / max(1, n), 3)
 
 
 def video(p):
-    # v0.18: Link einfügen, Video starten, fertig. GuitarPal hört beim ersten Abspielen mit, zeigt die Akkorde schon währenddessen
-    # und speichert den Abgleich am Ende. Dazu: falsches Video wird abgelehnt, zu früh geschlossen speichert nichts.
-    out = {}; tmp = os.path.join(ROOT, 'test/e2e/tmp_orig.wav'); sid = 'wabash-cannonball'
-    CH = f"GTApp.chartOf(GTApp.findSong('{sid}')).ev.map(e => [e.c, e.b])"
-    for tag, wrong in [('richtig', False), ('grob', False), ('falsches_video', True), ('abgebrochen', False)]:
+    # v0.19: Link einfügen, Video einmal laufen lassen, fertig. GuitarPal hört die Akkorde aus dem Video heraus und lehnt keinen Link mehr ab
+    out = results['video'] = {}; tmp = os.path.join(ROOT, 'test/e2e/tmp_orig.wav'); sid = 'wabash-cannonball'
+    wait = lambda pg, t0, lim: pg.wait_for_timeout(max(0, int((lim - (time.time() - t0)) * 1000)))
+    for tag, wrong in [('richtig', False), ('anderer_song', True), ('halb', False), ('abgebrochen', False), ('leise', False), ('neu', True)]:
         b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav')); pg, errs = orig_page(b, sid); r = {}
-        ch, seq, true, dur = original(pg, sid, tmp, wrong)
-        pg.evaluate(f"window.__ytDur = {dur}; GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
-        pg.evaluate("document.querySelector('.ytlink').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(200)
-        if tag == 'richtig': shot(pg, 'video_link')
-        if tag == 'grob': pg.evaluate("GTAlign.trust = () => false")      # brauchbar, aber nicht sicher
-        pg.locator('.ytlink input').fill('https://www.youtube.com/watch?v=AbCdEfGhIjK'); pg.wait_for_timeout(900)
-        r['hinweis'] = pg.locator('.player .msg').inner_text(); r['mikro_an'] = pg.evaluate("GTAudio.on")
-        pg.evaluate(FEEDVID, '/test/e2e/tmp_orig.wav'); t0 = time.time()
-        msgs = []; ok = n = 0; first = None
-        lim = dur if tag != 'abgebrochen' else 14
-        while time.time() - t0 < lim - 0.6:
-            pg.wait_for_timeout(300)
-            x = pg.evaluate("[document.querySelector('.player .msg').textContent, document.querySelector('.pnow .cname').textContent, window.__ytLast.getCurrentTime()]")
-            if not msgs or msgs[-1][1] != x[0]: msgs.append([round(x[2]), x[0]])
-            if x[0].startswith('Gefunden') and first is None: first = round(x[2], 1); shot(pg, 'video_gefunden_' + tag)
-            if first is not None and not wrong:
-                now = [i for i, w in enumerate(true) if w <= x[2]]
-                if now and not any(abs(w - x[2]) < 0.45 for w in true): n += 1; ok += x[1].replace('mini', '').strip() == seq[now[-1]][0]
-        r['meldungen'] = msgs[:8]; r['eingerastet_s'] = first; r['live_richtig'] = f'{ok}/{n}'
-        if tag == 'abgebrochen':
-            pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(700)
-            r['toast'] = pg.evaluate("(document.getElementById('toast') || {}).textContent || ''")
-            r['gespeichert'] = pg.evaluate(f"!!GTApp.st().yt['{sid}'].auto"); r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
-            r['song_unveraendert'] = pg.evaluate(CH) == ch['ev']
+        ch, seq, true, dur = original(pg, sid, tmp, wrong); key = sid
+        pg.evaluate(f"window.__ytDur = {dur}; window.__ytTitle = 'Test Band - Mein Lied (Official Video) [HD]'")
+        if tag == 'neu':
+            pg.evaluate("GTApp.go('songs')"); pg.wait_for_timeout(300); shot(pg, 'video_songseite')
         else:
-            t1 = time.time(); pg.evaluate("window.__ytLast.o.events.onStateChange({ data: 0 })")
-            pg.locator('.player .psheet.result:not([hidden])').wait_for(timeout=45000); r['rechenzeit_s'] = round(time.time() - t1, 1); r['hintergrund'] = pg.evaluate("window.__bg")
-            r['ergebnis'] = pg.locator('.player .psheet').inner_text().replace('\n', ' | ')[:330]; pg.wait_for_timeout(200); shot(pg, 'video_' + tag)
-            if wrong:
-                r['nichts_gespeichert'] = pg.evaluate(f"[!!GTApp.st().yt['{sid}'].auto, Object.keys(GTApp.st().fix).length]")
-                pg.locator('[data-lother]').click(); pg.wait_for_timeout(500); r['feld_wieder_da'] = pg.locator('.ytlink input').count(); r['song_unveraendert'] = pg.evaluate(CH) == ch['ev']
-            elif tag == 'grob':
-                r['blatt_unveraendert'] = [pg.evaluate(CH) == ch['ev'], pg.evaluate("Object.keys(GTApp.st().fix).length")]
-                sy = pg.evaluate(f"GTApp.ytSyncOf(GTApp.findSong('{sid}')).map"); r['fehler_s'] = [round(m[0] - w, 2) for m, w in zip(sy, true)]
-                pg.locator('[data-lplay]').click(); pg.wait_for_timeout(900); r['mitspielen'] = [pg.locator('.player .msg').inner_text(), pg.evaluate("GTAudio.on")]
-                pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(500); r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
-                pg.locator('[data-ytmore]').click(); pg.wait_for_timeout(350); pg.locator('[data-m="neu"]').click(); pg.wait_for_timeout(900); r['neu'] = [pg.locator('.player .msg').inner_text(), pg.evaluate("GTAudio.on")]
-                # Mikrofon bleibt stehen, während das Video läuft: Hinweis statt endlosem „Hört mit …“
-                pg.evaluate("GTAudio.ctx.resume = () => Promise.resolve(); GTAudio.ctx.suspend(); window.__ytLast.playVideo()"); pg.wait_for_timeout(5600); r['mikro_steht'] = pg.locator('.player .msg').inner_text()
+            pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+        if tag == 'richtig': shot(pg, 'video_link')
+        pg.locator('.ov .ytlink input' if tag != 'neu' else '.ytlink input').first.fill('https://www.youtube.com/watch?v=AbCdEfGhIjK'); pg.wait_for_timeout(900)
+        r['hinweis'] = pg.locator('.hmsg').inner_text(); r['mikro_an'] = pg.evaluate("GTAudio.on")
+        if tag == 'leise': pg.evaluate("window.__micIn.gain.value = 0.0003")
+        pg.evaluate(FEEDVID, '/test/e2e/tmp_orig.wav'); t0 = time.time()
+        if tag == 'abgebrochen':
+            wait(pg, t0, 9); pg.locator('.hearv [data-close]').first.click(); pg.wait_for_timeout(1500)
+            r['gespeichert'] = pg.evaluate(f"!!GTApp.st().yt['{sid}'].own"); r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
+        elif tag == 'halb':
+            wait(pg, t0, 34); pg.locator('.hearv [data-close]').first.click(); pg.wait_for_timeout(3500)
+            r['toast'] = pg.evaluate("(document.getElementById('toast') || {}).textContent || ''"); own = pg.evaluate(f"GTApp.st().yt['{sid}'].own"); r['bis'] = own and own.get('part')
+            r['richtig'] = own and gehoert(own, seq, true, 34, 2); r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
+        else:
+            if tag == 'leise': wait(pg, t0, 8); r['hinweis_leise'] = pg.locator('.hmsg').inner_text()
+            if tag == 'richtig': wait(pg, t0, 20); r['live'] = pg.locator('.hrow').inner_text().replace('\n', ' '); shot(pg, 'video_hoert')
+            wait(pg, t0, dur if tag != 'leise' else 26)
+            if tag == 'anderer_song': pg.locator('[data-hend]').click()
+            else: pg.evaluate("window.__ytLast.o.events.onStateChange({ data: 0 })")
+            t1 = time.time(); pg.locator('.hres').wait_for(timeout=45000); r['rechenzeit_s'] = round(time.time() - t1, 1); r['hintergrund'] = pg.evaluate("window.__bg.length > 3")
+            r['ergebnis'] = pg.locator('.hres').inner_text().replace('\n', ' | ')[:330]; pg.wait_for_timeout(250); shot(pg, 'video_' + tag)
+            if tag == 'leise':
+                r['gespeichert'] = pg.evaluate(f"!!GTApp.st().yt['{sid}'].own"); pg.locator('[data-h="neu"]').click(); pg.wait_for_timeout(900); r['nochmal'] = pg.locator('.hmsg').inner_text()
+                # Mikrofon bleibt stehen, während das Video läuft: Hinweis statt endlosem „Hört zu …“
+                pg.evaluate("GTAudio.ctx.resume = () => Promise.resolve(); GTAudio.ctx.suspend(); window.__ytLast.playVideo()"); pg.wait_for_timeout(5600); r['mikro_steht'] = pg.locator('.hmsg').inner_text()
+            elif tag == 'neu':
+                r['titel'] = [pg.locator('.hres [data-f="title"]').input_value(), pg.locator('.hres [data-f="artist"]').input_value()]
+                pg.locator('[data-hsave]').click(); pg.wait_for_timeout(900); shot(pg, 'video_neu_song')
+                x = pg.evaluate("(() => { const s = GTApp.st().songs[0]; return [s.id, s.title, s.artist, s.source, s.beats, s.bpm, s.capo, s.key, s.sections.length, Object.keys(GTApp.st().yt).length]; })()"); r['song'] = x[1:]
+                own = pg.evaluate(f"GTApp.st().yt['{x[0]}'].own"); r['richtig'] = gehoert(own, seq, true, dur, 2); r['etappen'] = pg.locator('.stg b').all_inner_texts()
+                pg.locator('[data-ytplay]').click(); pg.wait_for_timeout(900); r['mitspielen'] = pg.locator('.pmeta').inner_text(); pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(400)
+                pg.locator('.ov [data-close]').last.click(); pg.wait_for_timeout(400); pg.reload(); pg.wait_for_timeout(700); r['nach_neustart'] = pg.evaluate("GTApp.st().songs.map(s => s.title)")
+                pg.evaluate("GTApp.go('songs')"); pg.wait_for_timeout(300); pg.locator('button:has-text("Meine Songs")').first.click(); pg.wait_for_timeout(300); r['liste'] = pg.locator('body').inner_text().count('Mein Lied')
             else:
-                r['takte_stimmen'] = pg.evaluate(CH) == [[c, b2] for c, b2 in seq]
-                sy = pg.evaluate(f"GTApp.ytSyncOf(GTApp.findSong('{sid}')).map"); r['fehler_s'] = [round(m[0] - w, 2) for m, w in zip(sy, true)]
-                r['etappen_bleiben'] = pg.evaluate(f"GTApp.st().stages['{sid}:griffe']")
-                pg.locator('[data-lplay]').click(); pg.wait_for_timeout(900)
-                r['mitspielen'] = [pg.locator('.player .msg').inner_text(), pg.locator('.pmeta').inner_text(), pg.evaluate("GTAudio.on")]
+                own = pg.evaluate(f"GTApp.st().yt['{sid}'].own"); r['richtig'] = gehoert(own, seq, true, dur, 2 if not wrong else 2); r['takt'] = [own['m'], own['bpm'], own['capo'], own['fit'], len(own['b'])]
+                r['blatt_unveraendert'] = pg.evaluate(f"GTApp.timeline(GTApp.findSong('{sid}'), 0).events.map(e => [e.c, e.dur])") == ch['ev']; r['etappen_bleiben'] = pg.evaluate(f"GTApp.st().stages['{sid}:griffe']")
+                pg.locator('[data-h="play"]').click(); pg.wait_for_timeout(1300); r['mitspielen'] = [pg.locator('.pmeta').inner_text(), pg.evaluate("GTAudio.on")]
                 pg.evaluate("window.__ytLast.playVideo()"); got = []
-                for q in [0, 3, 6, 9]:
-                    pg.evaluate(f"window.__ytLast.seekTo({true[q] + 0.8})"); pg.wait_for_timeout(350); got.append([pg.locator('.pnow .cname').inner_text().replace('mini', '').strip(), seq[q][0]])
-                r['akkorde'] = got; shot(pg, 'video_mitspielen')
+                for q in [1, 3, 6, 9]:
+                    pg.evaluate(f"window.__ytLast.seekTo({true[q] + 1.2})"); pg.wait_for_timeout(350); got.append([pg.locator('.pnow .cname').inner_text().replace('mini', '').strip(), seq[q][0]])
+                r['akkorde'] = got; shot(pg, 'video_mitspielen_' + tag)
                 pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(500); r['karte'] = pg.locator('.ytcard').inner_text().replace('\n', ' | ')
-                pg.reload(); pg.wait_for_timeout(700); r['nach_neustart'] = pg.evaluate(CH) == [[c, b2] for c, b2 in seq]
-                pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500); pg.locator('[data-unfix]').click(); pg.wait_for_timeout(300); pg.locator('.ov.in').last.locator('[data-ok]').click(); pg.wait_for_timeout(400)
-                r['zurueckgesetzt'] = pg.evaluate(CH) == ch['ev']
+                if own['capo']:
+                    pg.locator('[data-ytmore]').click(); pg.wait_for_timeout(350); pg.locator('[data-m="kapo"]').click(); pg.wait_for_timeout(400); r['ohne_kapo'] = pg.locator('.ytcard small').inner_text()
+                pg.reload(); pg.wait_for_timeout(700); r['nach_neustart'] = pg.evaluate(f"GTApp.ytSyncOf(GTApp.findSong('{sid}')).map.length")
         r['errors'] = errs[:5]; out[tag] = r; b.close()
     os.remove(tmp)
-    # Video darf nicht eingebettet werden: verständlich sagen und gleich zum nächsten Link
+    # Video darf nicht eingebettet werden: verständlich sagen und gleich zum nächsten Link. Danach: Akkord-Netz nicht ladbar
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav')); pg, errs = orig_page(b, sid); r = {}
     pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
-    pg.locator('.ytlink input').fill('https://youtu.be/AbCdEfGhIjK'); pg.wait_for_timeout(900)
-    r['ruhige_leiste'] = [pg.locator('.player [data-loop]').count(), pg.locator('.player [data-set]').count(), pg.locator('.player [data-tempo]').is_visible()]
+    pg.locator('.ov .ytlink input').fill('https://youtu.be/AbCdEfGhIjK'); pg.wait_for_timeout(900)
     pg.evaluate("window.__ytLast.o.events.onError({ data: 150 })"); pg.wait_for_timeout(300)
-    r['text'] = pg.locator('.player .psheet').inner_text().replace('\n', ' | '); shot(pg, 'video_gesperrt')
-    pg.locator('[data-lother]').click(); pg.wait_for_timeout(500); r['feld_wieder_da'] = pg.locator('.ytlink input').count(); r['errors'] = errs[:5]
-    b.close(); out['gesperrt'] = r
+    r['text'] = pg.locator('.hres').inner_text().replace('\n', ' | '); shot(pg, 'video_gesperrt')
+    pg.locator('[data-h="weg"]').click(); pg.wait_for_timeout(500); r['feld_wieder_da'] = pg.locator('.ov .ytlink input').count(); r['errors'] = errs[:5]; b.close(); out['gesperrt'] = r
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav')); pg, errs = orig_page(b, sid); r = {}
+    pg.route('**/model/**', lambda q: q.abort()); pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
+    pg.locator('.ov .ytlink input').fill('https://youtu.be/AbCdEfGhIjK'); pg.wait_for_timeout(1200); r['text'] = pg.locator('.hmsg').inner_text()
+    pg.unroute('**/model/**'); pg.locator('.hearv [data-close]').first.click(); pg.wait_for_timeout(500); pg.locator('[data-ytplay]').click(); pg.wait_for_timeout(900); r['danach'] = pg.locator('.hmsg').inner_text(); b.close(); out['ohne_netz'] = r
     results['video'] = out
 
 
@@ -2419,7 +2421,7 @@ def sichern(p):
     b.close()
     results['sichern'] = r
 
-SCEN = {'anschlag': anschlag, 'video': video, 'sichern': sichern, 'zuhoeren': zuhoeren, 'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
+SCEN = {'anschlag': anschlag, 'video': video, 'sichern': sichern, 'richtig': richtig, 'country': country, 'klang_song': klang_song, 'verstimmt': verstimmt, 'training': training, 'stimmen': stimmen, 'mine': mine, 'coe': coe, 'strait': strait, 'tempo': tempo, 'station': station, 'pfad': pfad, 'einmessen': einmessen, 'klang': klang, 'runden': runden, 'neustart': neustart, 'timing': timing, 'v10': v10, 'quer10': quer10, 'quer': quer, 'anfang': anfang, 'ux': ux, 'youtube': youtube, 'schleife': schleife, 'stufen': stufen, 'geraete': geraete, 'lernpfad': lernpfad, 'songweg_run': songweg_run, 'yousician': yousician, 'sheet': sheet, 'chair': chair, 'import_sheet': import_sheet, 'tour': tour, 'lesson_em': lesson_em, 'lesson_notes': lesson_notes, 'player_wait': player_wait, 'player_play': player_play, 'rhythm': rhythm, 'import': importer}
 try:
     with sync_playwright() as p:
         for name in (sys.argv[1:] or SCEN.keys()):
