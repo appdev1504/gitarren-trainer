@@ -192,15 +192,16 @@
         play(inBar === 0 ? B.clickHi : B.click, t, 1, bus.click);
         return;
       }
-      if (o.click) play(inBar === 0 ? B.clickHi : B.click, t, 0.8, bus.click);
+      if (o.click || (o.tick && o.tick(b))) play(inBar === 0 ? B.clickHi : B.click, t, 0.8, bus.click);
       const ev = this.eventAt(b);
       // Country-Anschlag: einzelne Schläge der App. off = nach so vielen Zählzeiten abdämpfen, damit das Mikrofon beim
       // nächsten eigenen Schlag nur die eigene Gitarre hört
       if (o.part) for (const h of o.part(b) || []) {
-        const g = ctx.createGain();
+        const g = ctx.createGain(), th = t + (h.dt || 0) * spb;
         g.connect(this.out);
-        if (h.off) { g.gain.setValueAtTime(1, t); g.gain.setTargetAtTime(0, Math.max(t + 0.1, t + h.off * spb - 0.1), 0.025); }
-        if (h.k === 'b') S.note(h.midi[0], t, 0.75, g); else S.strum(h.midi, t, 'down', 0.42, 0.014, g);
+        if (h.off) { g.gain.setValueAtTime(1, th); g.gain.setTargetAtTime(0, Math.max(th + 0.09, th + h.off * spb - 0.09), 0.025); }
+        if (h.k === 'b' && !h.fat) S.note(h.midi[0], th, 0.75, g);
+        else S.strum(h.midi, th, h.dir || 'down', h.k === 'b' ? 0.56 : h.dir === 'up' ? 0.32 : 0.46, h.k === 'b' ? 0.014 : 0.01, g);
       }
       if (o.drums && o.groove !== 'click') {
         const g = o.groove;
@@ -246,9 +247,11 @@
           for (const h of o.patHits) {
             if (Math.floor(h.at) !== inBar) continue;
             const dt = (h.at - inBar) * spb;
-            if (h.k === 'b') S.note(ev.midi[0], t + dt, 0.55, out);
+            const nLow = Math.max(1, ev.midi.length - 3);
+            if (h.k === 'b' && h.fat) S.strum(ev.midi.slice(0, nLow), t + dt, 'down', 0.5, 0.014, out);
+            else if (h.k === 'b') S.note(ev.midi[0], t + dt, 0.55, out);
             // Aufschlag: nur die dünnen Saiten und etwas leiser, wie bei echten Spielern
-            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (/^bc/.test(o.pattern) || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
+            else S.strum(h.k === 'b' ? ev.midi.slice(0, 1) : (/^dd/.test(o.pattern) ? ev.midi.slice(-3) : /^bc/.test(o.pattern) || h.dir === 'up' ? ev.midi.slice(-4) : ev.midi), t + dt, h.dir || 'down', h.dir === 'up' ? 0.32 : 0.42, 0.016, out);
           }
         }
       }

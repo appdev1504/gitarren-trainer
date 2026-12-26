@@ -3,7 +3,7 @@
   'use strict';
   const T = GTTheory, R = GTRecog, DATA = GTData, AR = GTArrange, PR = GTParser, S = GTSynth, A = GTAudio, U = GTUI, YTM = GTYT, QR = GTQR, BK = GTBackup, HL = GTListen, GR = GTGroove;
   const { esc, $, $$, icon } = U;
-  const VERSION = '0.19.0';
+  const VERSION = '0.20.0';
   // Eigener Quelltext, für Rechnungen im Hintergrund (earStart). Nur jetzt lesbar: render() ersetzt später den Seiteninhalt
   const SRC = (document.currentScript || {}).textContent || '';
 
@@ -641,22 +641,22 @@
       steps: [{ t: 'song', songObj: ear, mode: 'listen', tempo: 1, pattern: pat, capo, title: 'Erst anhören', text: 'Hör zu und schau mit, wann welcher Griff kommt. Danach greifst du selbst.' }] });
     return { song, capo, stages, bonus: countryStage(song, capo, short) };
   }
-  // Anschlag, mit dem ein Song gespielt wird. Boom-Chick erst, wenn er mit Griffwechseln klappt, vorher Schläge auf 1 und 3
-  const playPat = song => (song.pattern === 'bc' && !csReady() ? 'h' : song.pattern || 'q');
+  // Anschlag, mit dem ein Song gespielt wird. Boom-Chick erst, wenn die Stufe dafür geschafft ist, vorher Schläge auf 1 und 3
+  const playPat = song => (song.pattern !== 'bc' ? song.pattern || 'q' : csOk('es') ? 'bc' : csOk('dd') ? 'dd' : 'h');
   // Bonus nach den Etappen: derselbe Song mit echtem Country-Anschlag, in drei kleinen Stufen und im eigenen Tempo. Er zählt
   // weder für den Fortschritt noch für „gemeistert“, damit sich an begonnenen Song-Wegen nichts ändert.
   function countryStage(song, capo, short) {
-    const g = song.groove || 'two', b3 = (song.beats || 4) === 3, boom = g !== 'ballad';
+    const g = song.groove || 'two', boom = g !== 'ballad';
     const rung = (id, pat, tempo, title, sub, text, need, pass) => ({ id, pat, tempo, title, sub: `${sub} · ${Math.round(tempo * 100)} % Tempo`, need, pass, min: Math.max(1, Math.round(songMin(short, tempo) + 0.3)),
       steps: [{ t: 'song', songObj: short, mode: 'play', tempo, pattern: pat, capo, title: `Country-Anschlag: ${title}`, text }] });
     let R;
     if (boom) {
       if (playPat(song) === 'bc') return null;
-      const mine = csPart(song, 'bcl'), st4 = csOk('zeitlupe') ? '' : 'zeitlupe', st7 = csOk('wechsel') ? '' : 'wechsel';
+      const mine = csPart(song);
       R = [
-        rung('country1', 'bc2', csPart(song, 'bc2'), 'In Zeitlupe', `Boom auf 1, Chick auf ${b3 ? 2 : 3}`, `Boom auf **1**, Chick auf **${b3 ? 2 : 3}**. Der Buchstabe im Punkt zeigt die Basssaite.`, st4, 1),
-        rung('country2', b3 ? 'bc' : 'bcl', mine, 'Dein Tempo', b3 ? 'Boom, Chick, Chick' : 'die 4 ist frei zum Umgreifen', b3 ? 'Boom auf **1**, Chick auf **2** und **3**.' : 'Boom, Chick, Boom, dann Luft zum Umgreifen.', st7, 1),
-        rung('country', 'bc', Math.max(mine, 0.8), 'Wie auf der Bühne', 'Boom-Chick auf jede Zahl', 'Auf **1** und **3** zupfst du nur die Basssaite, auf **2** und **4** streichst du über die dünnen Saiten.', st7, 2)
+        rung('country1', 'dd', Math.min(mine, 0.65), 'Dick und dünn', 'Boom dick, Chick dünn', 'Eine Bewegung nach unten: auf **1** die dicken Saiten, dann die dünnen.', csOk('dd') ? '' : 'dd', 1),
+        rung('country2', 'dd', mine, 'Dein Tempo', 'Boom dick, Chick dünn', 'Dasselbe in deinem Tempo. Beim Griffwechsel darf ein Schlag fehlen.', csOk('dd') ? '' : 'dd', 1),
+        rung('country', 'bc', Math.max(mine, 0.8), 'Wie auf der Bühne', 'der Boom trifft nur eine Saite', 'Beim Boom triffst du nur noch die eine Saite, die der Punkt zeigt.', csOk('es') ? '' : 'es', 2)
       ];
     } else {
       const folk = lessonDone('l2-folk'), full = folk ? 'folk' : 'ddu', lid = folk ? 'l2-folk' : 'l1-auf', ls = allLessons().find(l => l.id === lid), need = ls && !lessonDone(lid) ? 'L:' + ls.title : '';
@@ -690,7 +690,7 @@
       const r = b.rungs[b.at];
       Object.assign(b, { id: r.id, title: r.title, sub: r.sub, min: r.min, steps: r.steps, rec: r.rec, pass: r.pass });
       b.need = r.need.startsWith('L:') ? '' : r.need;
-      b.why = slow && !slow.passed ? 'Erst „Langsam im Takt“' : r.need.startsWith('L:') ? `Erst die Lektion „${r.need.slice(2)}“` : r.need ? `Erst im Country-Anschlag bis „${GR.step(r.need).title}“` : '';
+      b.why = slow && !slow.passed ? 'Erst „Langsam im Takt“' : r.need.startsWith('L:') ? `Erst die Lektion „${r.need.slice(2)}“` : r.need ? `Erst im Country-Anschlag: „${GR.level(r.need).title}“` : '';
       b.locked = !!b.why;
     }
     Object.assign(p, { done, total: p.stages.length, cur, mastered: isMastered(song.id) });
@@ -721,12 +721,7 @@
     const det = A.det, o = det.onsets[det.onsets.length - 1];
     if (o && o.frame !== lastOnsetFrame) { lastOnsetFrame = o.frame; lastAct = performance.now(); }
     if (det.peakLevel > det.floor + 22) lastAct = performance.now();
-    if (performance.now() - lastAct < 15000) {
-      const k = dayKey(), before = st.days[k] || 0;
-      st.days[k] = before + 1;
-      if (before < st.settings.goal * 60 && st.days[k] >= st.settings.goal * 60) U.toast('Tagesziel geschafft! Deine Streak läuft weiter.', 'good');
-      save();
-    }
+    if (performance.now() - lastAct < 15000) secondDone();
   }, 1000);
 
   /* ================= Song-Zeitleiste und Akkordblatt ================= */
@@ -852,9 +847,24 @@
       if (at >= tl.total) continue;
       const ev = eventAt(tl, at);
       if (!ev || ev.nc || ev.auto) continue;
-      hits.push({ at, k: h.k, dir: h.dir, ev, res: null, bs: h.k === 'b' ? bassStrings(ev.c)[h.at >= 2 && csOk('wechselbass') ? 1 : 0] : undefined });
+      hits.push({ at, k: h.k, dir: h.dir, ev, res: null, fat: h.fat, bs: h.k === 'b' ? bassStrings(ev.c)[h.at >= 2 && !h.fat && csOk('wb') ? 1 : 0] : undefined });
     }
     return hits;
+  }
+  // Saiten eines Schlags der rechten Hand: Boom dick (Basssaite bis D) oder eine einzelne, Chick auf G, B und e
+  function strokeStrs(c, k, fat, str) {
+    const f = T.shapeFor(c).f, own = f.map((x, i) => (x >= 0 ? i : -1)).filter(i => i >= 0);
+    if (k === 's') { const l = own.filter(i => i >= 3); return l.length ? l : own.slice(-2); }
+    if (!fat) return [str];
+    const l = own.filter(i => i <= 2);
+    return l.length > 1 ? l : [1, 2];
+  }
+  // Eine Sekunde geübt, ohne dass das Mikrofon läuft (Video, Runde ohne Mikrofon)
+  function secondDone() {
+    const k = dayKey(), before = st.days[k] || 0;
+    st.days[k] = before + 1;
+    if (before < st.settings.goal * 60 && st.days[k] >= st.settings.goal * 60) U.toast('Tagesziel geschafft! Deine Streak läuft weiter.', 'good');
+    save();
   }
   function findSong(id) {
     if (!id) return null;
@@ -1218,6 +1228,12 @@
   // Hinweis auf „Heute“, was neu ist: alles seit dem zuletzt weggeklickten Hinweis, neuester zuerst.
   // Von älteren Versionen nur der erste Punkt, damit die Karte kurz bleibt.
   const NEWS = [
+    { id: '0.20', title: 'Neu: Country-Anschlag mit Band', btn: ['groove', 'metro', 'Country-Anschlag ausprobieren'], items: [
+      'Ganz neu gebaut: GuitarPal spielt zwei Takte vor, dann bist du dran. Mit Band und auf den sechs Saiten, wie im Song.',
+      'Eine einzige Bewegung mit dem Daumen: erst die dicken Saiten, dann die dünnen. Das klingt von Anfang an nach Country.',
+      'Nichts ist gesperrt und nichts hält an. Das Tempo stellst du mit − und +, auch mitten im Spiel.',
+      'Im Song und über dem YouTube-Video zeigt das Laufband, wann welche Saiten dran sind. Im Video schaltest du das in den Einstellungen ein.',
+      'YouTube: Link einfügen, Video einmal laufen lassen, fertig. GuitarPal hört die Akkorde aus dem Video heraus.'] },
     { id: '0.19', title: 'Neu: Jedes YouTube-Video geht', btn: ['yt', 'music', 'Song aus YouTube'], items: [
       'Link einfügen, Video einmal laufen lassen, fertig. GuitarPal hört die Akkorde jetzt aus dem Video selbst heraus und lehnt keinen Link mehr ab.',
       'Das geht auch mit Songs, die nicht in der App sind: Unter „Songs“ wird aus jedem Video ein eigener Song mit Stufen und Song-Weg.',
@@ -1384,7 +1400,7 @@
     if (ts.includes('song')) return 'music';
     if (ts.includes('tune') || ts.includes('notes')) return 'tuner';
     if (ts.includes('chord')) return 'grid';
-    if (ts.includes('rhythm') || ts.includes('groove')) return 'metro';
+    if (ts.includes('rhythm') || ts.includes('jam')) return 'metro';
     return 'path';
   }
   const PX = [26, 40, 63, 76, 70, 58, 36, 22];
@@ -1532,7 +1548,7 @@
       ${[['tuner', 'tuner', 'Stimmen', 'Saite für Saite, in einer halben Minute. Auch als freies Stimmgerät'],
          ['griffe', 'star', 'Meine Griffe', 'Was sitzt und was du heute wiederholen solltest'],
          ['chords', 'grid', 'Griff-Bibliothek', 'Alle Griffe zum Anhören und Testen'],
-         ['groove', 'metro', 'Country-Anschlag', 'Boom-Chick in kleinen Schritten, mit wachsendem Tempo'],
+         ['groove', 'metro', 'Country-Anschlag', 'Vormachen, nachmachen, mit Band'],
          ['change', 'swap', 'Wechsel-Training', 'Eine Minute, zwei Akkorde, so viele Wechsel wie möglich'],
          ['metro', 'metro', 'Metronom', 'Tempo, Takt und Tap-Tempo'],
          ['latency', 'headphones', 'Latenz messen', 'Für genaues Timing, besonders mit AirPods'],
@@ -2738,6 +2754,7 @@
       }
       tl = P.loop ? sliceTl(full, P.loop.a, P.loop.b) : full;
       hits = hitsFor(tl, P.pattern);
+      P.hand = P.mode !== 'wait' && hits.some(h => h.k === 'b');
       box._dbg = { tl, hits, P, song, loopPass, showResult, listenDone, tr: () => tr };
       wList = [];
       let lastC = null;
@@ -2898,7 +2915,8 @@
           const sh = T.shapeFor(e.c);
           // Griff bleibt an der Jetzt-Linie stehen, solange der Akkord läuft
           const cx = cur ? Math.min(Math.max(xa + r + 7, x0 + r + 10), Math.max(xa + r + 7, xb - r - 7)) : xa + r + 7;
-          if (sh) for (let i = 0; i < 6; i++) {
+          // Bei Boom und Chick gehört das Laufband der Schlaghand, der Griff steht oben im Griffbild
+          if (sh && !P.hand) for (let i = 0; i < 6; i++) {
             const f = sh.f[i], y = yI(i), fing = sh.g ? sh.g[i] : 0;
             g2.textAlign = 'center';
             if (f < 0) { g2.fillStyle = 'rgba(255,238,210,0.5)'; g2.font = `700 ${Math.round(r * 1.1)}px ${fbody}`; g2.fillText('×', cx, y + 1); continue; }
@@ -2940,6 +2958,12 @@
           g2.globalAlpha = 1;
         }
       }
+      if (P.hand) for (const h of hits) {
+        const x = X(h.at);
+        if (x < -30 || x > W + 30) continue;
+        const L = strokeStrs(h.ev.c, h.k, h.fat, h.bs || 0), one = L.length === 1;
+        U.strokeMark(g2, { x, y0: yI(Math.max(...L)), y1: yI(Math.min(...L)), one, k: h.k, dir: h.dir, res: h.res, near: Math.max(0, 1 - Math.abs(beat - h.at) / 0.16), past: beat > h.at + 0.1, sy, font: fbody, ok: colors['--ok'], label: one ? String(Math.max(0, T.shapeFor(h.ev.c).f[h.bs || 0])) : '' });
+      }
       // Fortschritt im Song
       g2.fillStyle = colors['--line']; g2.fillRect(0, H - 3, W, 3);
       g2.fillStyle = colors['--primary']; g2.fillRect(0, H - 3, W * Math.max(0, Math.min(1, beat / Math.max(1, tl.total))), 3);
@@ -2956,10 +2980,9 @@
           g2.globalAlpha = h.res === 'quiet' ? 0.35 : h.res ? 1 : 0.8;
           // Pfeile: ▼ Abschlag, ▲ Aufschlag (kleiner, wenn die Schläge eng stehen)
           const z = Math.max(4.5, Math.min(8, ppb * 0.2));
-          if (h.k === 'b') {
-            // Bass: Punkt mit dem Namen der Saite
-            g2.beginPath(); g2.arc(x, hy, 10, 0, Math.PI * 2); g2.fill();
-            g2.fillStyle = colors['--card']; g2.font = `800 12px ${fbody}`; g2.textAlign = 'center'; g2.fillText('EADGBe'[h.bs || 0], x, hy + 1); g2.textAlign = 'left';
+          if (P.hand) {
+            // Die Schläge stehen schon auf den Saiten: hier nur mitzählen
+            const q = h.at % tl.beats; g2.fillStyle = h.k === 'b' ? U.BOOM : U.CHICK; g2.font = `800 ${q % 1 ? 13 : 16}px ${fbody}`; g2.textAlign = 'center'; g2.fillText(q % 1 ? '+' : String(q + 1), x, hy + 1); g2.textAlign = 'left';
           }
           else if (h.dir === 'up') { g2.beginPath(); g2.moveTo(x - z, hy + z); g2.lineTo(x + z, hy + z); g2.lineTo(x, hy - z); g2.closePath(); g2.fill(); }
           else { g2.beginPath(); g2.moveTo(x - z, hy - z); g2.lineTo(x + z, hy - z); g2.lineTo(x, hy + z); g2.closePath(); g2.fill(); }
@@ -3088,7 +3111,7 @@
           combo++;
           if (combo > bestCombo) bestCombo = combo;
           strums.push({ b, dt: bd, h: best });
-          if (best.k !== 'b' && best.dir !== 'up' && !opts.rhythm && T.shapeFor(best.ev.c)) kq.push({ f: on.frame, c: best.ev.c, k: false, t: false });
+          if (!P.hand && best.dir !== 'up' && !opts.rhythm && T.shapeFor(best.ev.c)) kq.push({ f: on.frame, c: best.ev.c, k: false, t: false });
           gaugeAdd(bd);
           if ([8, 16, 32, 64, 128].includes(combo)) feedback(`Serie ${combo}!`, 'good');
           else feedback(timingWord(bd), best.res === 'perfect' ? 'good' : 'mid');
@@ -3205,10 +3228,7 @@
       // Mitspielen zählt als Übungszeit (hier ohne Mikrofon)
       ytTick = setInterval(() => {
         if (document.visibilityState !== 'visible' || !vid || !vid.playing || A.on) return; // mit Mikro zählt schon die normale Übungszeit
-        const k = dayKey(), before = st.days[k] || 0;
-        st.days[k] = before + 1;
-        if (before < st.settings.goal * 60 && st.days[k] >= st.settings.goal * 60) U.toast('Tagesziel geschafft! Deine Streak läuft weiter.', 'good');
-        save();
+        secondDone();
       }, 1000);
       ytFrame();
     }
@@ -3676,11 +3696,17 @@
         const y = st.yt[ytS.baseId] || {}, off = y.off || 0;
         sh.innerHTML = `<div class="sheet-card"><h3>Einstellungen</h3>
           <div class="fl">Tempo des Videos<div class="seg" data-rates>${[[0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([r, l]) => `<button data-rate="${r}" class="${(P.ytRate || 1) === r ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+          <div class="fl">Anschlag<div class="seg" data-ypats>${[['', 'Einfach'], ['dd', 'Dick, dünn'], ['bc', 'Boom-Chick']].map(([k, l]) => `<button data-ypat="${k}" class="${(y.pat || '') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
           <label class="fl">Versatz <output>${off > 0 ? '+' : ''}${fmt1(off)} s</output><input type="range" min="-1" max="1" step="0.05" value="${off}" data-yoff></label>
           <p class="note">Kommen die Akkorde zu früh, schieb den Versatz nach rechts, kommen sie zu spät, nach links. Mit Bluetooth-Lautsprechern ist oft etwas Versatz nötig.</p>
           <button class="btn primary wide" data-shut>Fertig</button></div>`;
         sh.onclick = e => {
           if (e.target.closest('[data-shut]')) { sh.hidden = true; return; }
+          const pb = e.target.closest('[data-ypat]');
+          if (pb && st.yt[ytS.baseId]) {
+            st.yt[ytS.baseId].pat = pb.dataset.ypat || undefined; save(); P.pattern = pb.dataset.ypat || opts.pattern || song.pattern || 'q';
+            hits = hitsFor(tl, P.pattern); P.hand = hits.some(h => h.k === 'b'); $$('[data-ypat]', sh).forEach(b => b.classList.toggle('on', b === pb));
+          }
           const rb = e.target.closest('[data-rate]');
           if (rb) { P.ytRate = +rb.dataset.rate; if (st.yt[ytS.baseId]) { st.yt[ytS.baseId].rate = P.ytRate; save(); } if (vid) vid.setRate(P.ytRate); $$('[data-rate]', sh).forEach(b => b.classList.toggle('on', b === rb)); metaText(); }
         };
@@ -3803,8 +3829,7 @@
       const skip = '<button class="link skip" data-skip>Überspringen</button>';
       if (s.t === 'info') {
         body.innerHTML = `<div class="step info"><h2>${esc(s.title)}</h2>
-          ${s.chord && !s.vis ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(U.cn(s.chord))} anhören</button></div>` : ''}
-          ${s.vis ? infoVis(s) : ''}
+          ${s.chord ? `<div class="infochord"><div class="bigdiag">${U.diagram(s.chord, { lefty: st.settings.lefty })}</div>${U.legend()}<button class="btn" data-hear>${icon('ear')}${esc(U.cn(s.chord))} anhören</button></div>` : ''}
           ${s.visual === 'strings' ? `<div class="strvis">${U.neckSVG(6, 0).replace('class="target open"', 'class="target open hide"')}<div class="snames">${['E', 'A', 'D', 'G', 'B', 'e'].map(n => `<b>${n}</b>`).join('')}</div></div>` : ''}
           ${s.visual === 'fingers' ? `<div class="fingervis" aria-hidden="true">${[[1, 'Zeige'], [2, 'Mittel'], [3, 'Ring'], [4, 'Klein']].map(([k, n]) => `<span><i style="background:${U.FINGER[k]}">${k}</i>${n}</span>`).join('')}</div>` : ''}
           <p class="lead">${U.rich(s.text)}</p>
@@ -3812,7 +3837,6 @@
         const h = $('[data-hear]', body);
         if (h) h.addEventListener('click', () => { A.unlock(); S.strum(T.chordMidi(s.chord, s.capo || 0), 0, 'down', 0.6); });
         $('[data-next]', body).addEventListener('click', () => { A.unlock(); nx(); });
-        if (s.vis) bindVis(body, s, fn => sub.add(fn));
         return;
       }
       body.innerHTML = `<div class="step ex"><h2>${esc(s.title || stepTitle(s))}</h2>${s.text ? `<p class="lead">${U.rich(s.text)}</p>` : ''}<div class="exbox"></div>${skip}</div>`;
@@ -3860,7 +3884,7 @@
         sub.add(() => clearInterval(id));
         return;
       }
-      if (s.t === 'groove') return grooveEx(ex, sub, s, nx, cfg, cfg.kind === 'groove' && i >= lesson.steps.length - 1);
+      if (s.t === 'jam') { const last = cfg.kind === 'groove'; jam(ex, sub, { lv: s.lv, chords: s.chords, lesson: true, last, top: body, onDone: r => { cfg.last = r; nx(0.55 + 0.45 * r.g.hit); } }); return; }
       if (s.t === 'check') return griffCheck(ex, sub, s.chord, s.capo || 0, sc => nx(0.6 + 0.4 * sc));
       if (s.t === 'chord') {
         let n = 0, misses = 0, missAt = -1, helped = false, lastOk = performance.now(), revealed = !s.recall, tArm = performance.now();
@@ -4012,25 +4036,22 @@
       const b = $('[data-nn]', body);
       if (b) b.addEventListener('click', () => { o.close(); setTimeout(() => openNode(nn), 250); });
     }
-    // Schritt im Country-Anschlag: geschafft mit dem Zieltempo, spätestens aber beim dritten Mal. Niemand soll festhängen.
-    function finishGroove(avg) {
-      const d = cfg.cs, leiter = d.id === 'leiter', fl = leiter ? [GR.LEITER] : GR.flows(d), r0 = st.cs.s[d.id] || { n: 0 }, was = !!r0.ok, r = cfg.last && cfg.last.g ? cfg.last : null;
-      // Ohne Tempo-Leiter (Schritt 3 und der Song) zählt das Ergebnis; nur überspringen (0,5) reicht nicht
-      const reached = fl.length ? fl.every(f => csB(f.key) >= f.to) : avg >= 0.55, some = fl.every(f => csB(f.key) > 0), ok = was || reached || (r0.n >= 2 && some);
-      const stars = !fl.length ? (avg >= 0.85 ? 3 : avg >= 0.68 ? 2 : 1) : fl.every(f => csB(f.key) >= f.to + 8) ? 3 : reached ? 2 : 1;
-      const gain = ok && !was && !leiter ? 25 : 10;
-      if (!leiter) st.cs.s[d.id] = { n: (r0.n || 0) + 1, ok: ok ? 1 : 0, stars: Math.max(r0.stars || 0, stars), last: Date.now() };
-      addXP(gain); save(true);
-      const cur = csCur(), nxt = ok && cur && !leiter ? cur : null, fresh = ok && !was && !leiter;
-      const head = fresh ? 'Schritt geschafft' : leiter && r && r.now > r.old ? 'Neues Bestes' : 'Gut geübt';
-      body.innerHTML = `<div class="step done csend"><div class="bigstars">${U.stars(stars)}</div><h2>${head}</h2>
-        ${r ? csResult(r) : `<p class="lead">${fresh ? 'Die Bewegung kennst du jetzt.' : 'Jede Runde macht die Bewegung sicherer.'}</p>`}
-        ${fresh && !reached ? '<p class="note">Das Zieltempo fehlt noch. Es geht trotzdem weiter, das Tempo kommt mit der Übung.</p>' : ''}
-        <p class="note">+${gain} XP</p>
-        ${nxt && !cfg.workout ? `<div class="unlock">${icon('path')}<div><b>Als Nächstes: Schritt ${nxt.i + 1}</b><span>${esc(nxt.s.title)}</span></div></div>` : ''}
-        ${cfg.workout ? workoutFoot(ok ? '' : `<button class="btn big" data-csagain data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow">${nxt ? `<button class="btn primary big" data-csnext="${nxt.s.id}">${icon('play')}Weiter</button>` : ''}<button class="btn${nxt ? '' : ' primary'} big" data-csagain>${icon('restart')}Nochmal</button><button class="btn big" data-close>Fertig</button></div>`}</div>`;
-      celebrate(stars, fresh);
-      $$('[data-csnext],[data-csagain]', body).forEach(b => b.addEventListener('click', () => { A.unlock(); const id = b.dataset.csnext || d.id; o.close(); setTimeout(() => startCs(id, cfg.onClose, cfg.workout), 250); }));
+    // Runde im Country-Anschlag als Teil des Trainings: Ergebnis zeigen, weiter geht es immer
+    function finishGroove() {
+      const r = cfg.last, d = cfg.cs;
+      if (!r) {
+        if (wk) wk.skip = true;                       // im Training trotzdem weiter zum nächsten Block
+        body.innerHTML = `<div class="step done"><h2>Übersprungen</h2><p class="lead">Die Runde ist beim nächsten Training wieder dran.</p>${cfg.workout ? workoutFoot() : '<div class="btnrow"><button class="btn primary big" data-close>Fertig</button></div>'}</div>`;
+        return;
+      }
+      const stars = r.g.hit >= 0.88 ? 3 : r.g.hit >= 0.72 ? 2 : 1, nx = r.ad.do === 'next' ? GR.level(r.ad.id) : null;
+      if (nx) { GR.state(st.cs).at = nx.id; save(); }
+      body.innerHTML = `<div class="step done csend"><div class="bigstars">${U.stars(stars)}</div>${cjResult(r).replace(/h3>/g, 'h2>')}
+        <p class="note">+${r.fresh ? 25 : 10} XP</p>
+        ${nx ? `<div class="unlock">${icon('path')}<div><b>Beim nächsten Mal: ${esc(nx.title)}</b><span>${esc(nx.sub)}</span></div></div>` : ''}
+        ${cfg.workout ? workoutFoot(`<button class="btn big" data-csagain data-wagain>${icon('restart')}Nochmal</button>`) : `<div class="btnrow"><button class="btn big" data-csagain>${icon('restart')}Nochmal</button><button class="btn primary big" data-close>Fertig</button></div>`}</div>`;
+      celebrate(stars, r.fresh);
+      $('[data-csagain]', body).addEventListener('click', () => { A.unlock(); o.close(); setTimeout(() => startCs(d.id, cfg.onClose, cfg.workout), 250); });
     }
     function finishSlowed(avg) {
       const song = cfg.song, sg = cfg.stage, st0 = sg.steps[0] || {}, need = st0.tempo || 1, got = cfg.slowed;
@@ -4070,7 +4091,7 @@
       const rungs = sg.bonus ? p.bonus && p.bonus.rungs : null, ri = rungs ? rungs.findIndex(r => r.id === sg.id) : -1, nextRung = rungs && passed && ri < 2 && !p.bonus.locked ? rungs[ri + 1] : null;
       const head = master ? 'Song gemeistert!' : passed && sg.bonus ? (sg.id === 'country' ? 'Klingt nach Country!' : 'Stufe geschafft') : passed ? 'Etappe geschafft' : close ? 'Fast geschafft' : 'Noch nicht ganz';
       const txt = master ? `${song.title} sitzt. +${aw.gain + 50} XP und ein Platz in deinem Repertoire.`
-        : sg.bonus ? `+${aw.gain} XP. ${passed ? (sg.id === 'country' ? `So klingt ${song.title} wie auf der Bühne.` : nextRung ? `Als Nächstes: ${nextRung.title}.` : 'Die nächste Stufe geht mit dem nächsten Schritt im Country-Anschlag auf.') : 'Der Anschlag braucht Übung, das ist normal. Das hilft:'}`
+        : sg.bonus ? `+${aw.gain} XP. ${passed ? (sg.id === 'country' ? `So klingt ${song.title} wie auf der Bühne.` : nextRung ? `Als Nächstes: ${nextRung.title}.` : 'Die nächste Stufe öffnet sich mit der nächsten Stufe im Country-Anschlag.') : 'Der Anschlag braucht Übung, das ist normal. Das hilft:'}`
         : passed ? `+${aw.gain} XP. ${pathNx ? `${song.title} sitzt langsam im Takt.` : nx ? `Als Nächstes: ${nx.title}.` : ''}`
         : `+${aw.gain} XP. ${sg.pass > 1 ? 'Ab zwei Sternen' : 'Ab einem Stern'} geht die nächste Etappe auf.${cfg.workout ? ' Morgen ist sie wieder dran.' : ' Das hilft:'}`;
       // Hilfen, wenn es nicht gereicht hat: die Stelle üben, die gehakt hat, in Schleife mit Tempo-Leiter, oder eine Stufe leichter
@@ -4079,8 +4100,8 @@
       const base = baseOf(song), L = lvList(base), li = L.findIndex(x => x.lv === (song.lv || 'orig')), lower = li > 0 ? L[li - 1] : null;
       const tries = (st.stages[song.id + ':' + sg.id] || {}).plays || 0;
       if (!passed && !cfg.workout && sg.bonus && p.bonus && p.bonus.boom) {
-        const c = csCur();
-        help.push(`<button class="hl" data-hcs="${c ? c.s.id : 'leiter'}">${icon('metro')}<span><b>${c ? `Country-Anschlag, Schritt ${c.i + 1}: ${esc(c.s.title)}` : 'Boom-Chick auf Tempo'}</b><small>Zwei, drei Minuten nur für die Anschlaghand</small></span></button>`);
+        const c = csOk('dd') && p.bonus.rungs[2].id === sg.id && !csOk('es') ? GR.level('es') : csNow();
+        help.push(`<button class="hl" data-hcs="${c.id}">${icon('metro')}<span><b>Country-Anschlag: ${esc(c.title)}</b><small>Zwei Minuten nur für die Schlaghand, mit Band</small></span></button>`);
       }
       if (!passed && !cfg.workout) {
         if (last && last.spot && last.spot.a) help.push(`<button class="hl" data-hdrill>${icon('swap')}<span><b>Wechsel ${esc(U.cn(last.spot.a))} → ${esc(U.cn(last.spot.b))} üben</b><small>Hier hat es am meisten gehakt${last.spot.sec ? ` (${esc(last.spot.sec)})` : ''}</small></span></button>`);
@@ -4102,7 +4123,7 @@
       if (ab) ab.addEventListener('click', () => { o.close(); setTimeout(() => runStage(song, cfg.index, cfg.onClose, cfg.workout, cfg.setLv), 250); });
       body.addEventListener('click', e => {
         const hc = e.target.closest('[data-hcs]');
-        if (hc) { o.close(); setTimeout(() => startCs(hc.dataset.hcs, cfg.onClose), 250); }
+        if (hc) { o.close(); setTimeout(() => openGroove(cfg.onClose, hc.dataset.hcs), 250); }
         if (e.target.closest('[data-hdrill]')) { o.close(); setTimeout(() => openDrill(last.spot.a, last.spot.b, st0.capo || 0), 250); }
         if (e.target.closest('[data-hloop]')) {
           const so = st0.songObj || song, n = (so.form || so.sections.map((_, k) => k)).length;
@@ -4160,410 +4181,341 @@
   }
 
   /* ================= Country-Anschlag (Boom-Chick) =================
-     Ein eigener Weg für die Anschlaghand, neben dem Lernpfad für die Griffe. Schritte und Logik stehen in groove.js. */
-  const csB = k => st.cs.b[k] || 0;
-  const csOk = id => !!(st.cs.s[id] && st.cs.s[id].ok);
-  const csReady = () => csOk('wechsel');
-  // Tempo, in dem Boom-Chick mit Griffwechseln klappt (0 = noch nie im Takt)
-  const csTempo = () => Math.max(csB('leiter'), csB('wechsel'), csB('wechsel2'), csB('wechselbass')) || Math.max(0, csB('takt') - 8);
-  // Griffe für die Übungen, nur aus dem, was schon sitzt
-  function csChords(set) {
-    if (set === 'open') return ['Leersaiten', 'Em'];
-    if (set === 'em') return ['Em'];
-    const kn = knownChords(), full = ['G', 'C', 'D', 'Am', 'A', 'E', 'A7', 'D7', 'E7'].filter(c => kn.has(c));
-    const pool = [...full, 'Em', ...['G*', 'D*', 'C*'].filter(c => kn.has(c) && !kn.has(T.fullOf(c)))];
-    if (set === 'str') {
-      const out = [], used = new Set();
-      for (const c of pool) { const r = bassStrings(c)[0]; if (!used.has(r) && out.length < 3) { used.add(r); out.push(c); } }
-      for (const c of pool) if (out.length < 3 && !out.includes(c)) out.push(c);
-      return out;
-    }
-    // Der Wechsel, der am leichtesten fällt: Hier soll nur die Anschlaghand üben. Gleicher Grundton (E, E7, Em) ist kein
-    // echter Wechsel, und eine andere Basssaite übt den Daumen gleich mit
-    let best = null;
+     Fünf Stufen, jede ist ein kleines Stück Musik: GuitarPal spielt zwei Takte vor, dann bist du dran, und so weiter bis zum
+     Schluss. Gezeigt wird es auf den sechs Saiten wie im Song. Nichts ist gesperrt, nichts bleibt hängen: Das Mikrofon hört mit
+     und lobt, aber es hält nie an. Stufen, Ablauf und Auswertung stehen in groove.js. */
+  const cjRec = id => GR.rec(st.cs, id), csOk = id => !!cjRec(id).ok, csNow = () => GR.level(GR.state(st.cs).at);
+  // Tempo, in dem der Anschlag mit Griffwechseln zuletzt geklappt hat (0 = noch nie)
+  const csTempo = () => Math.max(cjRec('dw').best, cjRec('es').best, cjRec('wb').best) || Math.max(0, cjRec('dd').best - 8);
+  // Anschlag im Song, passend zur Stufe
+  const CJ_PAT = { dd: 'dd', dw: 'dd', es: 'bc', ra: 'dda', wb: 'bc' };
+  // Griffe für eine Stufe, nur aus dem, was schon sitzt. Bei zwei Griffen der Wechsel, der am leichtesten fällt
+  function cjChords(lv) {
+    const kn = knownChords(), full = ['Em', 'G', 'C', 'D', 'Am', 'A', 'E', 'A7', 'D7', 'E7', 'Dm'].filter(c => c === 'Em' || kn.has(c));
+    if (lv.chords < 2) return full.map(c => [c]);
+    const pool = [...full, ...['G*', 'D*', 'C*'].filter(c => kn.has(c) && !kn.has(T.fullOf(c)) && lv.id === 'dw')], out = [];
     for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
       const a = pool[i], b = pool[j], m = st.chg[chgKey(a, b)];
-      const c = (m && m.n >= 2 ? m.avg : 1.4 + moveCost(a, b) * 0.35) + (T.parseChord(a).root === T.parseChord(b).root ? 1.5 : 0) + (bassStrings(a)[0] === bassStrings(b)[0] ? 0.3 : 0);
-      if (!best || c < best.c) best = { c, l: [a, b] };
+      if (T.parseChord(a).root === T.parseChord(b).root) continue;      // E und Em ist kein echter Wechsel
+      out.push([(m && m.n >= 2 ? m.avg : 1.4 + moveCost(a, b) * 0.35) + (lv.fat || bassStrings(a)[0] !== bassStrings(b)[0] ? 0 : 0.3), [a, b]]);
     }
-    return best ? best.l : ['Em'];
+    return out.length ? out.sort((x, y) => x[0] - y[0]).slice(0, 8).map(x => x[1]) : [['Em', 'G']];
   }
-  function csList() {
-    const em = knownChords(false).has('Em'), two = csChords('chg').length > 1;
-    let open = true;
-    return GR.STEPS.map((s, i) => {
-      const r = st.cs.s[s.id] || null, ok = !!(r && r.ok);
-      const need = s.set !== 'open' && !em ? 'Erst die Lektion mit Em im Lernpfad' : (s.set === 'str' || s.set === 'chg') && !two ? 'Erst noch einen zweiten Griff lernen' : '';
-      const why = ok ? '' : need || (open ? '' : 'Nach dem Schritt davor'), x = { s, i, r, ok, why, need, locked: !!why, cur: !ok && !why };
-      if (!ok) open = false;
-      return x;
-    });
-  }
-  const csCur = () => csList().find(x => x.cur) || null;
-  // Song für die ersten Schritte: nur sichere Griffe, wenige Wechsel, ruhig, Viervierteltakt mit Country-Groove. Mini-Griffe
-  // nur, wenn der volle Griff noch fehlt: Bei ihnen liegt der Boom immer auf der D-Saite
-  function csSong() {
-    const kn = knownChords();
-    let best = null;
-    for (const b of DATA.SONGS) {
-      if (b.group === 'Übungen' || (b.beats || 4) !== 4 || !['two', 'train'].includes(b.groove || 'two')) continue;
+  // Songs, die mit diesem Anschlag gut gehen: nur sichere Griffe, Country-Groove, wenige Wechsel, ruhiges Tempo
+  function cjSongs(lv, n = 3) {
+    const kn = knownChords(), out = [];
+    for (const b of [...DATA.SONGS, ...st.songs]) {
+      if (b.group === 'Übungen' || !['two', 'train', 'waltz'].includes(b.groove || 'two')) continue;
+      let best = null;
       for (const x of lvList(b)) {
         const cs = songChords(x.song).filter(c => T.shapeFor(c));
-        if (!cs.length || !cs.every(c => kn.has(c))) continue;
-        const tl = timeline(shortSong(x.song), 0), begun = st.stages[x.song.id + ':langsam'];
-        const c = tl.events.length / Math.max(1, tl.total / 4) * 2 + cs.length * 0.25 + Math.max(0, x.song.bpm - 90) / 40 + cs.reduce((a, c) => a + (T.isMini(c) ? (kn.has(T.fullOf(c)) ? 0.8 : 0.15) : 0), 0) - (begun && begun.stars ? 0.5 : 0) - (st.goal === x.song.id ? 0.3 : 0);
-        if (!best || c < best.c) best = { c, song: x.song };
+        if (!cs.length || !cs.every(c => kn.has(c) || c === 'Em')) continue;
+        const tl = timeline(shortSong(x.song), 0), c = tl.events.length / Math.max(1, tl.total / tl.beats) * 2 + cs.length * 0.2 + Math.max(0, x.song.bpm - 90) / 50 + cs.reduce((a, q) => a + (T.isMini(q) ? 0.6 : 0), 0) + ((b.beats || 4) === 3 ? 0.4 : 0) - (FAV.includes(b.group) ? 0.8 : 0) - (st.yt[b.id] && st.yt[b.id].own ? 0.5 : 0);
+        if (!best || c < best.c) best = { c, song: x.song, base: b };
       }
+      if (best) out.push(best);
     }
-    return best ? best.song : findSong('will-the-circle~einstieg') || findSong('will-the-circle');
+    return out.sort((a, b) => a.c - b.c).slice(0, n);
   }
-  // Tempo-Anteil für einen Song, passend zum eigenen Boom-Chick-Tempo. In Zeitlupe liegen die Schläge doppelt so weit auseinander.
-  const csPart = (song, pat) => Math.round(Math.max(0.5, Math.min(pat === 'bc2' ? 0.75 : 0.8, (pat === 'bc2' ? Math.max(csB('zeitlupe'), csTempo() * 1.35, 60) : Math.max(csTempo(), 46)) / song.bpm)) * 20) / 20;
-  function csSteps(def) {
-    const ch = csChords(def.set || 'chg'), out = [];
-    let song = null;
-    for (const x of def.ex) {
-      if (x.t === 'csong') {
-        song = song || csSong();
-        if (song) out.push({ t: 'song', songObj: shortSong(song), mode: 'play', pattern: x.pattern, tempo: csPart(song, x.pattern), capo: pathCapo(song), title: `${x.title}: ${song.title}`, text: x.pattern === 'bc2' ? 'Boom auf **1**, Chick auf **3**. Der Buchstabe im Punkt zeigt die Basssaite.' : 'Boom, Chick, Boom, dann Luft zum Umgreifen.' });
-      } else out.push(Object.assign({}, x, { chords: x.chords || ch }, x.chord ? { chord: ch[+x.chord] || x.chord } : {}));
-    }
-    return out;
-  }
-  function startCs(id, onClose, workout) {
-    const leiter = id === 'leiter', def = leiter ? { id, title: 'Boom-Chick auf Tempo', set: 'chg', ex: [GR.LEITER] } : GR.step(id);
-    if (!def) return;
-    runLesson({ id: 'cs:' + id, title: def.title, steps: csSteps(def) }, { kind: 'groove', cs: def, onClose, workout });
+  // Tempo-Anteil für einen Song, passend zum eigenen Anschlag-Tempo
+  const csPart = song => Math.round(Math.max(0.5, Math.min(0.85, Math.max(csTempo(), 52) / song.bpm)) * 20) / 20;
+  function cjPlay(song, lv, onClose) {
+    openPlayer(song, { mode: 'play', fixedMode: true, pattern: CJ_PAT[lv.id] || 'dd', tempo: csPart(song), capo: pathCapo(song), onClose });
   }
 
-  /* ---------- Bewegung zeigen ---------- */
-  function handGo(svg, k) {
+  /* ---------- Bewegung zeigen: Die Hand pendelt im Muster der Stufe ----------
+     Lage der Hand als Weg nach oben (--ty): 0 = Daumen auf der tiefen E-Saite, je Saite 21 weiter */
+  function handMove(svg, h) {
     if (!svg) return;
-    const c = k === 's' ? 'chick' : 'boom';
-    svg.classList.remove(c); void svg.getBoundingClientRect(); svg.classList.add(c);
-    clearTimeout(svg['_' + c]); svg['_' + c] = setTimeout(() => svg.classList.remove(c), k === 's' ? 300 : 340);
+    const y = i => -Math.round(i * 21), lo = h.k === 'b' ? (h.fat ? [h.low, 2] : [h.str, h.str]) : [3, 5], one = h.k === 'b' && !h.fat;
+    svg.classList.add('hit');
+    svg.style.setProperty('--ty', y(h.dir === 'up' ? 2.4 : lo[1] + (one ? 0.6 : 0.7)) + 'px');
+    $$('.ghs', svg).forEach(l => { const i = +l.dataset.s; l.classList.toggle('on', i >= lo[0] && i <= lo[1]); });
+    clearTimeout(svg._t); svg._t = setTimeout(() => { svg.classList.remove('hit'); $$('.ghs.on', svg).forEach(l => l.classList.remove('on')); svg.style.setProperty('--ty', y(h.k === 'b' ? (one ? h.str + 0.6 : 2.4) : -0.7) + 'px'); }, 190);
   }
-  // Für die Erklär-Seiten: Muster in Schleife, mit Klang erst auf Tipp
-  function infoVis(s) {
-    const ch = s.chords || ['Em'];
-    if (s.vis === 'strings' || s.vis === 'strings2') return `<div class="gvtab">${ch.map(c => { const [r, a] = bassStrings(c), f = T.shapeFor(c).f; const nm = i => `<b>${U.SN[i]}</b><small>${f[i] > 0 ? f[i] + '. Bund' : 'leer'}</small>`; return `<div><span class="gvtc">${U.cnH(c)}</span><span class="gvts">${nm(r)}</span>${s.vis === 'strings2' ? `<i>${icon('swap')}</i><span class="gvts">${a === r ? '<b>dieselbe</b>' : nm(a)}</span>` : ''}</div>`; }).join('')}</div>`;
-    if (s.vis === 'luft') return `<div class="gvm demo"><div class="gvr nc"><b class="gvc">${U.cnH(ch[0])}</b>${gvPad('b', bassStrings(ch[0])[0])}${gvPad('s')}${gvPad('b', bassStrings(ch[0])[0])}<i class="gp air"><b>Luft</b></i></div><div class="gvr nc"><b class="gvc">${U.cnH(ch[1] || ch[0])}</b>${gvPad('b', bassStrings(ch[1] || ch[0])[0])}${gvPad('s')}${gvPad('b', bassStrings(ch[1] || ch[0])[0])}<i class="gp air"><b>Luft</b></i></div></div>`;
-    return `<div class="gvinfo">${s.chord ? `<div class="gvgriff"><b>${U.cnH(s.chord)}</b><div>${U.diagram(s.chord, { lefty: st.settings.lefty })}</div></div>` : ''}${U.hand(0, { lefty: st.settings.lefty })}${gvLegend(s.vis)}<button class="btn" data-visplay>${icon('ear')}Anhören</button></div>`;
-  }
-  const gvLegend = only => `<div class="gvleg">${only === 'chick' ? '' : '<span class="b"><i></i>Boom: Daumen, dicke Saite</span>'}${only === 'boom' ? '' : '<span class="s"><i></i>Chick: Finger, dünne Saiten</span>'}</div>`;
-  const gvPad = (k, str, app, at) => {
-    const d = at === undefined ? '' : ` data-h="${at}"`;
-    if (k === '.') return '<i class="gp rest"></i>';
-    return k === 's' ? `<i class="gp s${app ? ' app' : ''}"${d}><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M5 5h20M5 10h20M5 15h12"/><path d="M22 12v9m-3.6-3.4L22 21l3.6-3.4"/></svg></i>` : `<i class="gp b${app ? ' app' : ''}"${d}><b>${'EADGBe'[str] || ''}</b></i>`;
-  };
-  function bindVis(body, s, add) {
-    const svg = $('.gvinfo .ghand', body);
-    if (!svg) return;
-    const pat = s.vis === 'boom' ? 'b' : s.vis === 'chick' ? 's' : 'bs';
-    let n = 0, snd = 0;
-    const id = setInterval(() => {
-      const k = pat[n++ % pat.length];
-      handGo(svg, k);
-      if (snd > 0) { snd--; if (k === 'b') S.note(40, 0, 0.8); else S.strum(T.chordMidi('Em', 0).slice(-4), 0, 'down', 0.5, 0.014); }
-    }, 1100);
-    add(() => clearInterval(id));
-    $('[data-visplay]', body).addEventListener('click', () => { A.unlock(); snd = 4; });
+  function handLoop(svg, lv, c, add) {
+    const L = GR.strokes(lv, [{ who: 'app', at: 0, bars: 1, beats: 4 }], [c], bassStrings), t0 = performance.now(); let last = -1;
+    svg.style.setProperty('--ty', '15px');
+    const id = setInterval(() => { const b = (performance.now() - t0) / 820, k = Math.floor(b * 2); if (k === last) return; last = k; const h = L.find(x => Math.abs(x.at - (k / 2) % 4) < 0.01); if (h) handMove(svg, h); }, 40);
+    add(() => { clearInterval(id); clearTimeout(svg._t); });
   }
 
-  /* ---------- Übung: ohne Takt (die App wartet) oder im Takt in Runden mit Tempo-Leiter ---------- */
-  function grooveEx(ex, sub, s, nx, cfg, last) {
-    const flow = s.mode === 'flow', shape = c => T.shapeFor(c), tones = c => shape(c).f.map((f, i) => T.STRING_MIDI[i] + Math.max(0, f)), own = c => shape(c).f.map((f, i) => (f >= 0 ? i : -1)).filter(i => i >= 0);
-    const thin = c => { const r = bassStrings(c)[0], t = tones(c); return own(c).filter(i => i > r).slice(-4).map(i => t[i]); };
-    const midiOf = h => (h.k === 'b' ? [tones(h.c)[h.str]] : thin(h.c));
-    const lad = () => new GR.Ladder({ from: s.from, to: s.to, step: s.step, rounds: s.rounds, best: csB(s.key) });
-    let L = flow ? lad() : null, k = 0, bars = [], hits = [], state = 'idle', tr = null, raf = 0, tm = 0, res = [], seen = new Set(), pend = [], typ = [], extra = 0, lastI = -9, off = 0, dts = [], mute = 0, strokes = 0, silent = 0, wi = 0, tries = 0, firstOk = 0, armed = 0, dots = [];
-    ex.innerHTML = `<div class="grv ${flow ? 'flow' : 'wait'}">
-      <div class="gvtop">${U.hand(0, { lefty: st.settings.lefty })}<div class="gvleg"><span class="b"><i></i>Boom: Daumen</span><span class="s"><i></i>Chick: Finger</span></div></div>
-      <div class="gvside"><div class="gvm" aria-hidden="true"></div>
-      <div class="gvmsg" aria-live="polite"></div>
-      ${flow ? `<div class="ptime gvt"><div class="tgl"><span>zu früh</span><span>zu spät</span></div><div class="tgbar"><i class="z1"></i><i class="z0"></i><s></s><span class="tgd"></span></div></div>
-      <div class="gvl"><b class="gvbpm"></b><div class="gvlb"><i class="gvf"></i><i class="gvz"></i><i class="gvn"></i></div><span class="gvgoal"></span></div>` : ''}
-      <div class="btnrow gvb"><button class="btn" data-gdemo>${icon('ear')}Vormachen</button>${flow ? `<button class="btn primary" data-ggo>${icon('play')}Start</button>` : ''}</div>${meterHTML()}</div></div>`;
-    const root = $('.grv', ex), svg = $('.ghand', ex), M = $('.gvmsg', ex), pads = i => $(`.gp[data-h="${i}"]`, ex);
-    const msg = (t, c = '') => { M.className = 'gvmsg ' + c; M.innerHTML = t; };
-    const goBtn = (ic, t) => { const b = $('[data-ggo]', ex); if (b) b.innerHTML = icon(ic) + t; };
-    function build() {
-      const all = GR.bars(s.bars, s.chords);
-      bars = s.rotate ? all.map(b => ({ c: s.chords[k % s.chords.length], p: b.p })) : all;
-      hits = GR.hits(bars, bassStrings);
-      $('.gvm', ex).innerHTML = bars.map((b, i) => {
-        const nc = !i || bars[i - 1].c !== b.c;
-        return `<div class="gvr${nc ? ' nc' : ''}" data-bar="${i}">${nc && !s.free && b.c !== 'Leersaiten' && hits.some(h => h.c === b.c && !h.app) ? `<button class="gvc" data-gchord="${esc(b.c)}" aria-label="${esc(U.cn(b.c))} ansehen">${U.cnH(b.c)}</button>` : '<b class="gvc"></b>'}${[...b.p].map((ch, q) => { const h = hits.findIndex(x => x.bar === i && x.pos === q); return ch === '.' ? gvPad('.') : gvPad(hits[h].k, hits[h].str, hits[h].app, h); }).join('')}</div>`;
-      }).join('');
-      const u = hits.find(h => !h.app && h.k === 'b') || hits.find(h => !h.app);
-      svg.style.setProperty('--r', u && u.k === 'b' ? u.str : u ? bassStrings(u.c)[0] : 0);
-    }
-    function ladder() {
-      if (!L) return;
-      const lo = Math.min(L.from, L.bpm) - 6, hi = Math.max(L.goal, L.bpm, L.best) + 6, x = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
-      const best = Math.max(L.best, L.old);
-      $('.gvbpm', ex).innerHTML = `${L.bpm}<small> BPM</small>`;
-      $('.gvf', ex).style.width = (best ? x(best) : 0) + '%';
-      $('.gvz', ex).style.left = x(L.goal) + '%';
-      $('.gvn', ex).style.left = x(L.bpm) + '%';
-      $('.gvgoal', ex).textContent = 'Ziel ' + L.goal;
-      $('.gvt', ex).style.setProperty('--t', (GR.tol(GR.gap(hits), L.bpm) / 0.26).toFixed(3));
-    }
-    const mark = (i, c, t) => { const p = pads(i); if (p) { p.classList.remove('next'); p.classList.add(c); if (t) p.dataset.t = t; } };
-    const nowPad = i => { $$('.gp.now', ex).forEach(p => p.classList.remove('now')); const r = $(`.gvr[data-bar="${Math.floor(i / 4)}"]`, ex), p = r && r.querySelectorAll('.gp')[i % 4]; if (p) p.classList.add('now'); };
-    const thumb = h => { if (h && h.k === 'b') svg.style.setProperty('--r', h.str); };
+  /* ---------- Die Runde ----------
+     opt: { lv, lesson (Teil einer Lektion oder des Trainings: ohne Stufenwahl), chords, last (Ergebnis zeigt die Lektion), onDone(wertung) } */
+  function jam(host, sub, opt = {}) {
+    let lv = GR.level(opt.lv || GR.state(st.cs).at), sets, si = 0, bpm, plan, hits = [], state = 'idle', tr = null, raf = 0, seen = new Set(), pend = [], typ = [], off = 0, dts = [], strokes = 0, vib = new Array(6).fill(-9), fb = '', fbK = '', fbT = 0, streak = 0, said = '', loops = [], res = null, full = false, shown = new Set(), gripOn = -1;
+    const spb = () => 60 / bpm, chords = () => sets[si % sets.length], tones = c => T.shapeFor(c).f.map((f, i) => T.STRING_MIDI[i] + Math.max(0, f)), ownS = c => T.shapeFor(c).f.map((f, i) => (f >= 0 ? i : -1)).filter(i => i >= 0);
+    // Saiten eines Schlags: Boom dick (bis zur D-Saite) oder eine, Chick G, B und e
+    const strs = h => strokeStrs(h.c, h.k, h.fat, h.str);
+    const midis = h => strs(h).map(i => tones(h.c)[i]);
+    host.innerHTML = `<div class="jam idle${opt.lesson ? ' inl' : ''}">
+      ${opt.lesson ? '' : `<div class="jlv" role="tablist" aria-label="Stufe"></div>`}
+      <div class="jtxt"><h2></h2><p></p></div>
+      <div class="jstage"><div class="jhand">${U.hand(0, { lefty: st.settings.lefty })}<div class="gvleg"><span class="b"><i></i>Boom: dicke Saiten</span><span class="s"><i></i>Chick: dünne Saiten</span></div></div><canvas class="jcv" aria-hidden="true"></canvas></div>
+      <div class="jsay"></div>
+      <div class="jgrip" aria-hidden="true"></div>
+      <div class="jrow"><div class="jtempo" role="group" aria-label="Tempo"><button data-jt="-4" aria-label="Langsamer">−</button><span><b></b><small>BPM</small></span><button data-jt="4" aria-label="Schneller">+</button></div>
+        <button class="jch" data-jch aria-label="Anderer Griff"><small>Griff</small><b></b></button></div>
+      <button class="btn primary big wide" data-jgo>${icon('play')}Los</button>
+      ${meterHTML()}
+      <div class="jsongs"></div></div>`;
+    const root = $('.jam', host), cv = $('.jcv', host), g2 = cv.getContext('2d'), svg = $('.ghand', host), css = getComputedStyle(document.documentElement);
+    const say = (t, cl = '') => { const k = t + cl; if (k === said) return; said = k; const e = $('.jsay', root); e.className = 'jsay ' + cl; e.innerHTML = t && `<span>${t}</span>`; };
+    const v = n => css.getPropertyValue(n).trim();
 
-    /* ----- Töne der App ----- */
-    function transport(list, bpm, total, countIn, onEnd) {
-      S.setLevels({ click: 0.85, guitar: 0.9, drums: 0, bass: 0 });
-      S.warmGuitar([...new Set(list.flatMap(midiOf))]);
-      const nextOwn = at => { const h = hits.find(x => !x.app && x.at > at); return h ? h.at - at : 0; };
-      const t = new S.Transport({ events: [], total, beats: 4 }, { bpm, groove: 'click', click: flow, countIn, bass: false, drums: false, part: b => list.filter(h => h.at === b).map(h => ({ k: h.k, midi: midiOf(h), off: h.app ? nextOwn(h.at) : 0 })), onEnd });
-      return t;
+    function pick(id, keep) {
+      lv = GR.level(id); sets = opt.chords && opt.chords.length >= lv.chords ? [opt.chords.slice(0, lv.chords)] : cjChords(lv); if (!keep) si = 0;
+      const r = cjRec(lv.id); bpm = r.bpm; full = !r.n;
+      if (!opt.lesson) { GR.state(st.cs).at = lv.id; save(); }
+      show();
     }
-    function halt() { if (tr) { tr.stop(); tr = null; } cancelAnimationFrame(raf); }
-    function demo(then) {
-      A.unlock(); halt(); clearTimeout(tm);
-      const was = state;
-      state = 'demo'; build();
-      root.classList.add('isdemo');
-      msg('Hör zu und schau auf die Hand', 'dim');
-      const total = bars.some(b => b.c !== bars[0].c || b.p !== bars[0].p) ? Math.min(8, bars.length * 4) : 4;   // ein Takt reicht, wenn alle gleich sind
-      tr = transport(hits.filter(h => h.at < total), flow ? L.bpm : 58, total, 0, () => {
-        halt(); state = 'idle'; root.classList.remove('isdemo'); $$('.gp.now', ex).forEach(p => p.classList.remove('now'));
-        mute = performance.now() + 500;
-        if (then) then(); else if (flow) idle(); else if (was === 'wait' || was === 'demo') wait(true);
+    function show() {
+      plan = GR.plan(lv, full); hits = GR.strokes(lv, plan, chords(), bassStrings);
+      $('.jtxt h2', root).textContent = lv.title; $('.jtxt p', root).innerHTML = U.rich(lv.how);
+      $('.jtempo b', root).textContent = bpm;
+      $('.jch b', root).innerHTML = chords().map(U.cnH).join(' ↔ '); $('.jch', root).disabled = sets.length < 2; $('.jch small', root).textContent = lv.chords > 1 ? 'Griffe' : 'Griff';
+      $('.jgrip', root).innerHTML = chords().map((c, i) => `<div data-gi="${i}"><b>${U.cnH(c)}</b>${U.diagram(c, { lefty: st.settings.lefty })}</div>`).join('');
+      const lb = $('.jlv', root);
+      if (lb) {
+        lb.innerHTML = GR.LEVELS.map((l, i) => `<button role="tab" data-jlv="${l.id}" aria-selected="${l === lv}" class="${l === lv ? 'on' : ''}${csOk(l.id) ? ' ok' : ''}"><i>${csOk(l.id) ? icon('check') : i + 1}</i>${esc(l.title)}</button>`).join('');
+        const on = $('.on', lb); if (on) lb.scrollLeft = Math.max(0, on.offsetLeft - lb.offsetLeft - 16);
+      }
+      loops.forEach(f => f()); loops = [];
+      if (state === 'idle') handLoop(svg, lv, chords()[0], f => loops.push(f));
+      const sb = $('.jsongs', root), L = opt.lesson ? [] : cjSongs(lv);
+      sb.innerHTML = L.length ? `<h3 class="sec">Gleich im Song</h3><div class="list">${L.map(x => { const yt = st.yt[x.base.id] && st.yt[x.base.id].own; return `<button class="row" data-jsong="${esc(x.song.id)}"><span class="row-main"><b>${esc(x.song.title)}</b><small>${esc([x.base.artist, songChords(x.song).slice(0, 4).map(U.cn).join(', '), `${Math.round(x.song.bpm * csPart(x.song))} BPM`].filter(Boolean).join(' · '))}</small></span>${yt ? '<em class="tag">Video</em>' : ''}${icon('play')}</button>`; }).join('')}</div>` : '';
+      if (state === 'idle') say('');
+    }
+
+    /* ----- Ton ----- */
+    function start(from = 0) {
+      A.unlock(); if (tr) tr.stop();
+      const vol = st.settings.band, two = chords();
+      S.setLevels({ drums: 0.85 * vol, bass: (st.settings.headphones ? 0.7 : 0.55) * vol, click: 0.55, guitar: 0.9 });
+      S.warmGuitar([...new Set(hits.flatMap(midis))]);
+      const nextOwn = at => { const h = hits.find(x => !x.app && x.at > at); return h ? h.at - at : 9; }, ev = [], total = plan[plan.length - 1].at + plan[plan.length - 1].beats;
+      // Bass der Band nur dort, wo er dem eigenen Boom nicht in die Quere kommt (mit Kopfhörern immer)
+      for (const p of plan) for (let b = 0; b < p.bars; b++) { const c = two[Math.min(GR.chordAt(lv, p.at / 4 + b), two.length - 1)], own = p.who === 'b' || p.who === 'du'; ev.push({ start: p.at + b * 4, dur: 4, c, root: 28 + ((T.parseChord(c).root - 4 + 12) % 12), midi: own && !st.settings.headphones ? null : [40] }); }
+      const lastBar = b => plan.some((p, i) => p.who === 'app' && plan[i + 1] && b >= p.at + p.beats - 4 && b < p.at + p.beats);
+      tr = new S.Transport({ events: ev, total, beats: 4 }, {
+        bpm, groove: 'two', countIn: from ? 0 : 1, drums: true, bass: true, tick: lastBar,
+        part: b => hits.filter(h => h.app && Math.floor(h.at) === b).map(h => ({ k: h.k, fat: h.fat, dir: h.dir, midi: midis(h), dt: h.at - b, off: Math.min(nextOwn(h.at), h.dir === 'up' ? 0.4 : h.k === 's' ? 0.62 : 1) })),
+        onEnd: () => setTimeout(() => { if (state === 'run') end(); }, 350)
       });
-      lastI = -9; tr.start(0); frame();
-    }
-    function frame() {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(frame);
-      if (!tr || (state !== 'demo' && state !== 'run')) return;
-      const b = tr.beatAt(A.ctx.currentTime), i = Math.floor(b + 1e-6);
-      if (i !== lastI) {
-        lastI = i;
-        if (b < 0 && state === 'run') { if (tr.countBeats) msg(`<b class="gvcnt">${i + tr.countBeats + 1}</b>`); }
-        else if (b >= 0 && i < bars.length * 4) {
-          nowPad(i);
-          const h = hits.find(x => x.at === i);
-          thumb(h); if (h) handGo(svg, h.k);
-          if (state === 'run' && $('.gvcnt', M)) msg('Los!', 'dim');
-        }
-      }
-      if (state !== 'run') return;
-      // Der nächste eigene Schlag kündigt sich an: Der Ring zieht sich zusammen und trifft genau auf den Schlag
-      const n = hits.findIndex(h => !h.app && !h.res && h.at > b - 0.03), p = n < 0 ? null : pads(n);
-      if (p) { const w = Math.min(1.5, GR.gap(hits)); if (!p.classList.contains('next')) { $$('.gp.next', ex).forEach(q => q.classList.remove('next')); p.classList.add('next'); } p.style.setProperty('--p', Math.max(0, Math.min(1, 1 - (hits[n].at - b) / w)).toFixed(3)); }
-      if (A.det) listen(b);
-      updMeter(ex);
-    }
-
-    /* ----- Im Takt ----- */
-    function idle() {
-      state = 'idle'; ladder(); goBtn('play', k ? 'Weiter' : 'Start');
-      msg(k ? 'Pause' : 'Tipp auf Start oder schlag einmal an', 'dim');
-      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); mute = Math.max(mute, performance.now() + 400);
-      clearInterval(tm);
-      // Beide Hände sind an der Gitarre: Ein Anschlag startet die Übung
-      tm = setInterval(() => {
-        if (state !== 'idle' || !A.det) return;
-        updMeter(ex);
-        if (covered(ex) || performance.now() < mute) { A.det.onsets.forEach(o => seen.add(o.frame)); return; }
-        for (const on of A.det.onsets) { if (seen.has(on.frame)) continue; const r = R.strumIsReal(A.det, on, 5, true); if (r === null) continue; seen.add(on.frame); if (r) { run(); return; } }
-      }, 60);
+      tr.start(from);
     }
     function run() {
-      A.unlock(); clearInterval(tm); clearTimeout(tm); halt();
-      state = 'run'; build(); ladder(); goBtn('pause', 'Pause');
-      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); pend = []; typ = []; extra = 0; lastI = -9;
-      tr = transport(hits.filter(h => h.app), L.bpm, bars.length * 4, 1, () => { tm = setTimeout(endRound, 420); });
-      tr.start(0); frame();
+      if (state === 'run') return;
+      if ($('.jr', host)) $('.jr', host).remove();
+      full = !cjRec(lv.id).n && !res; show(); hits.forEach(h => { h.res = null; h.dt = 0; h.one = undefined; });
+      state = 'run'; streak = 0; gripOn = -1; pend = []; typ = []; shown = new Set(); seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []);
+      root.classList.remove('idle'); root.classList.add('run'); loops.forEach(f => f()); loops = [];
+      $('[data-jgo]', root).innerHTML = icon('pause') + 'Stopp'; $('[data-jgo]', root).classList.remove('primary');
+      if (opt.top) opt.top.scrollTop = 0;
+      start(0); frame();
     }
+    function halt() { if (tr) { tr.stop(); tr = null; } cancelAnimationFrame(raf); }
+    function idle() {
+      halt(); state = 'idle'; root.classList.add('idle'); root.classList.remove('run');
+      $('[data-jgo]', root).innerHTML = icon('play') + 'Los'; $('[data-jgo]', root).classList.add('primary');
+      show();
+    }
+    // Tempo auch mitten im Spiel: Der laufende Takt beginnt im neuen Tempo noch einmal
+    function tempo(d) {
+      const n = Math.max(GR.MIN, Math.min(GR.MAX, bpm + d));
+      if (n === bpm) return;
+      const at = tr ? tr.beatAt(A.ctx.currentTime) : 0;
+      bpm = n; $('.jtempo b', root).textContent = bpm;
+      if (state !== 'run') { if (!opt.lesson) keep({ bpm }); return; }
+      const from = Math.max(0, Math.floor(at / 4) * 4);
+      hits.forEach(h => { if (h.at >= from) { h.res = null; h.dt = 0; } }); pend = []; shown = new Set(); if (A.det) A.det.onsets.forEach(o => seen.add(o.frame));
+      start(from);
+    }
+    const keep = o => { const j = GR.state(st.cs); j.lv[lv.id] = Object.assign({ n: 0, ok: 0, bpm: lv.from, best: 0 }, j.lv[lv.id], o); save(); };
+
+    /* ----- Bild und Ansagen ----- */
+    const WHO = { app: 'Hör zu', b: 'Du: nur Boom', s: 'Du: nur Chick', du: 'Du bist dran' };
+    const line = w => (w === 'b' ? 'Jetzt du: nur der <b class="cb">Boom</b> auf 1 und 3' : w === 's' ? `Jetzt du: nur der <b class="cs">Chick</b>${lv.id === 'ra' ? ' und zurück' : ' auf 2 und 4'}` : `Jetzt du: <b class="cb">Boom</b>, <b class="cs">Chick${lv.id === 'ra' ? '-a' : ''}</b>`);
+    function frame() {
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+      if (state !== 'run' || !tr) return;
+      const b = tr.beatAt(A.ctx.currentTime), i = plan.findIndex(p => b < p.at + p.beats), p = plan[Math.max(0, i)], n = plan[i + 1];
+      if (b < 0) say(`Hör zu <b class="jcnt">${Math.floor(b + tr.countBeats) + 1}</b>`);
+      else if (p.who === 'app') {
+        const left = p.at + p.beats - b;
+        if (n && left <= 4) say(`${n.who === 'b' ? 'Gleich du: nur der <b class="cb">Boom</b>' : n.who === 's' ? 'Gleich du: nur der <b class="cs">Chick</b>' : 'Gleich du'} <b class="jcnt">${5 - Math.ceil(left)}</b>`);
+        else say(i ? 'Hör kurz zu' : 'Hör zu, wo es klingt');
+      } else if (performance.now() < fbT) say(fb, fbK);
+      else say(streak >= 8 ? `${streak} in Folge` : line(p.who), streak >= 8 ? 'good' : '');
+      const gi = Math.min(GR.chordAt(lv, Math.floor((Math.max(0, b) + 0.75) / 4)), chords().length - 1);
+      if (gi !== gripOn) { gripOn = gi; $$('.jgrip>div', root).forEach((d, k) => d.classList.toggle('on', k === gi)); }
+      // Saiten schwingen, wenn GuitarPal schlägt
+      hits.forEach((h, k) => { if (h.app && !shown.has(k) && b >= h.at && b < h.at + 0.4) { shown.add(k); strs(h).forEach(s => { vib[s] = performance.now(); }); } });
+      draw(b);
+      if (A.det) listen(b);
+      updMeter(root);
+    }
+    function draw(beat) {
+      const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight, now = performance.now();
+      if (!W || !H) return;
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+      g2.setTransform(dpr, 0, 0, dpr, 0, 0); g2.clearRect(0, 0, W, H);
+      const ppb = Math.max(58, Math.min(130, W / 5.2)), x0 = Math.round(Math.min(W * 0.25, 170)), X = b => x0 + (b - beat) * ppb, body = v('--fbody') || 'sans-serif', head = v('--fhead') || 'serif';
+      const pT = 26, nT = 34, cT = 34, wy = pT + nT, wh = H - wy - cT, sy = wh / 6.5, top = wy + 0.75 * sy, yI = i => top + (5 - i) * sy;
+      const rr = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); };
+      const gr = g2.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#4b3223'); gr.addColorStop(1, '#2b1d14'); g2.fillStyle = gr; rr(0, wy, W, wh, 12); g2.fill();
+      g2.textBaseline = 'middle';
+      // Teile: wer ist dran?
+      for (const p of plan) {
+        const a = X(p.at), e = X(p.at + p.beats); if (e < 0 || a > W) continue;
+        const app = p.who === 'app';
+        if (app) { g2.fillStyle = 'rgba(12,8,5,.42)'; g2.fillRect(Math.max(0, a), wy, Math.min(W, e) - Math.max(0, a), wh); }
+        g2.fillStyle = app ? v('--line') : v('--straw'); rr(a + 2, 2, e - a - 4, pT - 6, 8); g2.fill();
+        g2.font = `800 13px ${body}`; const t = WHO[p.who].toUpperCase(), tw = g2.measureText(t).width, lx = Math.min(Math.max(a + 12, 12), e - tw - 12);
+        if (lx + tw > 0) { g2.fillStyle = app ? v('--ink') : '#1c1a17'; g2.textAlign = 'left'; g2.fillText(t, lx, 2 + (pT - 6) / 2 + 1); }
+      }
+      // Taktstriche
+      const b0 = Math.max(0, Math.floor(beat - x0 / ppb)), total = plan[plan.length - 1].at + plan[plan.length - 1].beats, b1 = Math.min(total, Math.ceil(beat + (W - x0) / ppb));
+      for (let b = b0; b <= b1; b++) { const x = X(b); g2.strokeStyle = b % 4 ? 'rgba(255,238,210,.10)' : 'rgba(255,238,210,.32)'; g2.lineWidth = b % 4 ? 1 : 2; g2.beginPath(); g2.moveTo(x, wy + 3); g2.lineTo(x, wy + wh - 3); g2.stroke(); }
+      // Saiten, frisch angeschlagene schwingen
+      for (let i = 0; i < 6; i++) {
+        const y = yI(i), age = (now - vib[i]) / 1000, a = age < 0.7 ? Math.min(4, sy * 0.13) * Math.exp(-age * 5) : 0;
+        g2.strokeStyle = a > 0.3 ? '#ffe2a0' : i < 3 ? 'rgba(226,206,170,.95)' : 'rgba(240,234,222,.95)'; g2.lineWidth = 0.9 + (5 - i) * 0.45;
+        g2.beginPath(); g2.moveTo(0, y); if (a > 0.3) for (let x = 0; x <= W; x += 6) g2.lineTo(x, y + a * Math.sin(x * 0.09 + i) * Math.cos(now * 0.09)); else g2.lineTo(W, y); g2.stroke();
+      }
+      // Schläge: Balken über die dicken oder dünnen Saiten, ein Punkt für die einzelne Basssaite
+      for (const h of hits) {
+        const x = X(h.at); if (x < -30 || x > W + 30) continue;
+        const L = strs(h), y0 = yI(Math.max(...L)), y1 = yI(Math.min(...L)), one = L.length === 1, near = Math.max(0, 1 - Math.abs(beat - h.at) / 0.16), past = beat > h.at + 0.1;
+        U.strokeMark(g2, { x, y0, y1, one, k: h.k, dir: h.dir, app: h.app, res: h.res, near, past, sy, font: body, ok: v('--ok'), label: one ? String(Math.max(0, T.shapeFor(h.c).f[h.str])) : '' });
+      }
+      // Griffe: Name am Beginn, der laufende bleibt an der Jetzt-Linie
+      const ch = chords(), segs = []; for (let b = 0; b < total / 4; b++) { const c = ch[Math.min(GR.chordAt(lv, b), ch.length - 1)], l = segs[segs.length - 1]; if (l && l.c === c) l.e += 4; else segs.push({ c, a: b * 4, e: b * 4 + 4 }); }
+      for (const s of segs) {
+        const a = X(s.a), e = X(s.e); if (e < 0 || a > W) continue;
+        const cur = beat >= s.a && beat < s.e || (beat < 0 && !s.a); g2.font = `700 ${cur ? 23 : 19}px ${head}`; const t = U.cn(s.c), tw = g2.measureText(t).width + 18, lx = Math.min(cur ? Math.max(a + 2, x0 + 6) : a + 2, Math.max(a + 2, e - tw - 4)), cc = U.chordColor(s.c);
+        g2.fillStyle = cc; rr(lx, pT + 1, tw, nT - 6, 9); g2.fill(); g2.fillStyle = '#fff'; g2.textAlign = 'left'; g2.fillText(t, lx + 9, pT + 1 + (nT - 6) / 2 + 1);
+      }
+      // Zählzeiten
+      g2.textAlign = 'center';
+      for (let b = b0; b < Math.min(total, b1 + 1); b++) {
+        const x = X(b), h = hits.find(q => q.at === b), cur = beat >= b && beat < b + 1; g2.font = `800 ${cur ? 19 : 15}px ${body}`; g2.fillStyle = h ? (h.k === 'b' ? U.BOOM : U.CHICK) : v('--muted'); g2.globalAlpha = h && !h.app ? 1 : 0.55; g2.fillText(String(b % 4 + 1), x, H - cT / 2 + 2); g2.globalAlpha = 1;
+        const u = hits.find(q => q.at === b + 0.5); if (u) { g2.font = `800 13px ${body}`; g2.fillStyle = U.CHICK; g2.globalAlpha = u.app ? 0.55 : 1; g2.fillText('+', X(b + 0.5), H - cT / 2 + 2); g2.globalAlpha = 1; }
+      }
+      // Beschriftung links und Jetzt-Linie
+      g2.font = `700 11px ${body}`; g2.textAlign = 'left';
+      for (let i = 0; i < 6; i++) { g2.fillStyle = 'rgba(43,29,20,.85)'; g2.fillRect(0, yI(i) - 7, 15, 14); g2.fillStyle = 'rgba(255,238,210,.8)'; g2.fillText('EADGBe'[i], 4, yI(i) + 1); }
+      g2.globalAlpha = 0.2; g2.fillStyle = v('--accent'); g2.fillRect(x0 - 8, wy, 16, wh); g2.globalAlpha = 1; g2.strokeStyle = v('--accent'); g2.lineWidth = 3.5; g2.beginPath(); g2.moveTo(x0, pT); g2.lineTo(x0, H - cT + 4); g2.stroke();
+    }
+
+    /* ----- Zuhören: nur für Lob und Auswertung, es hält nie an ----- */
     function listen(b) {
-      const det = A.det, spb = 60 / L.bpm, tol = GR.tol(GR.gap(hits), L.bpm), give = tol + A.latency + 0.3;
+      const det = A.det, sp = spb(), tol = GR.tol(bpm), give = tol + A.latency + 0.3;
       for (const on of det.onsets) if (!seen.has(on.frame)) { seen.add(on.frame); pend.push(on); }
       pend = pend.filter(on => {
         let real = R.strumIsReal(det, on, 9, true);
         if (real === null) return true;
-        const at = tr.beatAt(A.playedAt(on.frame));
-        let h = null, bd = 99;
-        for (const x of hits) { if (x.app || x.res) continue; const d = (at - x.at) * spb - off; if (Math.abs(d) < Math.abs(bd)) { bd = d; h = x; } }
+        const at = tr.beatAt(A.playedAt(on.frame)); let h = null, bd = 99;
+        for (const x of hits) { if (x.app || x.res || x.dir === 'up') continue; const d = (at - x.at) * sp - off; if (Math.abs(d) < Math.abs(bd)) { bd = d; h = x; } }
         const near = h && Math.abs(bd) <= tol;
-        if (!real && near && h.k === 'b') { real = R.bassReal(det, on, midiOf(h)); if (real === null) return true; }
-        if (!real) return false;
-        if (near) { h.res = Math.abs(bd) <= GR.PERFECT ? 'perfect' : 'good'; h.dt = bd; dts.push(bd + off); typ.push([h, on]); strokes++; hitShow(h); center(); }
-        else if (at > 0.4 && !hits.some(x => x.app && Math.abs((at - x.at) * spb) < 0.18)) extra++;
+        if (!real && near && h.k === 'b') { real = R.bassReal(det, on, midis(h)); if (real === null) return true; }
+        if (real && near) { got(h, bd); if (h.k === 'b' && !h.fat) typ.push([h, on]); }
         return false;
       });
-      typ = typ.filter(([h, on]) => { const z = R.stroke(det, on, tones(h.c), own(h.c), h.k === 'b' ? h.str : bassStrings(h.c)[0]); if (!z) return true; h.z = z; return false; });
-      hits.forEach((h, i) => { if (!h.app && !h.res && (b - h.at) * spb > give) { h.res = 'miss'; mark(i, 'miss'); msg('Verpasst, einfach weiter', 'dim'); } });
+      // Klang beim einzelnen Boom nur eine Saite? Zählt nicht als Fehler, gibt aber am Ende einen Tipp
+      typ = typ.filter(([h, on]) => { const z = R.stroke(det, on, tones(h.c), ownS(h.c), h.str); if (!z) return true; if (!z.silent && !z.lost) h.one = z.boom; return false; });
+      for (const h of hits) {
+        if (h.app || h.res) continue;
+        const late = (b - h.at) * sp;
+        if (h.dir === 'up') {
+          if (late < 0.2) continue;
+          const fr = A.frameAt(tr.timeOf(h.at)), u = R.upHeard(det, fr, Math.min(0.09, sp * 0.2), Math.max(0.04, Math.min(0.1, sp / 2 - 0.125)));
+          if (u === null && late < 0.7) continue;
+          if (u) got(h, (u.frame - fr) / det.sr); else h.res = 'quiet';
+        } else if (late > give) { h.res = 'miss'; streak = 0; }
+      }
+    }
+    function got(h, d) {
+      h.dt = d; h.res = Math.abs(d) <= GR.PERFECT ? 'perfect' : 'good'; strokes++; streak++;
+      strs(h).forEach(s => { vib[s] = performance.now(); });
+      if (h.dir === 'up') return;
+      dts.push(d + off); center();
+      fb = h.res === 'perfect' ? 'Genau!' : d < 0 ? 'Etwas früh' : 'Etwas spät'; fbK = h.res === 'perfect' ? 'good' : 'mid'; fbT = performance.now() + 520;
     }
     // Ohne gemessene Latenz liegt oft alles gleichmäßig daneben. Das ist das Gerät, nicht der Spieler: mitteln
     function center() {
       if (st.settings.latencyMeasured || dts.length < 6) return;
-      const l = dts.slice(-12).sort((a, b) => a - b);
-      off = Math.max(-0.09, Math.min(0.09, l[l.length >> 1] * 0.8));
-    }
-    function hitShow(h) {
-      const ok = h.res === 'perfect', w = ok ? 'Genau!' : h.dt < 0 ? 'Etwas früh' : 'Etwas spät';
-      mark(hits.indexOf(h), ok ? 'ok' : 'mid', ok ? '' : h.dt < 0 ? '‹' : '›');
-      msg(w, ok ? 'good' : 'mid');
-      const x = Math.max(-1, Math.min(1, h.dt / 0.26));
-      dots.push({ x, c: ok ? 'ok' : 'mid' }); if (dots.length > 8) dots.shift();
-      $('.tgd', ex).innerHTML = dots.map((d, i) => `<em class="${d.c}${i === dots.length - 1 ? ' new' : ''}" style="left:${(50 + 50 * d.x).toFixed(1)}%;opacity:${(0.25 + 0.75 * (i + 1) / dots.length).toFixed(2)}"></em>`).join('');
-    }
-    function endRound() {
-      if (state !== 'run') return;
-      if (A.det) listen(bars.length * 4 + 9);
-      halt();
-      const g = GR.grade(hits, extra), at = L.bpm;
-      if (!g.got) {
-        // Nichts gehört: nicht herunterstufen, sondern nachfragen
-        if (++silent >= 2) { silent = 0; k++; idle(); msg('Ich höre dich nicht. Spiel etwas lauter oder rück näher ans Gerät.', 'bad'); return; }
-      } else silent = 0;
-      res.push(g); k++;
-      const d = g.got ? L.push(g) : (L.n++, L.done = L.n >= L.max, 'same');
-      if (L.best > csB(s.key)) { st.cs.b[s.key] = L.best; save(); }
-      ladder();
-      if (L.done) return finish();
-      const nxt = s.rotate ? ` Jetzt ${U.cnH(s.chords[k % s.chords.length])}.` : '';
-      run();
-      msg(d === 'up' ? `Sauber!${nxt} Etwas schneller: ${L.bpm}` : d === 'down' ? `Etwas ruhiger: ${L.bpm}.${nxt}` : `Fast. Nochmal mit ${at}.${nxt}`, d === 'up' ? 'good' : '');
-      lastI = -4;     // die Meldung bleibt den ersten Schlag vom Einzählen stehen
-    }
-    function finish() {
-      state = 'done'; clearTimeout(tm);
-      const g = GR.sum(res), best = Math.max(L.best, L.old), out = { g, best, now: L.best, old: L.old, goal: L.goal, to: s.to, key: s.key, strokes, tip: GR.tip(g, U.SN), reached: L.reached };
-      st.cs.n += strokes; save(); strokes = 0;
-      cfg.last = out;
-      if (last) return nx(g.hit);
-      root.innerHTML = csResult(out, `<button class="btn" data-gagain>${icon('restart')}Nochmal</button><button class="btn primary" data-gnext>${icon('play')}Weiter</button>`);
-      $('[data-gnext]', root).addEventListener('click', () => { A.unlock(); nx(g.hit); });
-      $('[data-gagain]', root).addEventListener('click', () => { A.unlock(); sub.redo(); });
+      const l = dts.slice(-12).sort((a, b) => a - b); off = Math.max(-0.09, Math.min(0.09, l[l.length >> 1] * 0.8));
     }
 
-    /* ----- Ohne Takt ----- */
-    function wait(keep) {
-      state = 'wait'; clearInterval(tm);
-      if (!keep) { wi = 0; tries = 0; firstOk = 0; build(); }
-      else { build(); hits.forEach((h, i) => { if (i < wi) mark(i, 'ok'); }); }
-      seen = new Set(A.det ? A.det.onsets.map(o => o.frame) : []); armed = A.det ? A.det.total + Math.round(0.25 * A.det.sr) : 0;
-      ask();
-      tm = setInterval(tick, 40);
-    }
-    function ask() {
-      const h = hits[wi];
-      if (!h) return;
-      $$('.gp.now,.gp.next', ex).forEach(p => p.classList.remove('now', 'next'));
-      const p = pads(wi); if (p) { p.classList.add('now', 'next'); p.style.setProperty('--p', 1); }
-      root.dataset.want = h.k; thumb(h);
-      const nc = wi && hits[wi - 1].c !== h.c && h.c !== 'Leersaiten';
-      msg(nc ? `Greif ${U.cnH(h.c)}, dann Boom auf der ${U.SN[h.str]}` : h.k === 'b' ? `Boom${bars.some(b => b.c !== bars[0].c) || /a/.test(s.bars) ? `: ${U.SN[h.str]}` : ''}` : 'Chick', h.k === 'b' ? 'cb' : 'cs');
-    }
-    function tick() {
-      const det = A.det, h = hits[wi];
-      updMeter(ex);
-      if (!det || !h || state !== 'wait') return;
-      if (covered(ex) || performance.now() < mute) { det.onsets.forEach(o => seen.add(o.frame)); armed = det.total; return; }
-      for (const on of det.onsets) {
-        if (seen.has(on.frame)) continue;
-        if (on.frame <= armed) { seen.add(on.frame); continue; }
-        let real = R.strumIsReal(det, on, h.k === 'b' ? 3 : 6, true);
-        if (real === false && h.k === 'b') real = R.bassReal(det, on, midiOf(h));
-        if (real === null) return;
-        if (!real) { seen.add(on.frame); continue; }
-        const z = R.stroke(det, on, tones(h.c), own(h.c), h.k === 'b' ? h.str : bassStrings(h.c)[0]);
-        if (!z) return;
-        seen.add(on.frame);
-        if (z.silent || z.lost) continue;
-        judge(h, z, on);
-        return;
-      }
-    }
-    function judge(h, z, on) {
-      const ok = h.k === 'b' ? z.boom : z.chick;
-      strokes++;
-      // Nach zwei Fehlversuchen geht es trotzdem weiter: Es soll fließen, nicht prüfen
-      if (ok || tries >= 2) {
-        if (!tries && ok) firstOk++;
-        mark(wi, ok ? 'ok' : 'mid'); handGo(svg, h.k);
-        tries = 0; wi++; armed = on.frame + Math.round(0.1 * A.det.sr);
-        if (wi >= hits.length) {
-          clearInterval(tm); state = 'done'; delete root.dataset.want; msg('Geschafft!', 'good');
-          st.cs.n += strokes; strokes = 0; save();
-          tm = setTimeout(() => nx(0.6 + 0.4 * firstOk / hits.length), 900);
-          return;
-        }
-        ask();
-        return;
-      }
-      tries++;
-      const p = pads(wi); if (p) { p.classList.remove('no'); void p.offsetWidth; p.classList.add('no'); }
-      msg(h.k === 'b' ? (z.other >= 0 ? `Das war die ${U.SN[z.other]}. Gesucht ist die ${U.SN[h.str]}.` : 'Da klangen mehrere Saiten. Nur die eine, mit dem Daumen.') : 'Das war nur eine Saite. Streich über die dünnen.', 'mid');
+    /* ----- Ergebnis: ein Vorschlag, keine Prüfung ----- */
+    function end(stopped) {
+      if (A.det && tr) listen(tr.beatAt(A.ctx.currentTime) + (stopped ? 0 : 9));
+      const deaf = !(A.on && A.det), g = GR.grade(deaf ? [] : hits), r0 = cjRec(lv.id), n = r0.n + (stopped ? 0 : 1), ad = deaf ? { do: 'again', bpm, ok: n >= 3 } : GR.advice(lv, g, bpm, n), fresh = ad.ok && !r0.ok && !stopped, best = g.hit >= 0.6 && !stopped ? Math.max(r0.best, bpm) : r0.best;
+      st.cs.n = (st.cs.n || 0) + strokes; strokes = 0; if (stopped && g.n < 8) { save(); idle(); return; }
+      res = { deaf, hits, g, bpm, best, old: r0.best, ad, fresh, lv };
+      keep({ n, ok: r0.ok || ad.ok ? 1 : 0, bpm: ad.do === 'next' ? bpm : ad.bpm, best, last: Date.now() });
+      if (!stopped) { addXP(fresh ? 25 : 10); save(true); }
+      if (opt.last && !stopped) { halt(); state = 'done'; return opt.onDone(res); }
+      idle();
+      const nx = ad.do === 'next' ? GR.level(ad.id) : null, song = opt.lesson ? null : cjSongs(lv, 1)[0], x = document.createElement('div');
+      const main = opt.lesson ? ['weiter', 'play', 'Weiter'] : nx ? ['lv', 'path', nx.title] : ad.do === 'faster' ? ['los', 'play', `Nochmal mit ${ad.bpm} BPM`] : ad.do === 'slower' ? ['los', 'play', `Ruhiger: ${ad.bpm} BPM`] : ['los', 'restart', 'Nochmal'];
+      x.className = 'psheet result jr';
+      x.innerHTML = `<div class="sheet-card">${cjResult(res)}<div class="btnrow">${opt.lesson ? `<button class="btn" data-jx="los">${icon('restart')}Nochmal</button>` : song ? `<button class="btn" data-jx="song">${icon('music')}Im Song</button>` : `<button class="btn" data-jx="zu">Schließen</button>`}<button class="btn primary" data-jx="${main[0]}">${icon(main[1])}${esc(main[2])}</button></div>${opt.lesson ? '' : '<button class="lnk" data-jx="zu">Zurück zur Übersicht</button>'}</div>`;
+      host.appendChild(x);
+      if (g.hit >= 0.72) celebrate(g.hit >= 0.88 ? 3 : 2, fresh);
+      x.addEventListener('click', e => {
+        const b2 = e.target.closest('[data-jx]'); if (!b2) return; const k = b2.dataset.jx;
+        x.remove();
+        if (k === 'los') run();
+        if (k === 'lv') { pick(nx.id); }
+        if (k === 'song') cjPlay(song.song, lv, show);
+        if (k === 'weiter') opt.onDone(res);
+      });
     }
 
-    ex.addEventListener('click', e => {
-      if (e.target.closest('[data-gdemo]')) { clearInterval(tm); clearTimeout(tm); return demo(); }
-      const c = e.target.closest('[data-gchord]');
-      if (c) { if (state === 'run') { halt(); idle(); } return openChordTest(c.dataset.gchord, 0); }
-      if (e.target.closest('[data-ggo]')) { A.unlock(); if (state === 'run') { clearTimeout(tm); halt(); idle(); msg('Pause', 'dim'); } else run(); }
+    host.addEventListener('click', e => {
+      const l = e.target.closest('[data-jlv]'); if (l) { if (state === 'run') idle(); res = null; return pick(l.dataset.jlv); }
+      const t = e.target.closest('[data-jt]'); if (t) return tempo(+t.dataset.jt);
+      if (e.target.closest('[data-jch]')) { if (state === 'run') idle(); si++; return show(); }
+      if (e.target.closest('[data-jgo]')) return state === 'run' ? end(true) : run();
+      const s = e.target.closest('[data-jsong]'); if (s) return cjPlay(findSong(s.dataset.jsong), lv, show);
     });
-    const stop = () => { if (state === 'run' || state === 'demo') { clearTimeout(tm); halt(); root.classList.remove('isdemo'); if (flow) idle(); else wait(true); } };
-    const onVis = () => { if (document.visibilityState === 'hidden') stop(); };
+    const stop = () => { if (state === 'run') idle(); }, onVis = () => { if (document.visibilityState === 'hidden') stop(); };
     for (const [t, f] of [['gt-pause', stop], ['gt-miclost', stop], ['visibilitychange', onVis]]) { document.addEventListener(t, f); sub.add(() => document.removeEventListener(t, f)); }
-    sub.add(() => { state = 'end'; clearInterval(tm); clearTimeout(tm); halt(); if (strokes) { st.cs.n += strokes; save(); } });
-    root._dbg = { get state() { return state; }, get tr() { return tr; }, get hits() { return hits; }, get L() { return L; }, get wi() { return wi; }, get res() { return res; }, get off() { return off; }, get extra() { return extra; } };
-    build(); ladder();
-    // Beim allerersten Mal macht die App es kurz vor, danach geht es direkt los
-    const fresh = cfg.cs && !(st.cs.s[cfg.cs.id] || {}).n && !/hinzuschauen/.test(s.title || '');
-    if (fresh && A.ctx && A.ctx.state === 'running') demo(() => (flow ? idle() : wait())); else if (flow) idle(); else wait();
+    sub.add(() => { state = 'end'; halt(); loops.forEach(f => f()); if (strokes) { st.cs.n = (st.cs.n || 0) + strokes; save(); } });
+    root._dbg = { get state() { return state; }, get tr() { return tr; }, get hits() { return hits; }, get bpm() { return bpm; }, get lv() { return lv; }, get plan() { return plan; }, get res() { return res; }, strs, set bpm(x) { bpm = x; } };
+    // Ohne Mikrofon zählt die laufende Runde trotzdem als Übungszeit
+    const clock = setInterval(() => { if (state === 'run' && !A.on && document.visibilityState === 'visible') secondDone(); }, 1000);
+    sub.add(() => clearInterval(clock));
+    pick(lv.id);
   }
-  const csPct = (a, b) => (b ? Math.round(100 * a / b) + ' %' : '–');
-  function csResult(r, btns) {
-    const up = r.old && r.now > r.old ? `Vorher ${r.old}.` : '';
-    return `<div class="gvres"><div class="gvbig"><b>${r.now || r.best || '–'}</b><span>BPM sauber gespielt</span></div>
-      <p class="lead">${r.now >= r.goal ? `${up} Ziel erreicht.` : r.now ? `${up} Ziel: ${r.goal}. Beim nächsten Mal geht es knapp darunter weiter.` : `Noch keine saubere Runde. Das ist normal, das Ziel ${r.goal} kommt mit der Übung.`}</p>
-      <div class="gvst"><span><b>${csPct(r.g.got, r.g.n)}</b>getroffen</span>${r.g.boomN ? `<span><b>${csPct(r.g.boomOk, r.g.boomN)}</b>Boom sauber</span>` : r.g.chickN ? `<span><b>${csPct(r.g.chickOk, r.g.chickN)}</b>Chick sauber</span>` : ''}<span><b>${r.g.got}</b>Schläge</span></div>
-      ${r.tip ? `<div class="unlock next">${icon('ear')}<div><b>Tipp</b><span>${esc(r.tip)}</span></div></div>` : ''}
-      ${btns ? `<div class="btnrow">${btns}</div>` : ''}</div>`;
+  // Auswertung einer Runde: ein Satz, zwei Zahlen, ein Tipp
+  function cjResult(r) {
+    const g = r.g;
+    if (r.deaf) return '<h3>Runde geschafft</h3><p>Hat es sich locker angefühlt? Dann probier es mit + etwas schneller.</p>';
+    const head = !g.got ? 'Ich habe dich nicht gehört' : r.fresh && g.hit >= 0.6 ? 'Klingt nach Country!' : g.hit >= 0.88 ? 'Das groovt!' : g.hit >= 0.72 ? 'Gut im Takt' : g.hit >= 0.4 ? 'Dranbleiben' : 'Lass dir Zeit', tip = GR.tip(g);
+    return `<h3>${head}</h3>${g.got ? `<div class="gvst"><span><b>${g.got} von ${g.n}</b>Schlägen im Takt</span><span><b>${r.bpm}</b>BPM${r.old && r.best > r.old ? `, vorher ${r.old}` : ''}</span></div>` : ''}${tip ? `<p>${tip}</p>` : ''}`;
   }
 
-  /* ---------- Übersicht: alle Schritte, Tempo, passende Songs ---------- */
-  function openGroove(onClose) {
-    const o = overlay('full sw cs', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Country-Anschlag</h2><span></span></header><div class="ovb swb"></div>`, { onClose: typeof onClose === 'function' ? onClose : undefined });
-    const body = $('.swb', o.el);
-    function draw() {
-      if (o.closed) return;
-      const L = csList(), done = L.filter(x => x.ok).length, t = csTempo(), cur = L.find(x => x.cur), all = done === L.length;
-      const songs = csOk('wechsel') ? DATA.SONGS.filter(b => b.group !== 'Übungen').map(b => { const s = curSong(b), p = pathState(s).bonus; return p && !p.locked && !p.passed ? { s, d: Math.abs(s.bpm * 0.8 - t) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d).slice(0, 3) : [];
-      body.innerHTML = `<div class="swhero"><span class="kicker">${cur ? `Boom-Chick · Schritt ${cur.i + 1}` : 'Boom-Chick'}</span><h1>${all ? 'Der Anschlag sitzt' : cur ? esc(cur.s.title) : 'In kleinen Schritten'}</h1>
-          <p class="swmeta">Boom mit dem Daumen, Chick mit den Fingern. Jeden Tag zwei, drei Minuten bringen mehr als einmal lange.</p>
-          <div class="swprog"><div class="bar"><i style="width:${Math.round(100 * done / L.length)}%"></i></div><b>${done} von ${L.length} Schritten</b></div>
-          ${t || st.cs.n ? `<p class="swmeta">${t ? `Dein Tempo mit Griffwechsel: <b>${t} BPM</b>. ` : ''}${st.cs.n ? `${st.cs.n.toLocaleString('de-DE')} Schläge geübt.` : ''}</p>` : ''}</div>
-        <ol class="stages">${L.map(x => `<li class="stg${x.ok ? ' done' : ''}${x.cur ? ' cur' : ''}${x.locked ? ' locked' : ''}"><span class="sn">${x.ok ? icon('check') : x.locked ? icon('lock') : `<b>${x.i + 1}</b>`}</span>
-            <div class="sb"><b>${esc(x.s.title)}</b><small>${esc(x.need || `${x.s.sub} · ≈ ${x.s.min} Min`)}</small>${x.r && x.r.stars ? U.stars(x.r.stars) : ''}</div>
-            <button class="btn${x.cur ? ' primary' : ''}" data-cs="${x.s.id}" ${x.locked ? 'data-lock' : ''} aria-label="${esc(x.s.title)} ${x.ok ? 'nochmal' : 'starten'}">${x.ok ? icon('restart') : x.locked ? icon('lock') : icon('play') + 'Start'}</button></li>`).join('')}
-          <li class="stg bonus${all ? ' cur' : csOk('wechsel') ? '' : ' locked'}"><span class="sn">${icon(csOk('wechsel') ? 'metro' : 'lock')}</span><div class="sb"><b>Auf Tempo</b><small>${csOk('wechsel') ? `${csB('leiter') ? `Bisher ${csB('leiter')} BPM. ` : ''}Jede gute Runde wird schneller · ≈ 3 Min` : 'Nach „Mit Griffwechsel“'}</small></div>${csOk('wechsel') ? `<button class="btn${all ? ' primary' : ''}" data-cs="leiter">${icon('play')}Start</button>` : ''}</li></ol>
-        ${songs.length ? `<h3 class="sec">Songs für diesen Anschlag</h3><div class="list">${songs.map(x => songRow(baseOf(x.s))).join('')}</div>` : ''}`;
-    }
-    o.el.addEventListener('click', e => {
-      const b = e.target.closest('[data-cs]');
-      if (b) {
-        const x = csList().find(q => q.s.id === b.dataset.cs);
-        if (x && x.need) return U.toast(x.need + '.');
-        if (x && x.locked) return confirmSheet('Schritt überspringen?', 'Die Schritte davor machen diesen leichter. Du kannst trotzdem hier anfangen.', 'Trotzdem starten', () => startCs(x.s.id, draw));
-        return startCs(b.dataset.cs, draw);
-      }
-      const s = e.target.closest('[data-song]');
-      if (s) openSongWeg(s.dataset.song);
-    });
-    draw();
+  /* ---------- Eigene Seite ---------- */
+  function openGroove(onClose, id) {
+    const o = overlay('full jamv', `<header class="ovh"><button class="icon-btn" data-close aria-label="Schließen">${icon('close')}</button><h2>Country-Anschlag</h2><span></span></header><div class="ovb"><div class="jamh"></div></div>`, { practice: true, onClose: typeof onClose === 'function' ? onClose : undefined });
+    const box = $('.jamh', o.el);
+    if (id && GR.LEVELS.some(l => l.id === id)) GR.state(st.cs).at = id;
+    const go = () => { box.innerHTML = ''; jam(box, o, { top: $('.ovb', o.el) }); };
+    micGate(box, go);
+    // Zum Mitspielen reicht der Lautsprecher: ohne Mikrofon gibt es nur kein Lob und keine Zahlen
+    if ($('.gate', box)) { const b = document.createElement('button'); b.className = 'lnk jnomic'; b.textContent = 'Ohne Mikrofon üben'; b.addEventListener('click', () => { A.unlock(); go(); }); box.appendChild(b); }
+  }
+  // Eine Runde als Teil des Trainings
+  function startCs(id, onClose, workout) {
+    const lv = GR.level(id);
+    runLesson({ id: 'cs:' + lv.id, title: lv.title, steps: [{ t: 'jam', lv: lv.id, title: 'Country-Anschlag' }] }, { kind: 'groove', cs: lv, onClose, workout });
   }
   function csCard(where) {
-    const L = csList(), cur = L.find(x => x.cur), done = L.filter(x => x.ok).length, t = csTempo();
-    const txt = cur ? `Schritt ${cur.i + 1} von ${L.length}: ${cur.s.title}` : done === L.length ? (t ? `Geschafft. Dein Tempo: ${t} BPM` : 'Alle Schritte geschafft') : (L.find(x => x.need) || {}).need || '';
-    return `<button class="cscard${where ? ' ' + where : ''}" data-tool="groove"><span class="csic">${icon('metro')}</span><span class="cstx"><em>Anschlaghand</em><b>Country-Anschlag</b><small>${esc(txt)}</small><span class="csdots">${L.map(x => `<i class="${x.ok ? 'ok' : x.cur ? 'cur' : ''}"></i>`).join('')}</span></span></button>`;
+    const lv = csNow(), r = cjRec(lv.id), i = GR.LEVELS.indexOf(lv);
+    return `<button class="cscard${where ? ' ' + where : ''}" data-tool="groove"><span class="csic">${icon('metro')}</span><span class="cstx"><em>Anschlaghand</em><b>Country-Anschlag</b><small>${esc(`Stufe ${i + 1}: ${lv.title}${r.n ? ` · ${r.bpm} BPM` : ''}`)}</small><span class="csdots">${GR.LEVELS.map(l => `<i class="${csOk(l.id) ? 'ok' : l === lv ? 'cur' : ''}"></i>`).join('')}</span></span></button>`;
   }
 
   /* ================= Song-Seite mit Song-Weg ================= */
@@ -4714,10 +4666,10 @@
   // Country-Anschlag: jeden Tag eine kurze Runde. Sitzt alles und reicht das Tempo, nur noch jeden dritten Tag.
   function grooveBlock(w) {
     if (w.log.some(x => x.kind === 'groove') || !st.lessons['l0-em']) return null;
-    const c = csCur(), n = GR.STEPS.length;
-    if (c) return { id: 'cs:' + c.s.id, kind: 'groove', ic: 'metro', title: 'Country-Anschlag', sub: `Schritt ${c.i + 1} von ${n}: ${c.s.title}`, min: c.s.min, run: cb => startCs(c.s.id, cb, true) };
-    if (!csReady() || (csB('leiter') >= GR.LEITER.to && dayNo() % 3)) return null;
-    return { id: 'cs:leiter', kind: 'groove', ic: 'metro', title: 'Country-Anschlag', sub: `Auf Tempo${csTempo() ? `, zuletzt ${csTempo()} BPM` : ''}`, min: 3, run: cb => startCs('leiter', cb, true) };
+    const lv = csNow(), r = cjRec(lv.id), all = GR.LEVELS.every(l => csOk(l.id));
+    // Sitzen alle Stufen, reicht jeder dritte Tag
+    if (all && dayNo() % 3) return null;
+    return { id: 'cs:' + lv.id, kind: 'groove', ic: 'metro', title: 'Country-Anschlag', sub: `${lv.title} mit Band${r.n ? `, ${r.bpm} BPM` : ''}`, min: 2, run: cb => startCs(lv.id, cb, true) };
   }
   const tuneBlock = () => ({ id: 'tune', kind: 'tune', ic: 'tuner', title: 'Stimmen', sub: 'Sechs Saiten kurz prüfen', min: 1, run: cb => openStimm(cb, true) });
   const blockMin = x => (x.sec ? x.sec / 60 : x.min || 2);
@@ -4762,10 +4714,10 @@
     wk = { b, go: false, hold: false };
     b.run(() => {
       if (wk && wk.hold) { wk.hold = false; return; }
-      const go = !!(wk && wk.go);
+      const go = !!(wk && wk.go), skip = !!(wk && wk.skip);
       wk = null;
       setTimeout(() => {
-        if (progressSig() === before) { render(); return; }
+        if (progressSig() === before && !skip) { render(); return; }
         // Zeit für den Block: wirklich verstrichen, aber gedeckelt, falls die App zwischendurch liegen blieb
         w.log.push({ id: b.id, kind: b.kind, title: b.title, sub: b.sub, ic: b.ic, min: b.min, song: b.song, fresh: b.fresh, sec: Math.round(Math.max(30, Math.min((Date.now() - t0) / 1000, b.min * 120 + 60))) });
         save();
@@ -4933,7 +4885,7 @@
     A.unlock();
     if (!y.map || !y.map.length) return openHear(base, lv, onDone);
     const s = lvNear(ytBase(base), lv);
-    openPlayer(y.form ? Object.assign({}, s, { form: y.form }) : s, { yt: { v: y.v, sync: y, baseId: base.id }, fixedMode: true, capo: s.capo || 0, onClose: onDone });
+    openPlayer(y.form ? Object.assign({}, s, { form: y.form }) : s, { yt: { v: y.v, sync: y, baseId: base.id }, pattern: y.pat || undefined, fixedMode: true, capo: s.capo || 0, onClose: onDone });
   }
   function ytMore(base, lv, onDone) {
     const y = st.yt[base.id] || {}, n = (y.map && y.map.length) || (y.auto && y.auto.p) || y.own;
@@ -5265,5 +5217,5 @@
   if (startNew && hasProgress()) setTimeout(freshLinkPrompt, 300);
   else if (startNew || !st.onboarded) { if (startNew && st.onboarded) { st.onboarded = false; save(); } setTimeout(onboarding, 300); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openOriginal, openHear, openVideoSong, ytBase, ytSyncOf, songInfo, HL, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, openGroove, startCs, csList, csChords, csSong, csTempo, grooveBlock, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
+  window.GTApp = { st: () => st, openPlayer, openLesson, openTool, openChordTest, pathList, nextNode, stationDone, onPath, festigenSong, findSong, timeline, openSongWeg, pathState, songPath, openWarmup, nextSong, skills, go, workoutPlan, startWorkout, openMine, mineList, mineBest, mineShare, openStimm, streak, dayOk, openOriginal, openHear, openVideoSong, ytBase, ytSyncOf, songInfo, HL, applyFix, changeTip, revDue, revResult, dayNo, workoutDone, openMyChords, openDrill, openGroove, startCs, jam, cjChords, cjSongs, cjRec, csNow, csOk, csTempo, playPat, grooveBlock, levels: id => AR.levels(findSong(id)), curLevel: id => curLevel(findSong(id)) };
 })();

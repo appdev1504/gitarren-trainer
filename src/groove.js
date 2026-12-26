@@ -1,178 +1,126 @@
-/* GuitarPal · Country-Anschlag (Boom-Chick): der Weg in kleinen Schritten, Muster, Tempo-Leiter, Auswertung.
+/* GuitarPal · Country-Anschlag (Boom-Chick): fünf Stufen, Ablauf einer Runde, Auswertung, Empfehlung danach.
    Nur Logik, keine Oberfläche, damit sie sich ohne Browser testen lässt.
-   Aufbau wie bei Gitarrenlehrern üblich: erst jede Hand-Bewegung einzeln, dann beide ohne Takt, dann in Zeitlupe, dann im
-   Takt auf einem Griff, erst danach andere Saiten, Griffwechsel und zuletzt der Wechselbass.
-   Muster: ein Zeichen pro Zählzeit. b = Boom (Daumen, Basssaite), a = Boom auf der zweiten Basssaite, s = Chick (Finger,
-   dünne Saiten), . = Pause. Großbuchstaben spielt die App. Die Zahl vor dem Doppelpunkt ist die Nummer des Griffs.
-   free: Die Greifhand macht Pause, also keinen Griff anzeigen. */
+   Der Weg: eine einzige Bewegung. Der Daumen (oder das Plektrum) geht immer nach unten, erst über die dicken Saiten (Boom),
+   dann über die dünnen (Chick). Das klingt schon nach Country, ohne dass eine einzelne Saite getroffen werden muss. Erst danach
+   kommen Griffwechsel, die einzelne Basssaite, der Rückschlag und der Wechselbass.
+   Jede Runde ist ein Stück mit Band: GuitarPal spielt vor, dann bist du dran. */
 (function (root) {
   'use strict';
   const G = {};
 
-  // set: welche Griffe der Schritt braucht. open = ohne Griff, em = Em, str = Griffe mit verschiedenen Basssaiten,
-  // chg = zwei Griffe, deren Wechsel am leichtesten fällt
-  G.STEPS = [
+  const B = at => ({ at, k: 'b' }), S = at => ({ at, k: 's' }), U = at => ({ at, k: 's', dir: 'up' });
+  const BAR = [B(0), S(1), B(2), S(3)];
+  /* fat: Boom über alle dicken Saiten statt über eine. alt: auf der 3 die zweite Basssaite. air: vor einem Griffwechsel
+     bleibt die 4 frei. chords: 1 oder 2 Griffe. full: Ablauf beim ersten Mal, short: danach.
+     Teile: app = GuitarPal spielt vor, b = du nur den Boom, s = du nur den Chick (den Rest spielt GuitarPal), du = alles */
+  G.LEVELS = [
     {
-      id: 'daumen', title: 'Boom: nur der Daumen', sub: 'Eine dicke Saite, ohne Griff', min: 2, set: 'open',
-      ex: [
-        { t: 'info', vis: 'boom', title: 'Der Daumen macht den Bass', text: 'Die linke Hand macht Pause. Leg den **Daumen** auf die dickste Saite und drück ihn nach unten durch, bis er auf der nächsten Saite **liegen bleibt**. So triffst du immer nur eine. Die anderen Finger warten locker über den dünnen Saiten.' },
-        { t: 'groove', mode: 'wait', bars: '0:bbbb 0:bbbb', title: 'Achtmal Boom, ohne Takt', text: 'Nach jedem Boom bleibt der Daumen kurz auf der A-Saite liegen.' },
-        { t: 'groove', mode: 'flow', key: 'daumen', free: true, bars: '1:bSbS 1:bSbS 1:bSbS 1:bSbS', from: 50, to: 58, rounds: 4, title: 'Boom im Takt', text: 'Du zupfst auf **1** und **3**. Den Chick dazwischen spielt die App.' }
-      ]
+      id: 'dd', title: 'Dick und dünn', sub: 'Eine Bewegung, ein Griff', from: 60, goal: 84, chords: 1, fat: true, bar: BAR,
+      how: 'Schlag mit dem **Daumen** locker nach unten. Boom über die **dicken** Saiten, Chick über die **dünnen**.',
+      full: [['app', 2], ['b', 4], ['s', 4], ['app', 2], ['du', 4], ['app', 2], ['du', 8]], short: [['app', 2], ['du', 6], ['app', 2], ['du', 8]]
     },
     {
-      id: 'finger', title: 'Chick: nur die Finger', sub: 'Em und die dünnen Saiten', min: 2, set: 'em',
-      ex: [
-        { t: 'info', vis: 'chick', chord: '0', title: 'Die Finger machen den Schlag', text: 'Greif **Em**. Streich mit den **Nägeln** von Zeige- und Mittelfinger nach unten über die drei, vier dünnen Saiten. Klein und locker aus dem Handgelenk. Der Daumen wartet über der dicken Saite.' },
-        { t: 'groove', mode: 'wait', bars: '0:ssss 0:ssss', title: 'Achtmal Chick, ohne Takt', text: 'Nur die dünnen Saiten. Die dicken dürfen stumm bleiben.' },
-        { t: 'groove', mode: 'flow', key: 'finger', bars: '0:BsBs 0:BsBs 0:BsBs 0:BsBs', from: 50, to: 58, rounds: 4, title: 'Chick im Takt', text: 'Jetzt spielt die App den Boom. Du schlägst auf **2** und **4**.' }
-      ]
+      id: 'dw', title: 'Mit Griffwechsel', sub: 'Dasselbe mit zwei Griffen', from: 56, goal: 80, chords: 2, fat: true, air: true, bar: BAR,
+      how: 'Alle zwei Takte kommt der andere Griff. Die **4** davor bleibt frei, da greifst du um.',
+      full: [['app', 4], ['du', 4], ['app', 4], ['du', 12]], short: [['app', 4], ['du', 16]]
     },
     {
-      id: 'ruhig', title: 'Beides, ohne Takt', sub: 'Die App wartet auf dich', min: 2, set: 'em',
-      ex: [
-        { t: 'info', vis: 'both', title: 'Die Hand bleibt, wo sie ist', text: 'Greif wieder **Em**. Dann Daumen, Finger, Daumen, Finger. Der Arm wandert nicht mit, nur Daumen und Finger bewegen sich. Nimm dir Zeit: Die App wartet nach jedem Schlag.' },
-        { t: 'groove', mode: 'wait', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', title: 'Boom, Chick, ohne Takt', text: 'Erst der Daumen, dann die Finger. Es gibt kein Tempo.' },
-        { t: 'groove', mode: 'wait', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', title: 'Nochmal, ohne hinzuschauen', text: 'Schau nicht auf die Saiten. So lernt die Hand den Weg.' }
-      ]
+      id: 'es', title: 'Eine Basssaite', sub: 'Der Boom trifft nur noch eine', from: 56, goal: 80, chords: 2, air: true, bar: BAR,
+      how: 'Beim Boom trifft der Daumen jetzt nur **eine** Saite und bleibt auf der nächsten liegen. Welche, zeigt der Punkt.',
+      full: [['app', 4], ['b', 4], ['du', 4], ['app', 4], ['du', 8]], short: [['app', 4], ['du', 16]]
     },
     {
-      id: 'zeitlupe', title: 'In Zeitlupe', sub: 'Ein Schlag alle zwei Zählzeiten', min: 3, set: 'em',
-      ex: [
-        { t: 'groove', mode: 'flow', key: 'zeitlupe', bars: '0:b.s. 0:b.s. 0:b.s. 0:b.s.', from: 56, to: 76, step: 5, title: 'Boom auf 1, Chick auf 3', text: 'Auf **2** und **4** ist Pause. Klappt eine Runde, wird es etwas schneller. Klappt sie nicht, wird es langsamer.' }
-      ]
+      id: 'ra', title: 'Mit Rückschlag', sub: 'Boom, Chick-a', from: 50, goal: 72, chords: 1, fat: true, bar: [B(0), S(1), U(1.5), B(2), S(3), U(3.5)],
+      how: 'Nach dem Chick schwingt die Hand locker **zurück** und streift dabei die dünnen Saiten.',
+      full: [['app', 2], ['s', 4], ['du', 4], ['app', 2], ['du', 8]], short: [['app', 2], ['du', 6], ['app', 2], ['du', 8]]
     },
     {
-      id: 'takt', title: 'Boom-Chick im Takt', sub: 'Vier Schläge pro Takt, nur Em', min: 3, set: 'em',
-      ex: [
-        { t: 'groove', mode: 'flow', key: 'takt', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', from: 42, to: 56, title: 'Boom, Chick, Boom, Chick', text: 'Auf jede Zahl ein Schlag, ganz langsam. Das ist der komplette Country-Anschlag.' }
-      ]
-    },
-    {
-      id: 'saiten', title: 'Andere Griffe, andere Basssaite', sub: 'Welche Saite gehört zu welchem Griff?', min: 3, set: 'str',
-      ex: [
-        { t: 'info', vis: 'strings', title: 'Boom ist die tiefste Saite des Griffs', text: 'Bei jedem Griff zupft der Daumen eine andere Saite. Die Finger machen immer dasselbe.' },
-        { t: 'groove', mode: 'wait', bars: '0:bsbs 1:bsbs 2:bsbs 0:bsbs', title: 'Griffe wechseln, ohne Takt', text: 'Vor jedem Griff steht, welche Saite dran ist.' },
-        { t: 'groove', mode: 'flow', key: 'saiten', bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', rotate: true, from: 44, to: 56, title: 'Jede Runde ein anderer Griff', text: 'Zum Umgreifen hast du immer den Takt zum Einzählen.' }
-      ]
-    },
-    {
-      id: 'wechsel', title: 'Mit Griffwechsel', sub: 'Die 4 ist frei zum Umgreifen', min: 4, set: 'chg',
-      ex: [
-        { t: 'info', vis: 'luft', title: 'Luft vor dem Wechsel', text: 'Vor jedem neuen Griff lässt du den letzten Chick weg: **Boom, Chick, Boom, Luft**. In der Luft greifst du um. So kommt der nächste Boom pünktlich.' },
-        { t: 'groove', mode: 'flow', key: 'wechsel', bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 42, to: 54, rounds: 5, title: 'Wechsel nach zwei Takten', text: 'Auf der **4** vor dem Wechsel ist Luft.' },
-        { t: 'groove', mode: 'flow', key: 'wechsel2', bars: '0:bsb. 1:bsb. 0:bsb. 1:bsb.', from: 42, to: 52, rounds: 5, title: 'Wechsel in jedem Takt', text: 'Jetzt ist jede **4** frei zum Umgreifen.' }
-      ]
-    },
-    {
-      id: 'song', title: 'Dein erster Song mit Boom-Chick', sub: 'Mit Band, in deinem Tempo', min: 4, set: 'chg',
-      ex: [{ t: 'csong', pattern: 'bc2', title: 'Erst in Zeitlupe' }, { t: 'csong', pattern: 'bcl', title: 'Dann mit Luft auf der 4' }]
-    },
-    {
-      id: 'wechselbass', title: 'Der Wechselbass', sub: 'Zwei Basssaiten im Wechsel', min: 3, set: 'str',
-      ex: [
-        { t: 'info', vis: 'strings2', title: 'Auf 3 eine andere Basssaite', text: 'Auf **1** kommt der Boom wie bisher. Auf **3** zupft der Daumen eine zweite Saite desselben Griffs. So klingt es nach Johnny Cash.' },
-        { t: 'groove', mode: 'wait', bars: '0:bsas 0:bsas 1:bsas 1:bsas', title: 'Wechselbass ohne Takt', text: 'Achte auf den Buchstaben im Punkt.' },
-        { t: 'groove', mode: 'flow', key: 'wechselbass', bars: '0:bsas 0:bsas 0:bsas 0:bsas', rotate: true, from: 44, to: 56, title: 'Wechselbass im Takt', text: 'Jede Runde ein anderer Griff.' }
-      ]
+      id: 'wb', title: 'Wechselbass', sub: 'Zwei Basssaiten im Wechsel', from: 56, goal: 84, chords: 2, alt: true, air: true, bar: BAR,
+      how: 'Auf der **1** die eine Basssaite, auf der **3** die andere. Der Chick bleibt, wie er ist.',
+      full: [['app', 4], ['b', 4], ['du', 4], ['app', 4], ['du', 8]], short: [['app', 4], ['du', 16]]
     }
   ];
-  // Danach jeden Tag eine Runde: dieselbe Übung mit Griffwechsel, bis das Tempo für echte Songs reicht
-  G.LEITER = { t: 'groove', mode: 'flow', key: 'leiter', bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 50, to: 96, rounds: 6, title: 'Boom-Chick auf Tempo', text: 'Jede gute Runde wird etwas schneller. Vor dem Wechsel ist die **4** frei.' };
+  G.level = id => G.LEVELS.find(l => l.id === id) || G.LEVELS[0];
+  G.MIN = 40; G.MAX = 132;
 
-  G.step = id => G.STEPS.find(s => s.id === id) || null;
-  G.flows = s => s.ex.filter(x => x.mode === 'flow');
+  /* Ablauf einer Runde: Teile mit Beginn und Länge in Zählzeiten. Mit zwei Griffen wechselt der Griff alle zwei Takte. */
+  G.plan = function (lv, first) {
+    let at = 0;
+    return (first ? lv.full : lv.short).map(([who, bars]) => { const p = { who, at, bars, beats: bars * 4 }; at += p.beats; return p; });
+  };
+  G.chordAt = (lv, bar) => lv.chords < 2 ? 0 : Math.floor(bar / 2) % 2;
 
-  // '0:bsbs 1:bsb.' + Griffe → [{ c, p }]
-  G.bars = (txt, chords) => txt.split(' ').map(x => { const [k, p] = x.split(':'); return { c: chords[Math.min(+k, chords.length - 1)], p }; });
-
-  // Alle Schläge einer Runde. strings(c) → [Basssaite, zweite Basssaite] (0 = tiefe E)
-  G.hits = function (bars, strings) {
+  /* Alle Schläge der Runde. chords = Griffe, bass(c) = Basssaiten [Grundton, zweite]. app: spielt GuitarPal */
+  G.strokes = function (lv, plan, chords, bass) {
     const out = [];
-    bars.forEach((b, i) => [...b.p].forEach((ch, k) => {
-      if (ch === '.') return;
-      const l = ch.toLowerCase(), S = strings(b.c), first = k === 0 && i > 0 && bars[i - 1].c !== b.c;
-      out.push({ at: i * b.p.length + k, bar: i, pos: k, k: l === 's' ? 's' : 'b', str: l === 's' ? -1 : S[l === 'a' ? 1 : 0], c: b.c, app: ch !== l, first, res: null, dt: null, z: null });
-    }));
+    for (const p of plan) for (let b = 0; b < p.bars; b++) {
+      const bar = p.at / 4 + b, ci = Math.min(G.chordAt(lv, bar), chords.length - 1), c = chords[ci];
+      const change = lv.air && chords[Math.min(G.chordAt(lv, bar + 1), chords.length - 1)] !== c;
+      for (const x of lv.bar) {
+        if (change && x.at >= 3) continue;
+        const [r, a] = bass(c), app = p.who === 'app' || (p.who === 'b' && x.k !== 'b') || (p.who === 's' && x.k !== 's');
+        out.push({ at: bar * 4 + x.at, k: x.k, dir: x.dir, fat: !!lv.fat && x.k === 'b', str: x.k === 'b' ? (lv.alt && x.at >= 2 ? a : r) : -1, low: r, c, bar, who: p.who, app });
+      }
+    }
     return out;
   };
-  // Kürzester Abstand zwischen zwei eigenen Schlägen (in Zählzeiten), für die Toleranz
-  G.gap = hits => { const u = hits.filter(h => !h.app); let g = 4; for (let i = 1; i < u.length; i++) g = Math.min(g, u[i].at - u[i - 1].at); return g; };
-  // Toleranz in Sekunden: bei langsamem Tempo großzügiger, nie so weit, dass sie den Nachbarschlag erreicht
-  G.tol = (gap, bpm) => Math.max(0.15, Math.min(0.26, 0.3 * gap * 60 / bpm));
-  G.PERFECT = 0.09;
 
-  /* ---------- Auswertung einer Runde ---------- */
-  G.grade = function (hits, extra = 0) {
-    const u = hits.filter(h => !h.app), got = u.filter(h => h.res && h.res !== 'miss');
-    const typed = k => u.filter(h => h.k === k && h.z && !h.z.silent && !h.z.lost);
-    const B = typed('b'), C = typed('s'), mean = l => (l.length ? l.reduce((a, x) => a + x, 0) / l.length : 0);
-    const first = u.filter(h => h.first), other = {};
-    for (const h of B) if (!h.z.boom && h.z.other >= 0) other[h.z.other] = (other[h.z.other] || 0) + 1;
-    return {
-      n: u.length, got: got.length, perfect: u.filter(h => h.res === 'perfect').length, hit: u.length ? got.length / u.length : 0,
-      boomN: B.length, boomOk: B.filter(h => h.z.boom).length, chickN: C.length, chickOk: C.filter(h => h.z.chick).length,
-      firstN: first.length, firstMiss: first.filter(h => h.res === 'miss').length,
-      dtB: mean(got.filter(h => h.k === 'b').map(h => h.dt)), dtS: mean(got.filter(h => h.k === 's').map(h => h.dt)),
-      extra, other
-    };
-  };
-  G.sum = list => list.reduce((a, g) => {
-    const w = a.got + g.got || 1;
-    const o = Object.assign({}, a.other);
-    for (const k in g.other) o[k] = (o[k] || 0) + g.other[k];
-    return {
-      n: a.n + g.n, got: a.got + g.got, perfect: a.perfect + g.perfect, hit: (a.got + g.got) / Math.max(1, a.n + g.n),
-      boomN: a.boomN + g.boomN, boomOk: a.boomOk + g.boomOk, chickN: a.chickN + g.chickN, chickOk: a.chickOk + g.chickOk,
-      firstN: a.firstN + g.firstN, firstMiss: a.firstMiss + g.firstMiss,
-      dtB: (a.dtB * a.got + g.dtB * g.got) / w, dtS: (a.dtS * a.got + g.dtS * g.got) / w, extra: a.extra + g.extra, other: o
-    };
-  }, { n: 0, got: 0, perfect: 0, hit: 0, boomN: 0, boomOk: 0, chickN: 0, chickOk: 0, firstN: 0, firstMiss: 0, dtB: 0, dtS: 0, extra: 0, other: {} });
-  // Boom und Chick wirklich unterschieden? Die Erkennung winkt etwa jeden zwanzigsten Schlag als Boom durch und lehnt
-  // echte Booms fast nie ab. Weniger als die Hälfte erkannt heißt also: Da klingt meist mehr als eine Saite.
-  G.typeOk = g => (g.boomN < 3 || g.boomOk >= 0.5 * g.boomN) && (g.chickN < 3 || g.chickOk >= 0.5 * g.chickN);
+  /* Zeitfenster in s: Bis PERFECT gilt ein Schlag als genau, bis tol als getroffen. Langsame Schläge dürfen etwas mehr streuen. */
+  G.PERFECT = 0.085;
+  G.tol = bpm => Math.max(0.16, Math.min(0.24, 60 / bpm * 0.3));
 
-  /* ---------- Tempo-Leiter ----------
-     Gute Runde: etwas schneller. Schwache Runde: etwas langsamer. Zweimal mittelmäßig: auch etwas langsamer.
-     Beim nächsten Mal geht es knapp unter dem letzten guten Tempo weiter, nicht wieder ganz unten. */
-  G.Ladder = class {
-    constructor(o) {
-      this.from = o.from; this.to = o.to; this.step = o.step || 4; this.max = o.rounds || 6; this.min = Math.min(o.from, 40);
-      this.old = o.best || 0; this.best = 0; this.n = 0; this.mid = 0; this.done = false; this.last = null;
-      this.bpm = this.old ? Math.max(o.from, Math.min(this.old - this.step, 132)) : o.from;
-      this.start = this.bpm;
-      // Ziel schon erreicht? Dann ist das eigene Bestes plus ein Schritt das neue Ziel
-      this.goal = this.old >= o.to ? this.old + this.step : o.to;
-    }
-    push(g) {
-      const good = g.hit >= 0.8 && G.typeOk(g) && g.extra <= 0.4 * g.n, weak = g.hit < 0.5;
-      this.n++;
-      if (good) { this.best = Math.max(this.best, this.bpm); this.mid = 0; this.last = 'up'; }
-      else if (weak) { this.mid = 0; this.last = 'down'; }
-      else { this.mid++; this.last = this.mid >= 2 ? 'down' : 'same'; if (this.mid >= 2) this.mid = 0; }
-      const at = this.bpm;
-      if (this.last === 'up') this.bpm = Math.min(140, at + (g.hit >= 0.95 && g.perfect >= 0.6 * g.n ? this.step + 2 : this.step));
-      if (this.last === 'down') this.bpm = Math.max(this.min, at - this.step);
-      this.done = this.best >= this.goal || this.n >= this.max;
-      return this.last;
-    }
-    get reached() { return Math.max(this.best, this.old) >= this.to; }
+  /* Auswertung: h.res = 'perfect' | 'good' | 'miss' | 'quiet' (überhörter Rückschlag, zählt nicht), h.dt = Abweichung in s,
+     h.one = beim einzelnen Boom klang nur eine Saite */
+  G.grade = function (hits) {
+    const own = hits.filter(h => !h.app && h.res && h.res !== 'quiet'), got = own.filter(h => h.res !== 'miss');
+    const part = k => { const l = own.filter(h => h.k === k && h.dir !== 'up'); return l.length ? l.filter(h => h.res !== 'miss').length / l.length : null; };
+    const dt = got.filter(h => h.dir !== 'up').map(h => h.dt).sort((a, b) => a - b), med = dt.length ? dt[dt.length >> 1] : 0;
+    let run = 0, best = 0;
+    for (const h of own) { run = h.res === 'miss' ? 0 : run + 1; best = Math.max(best, run); }
+    const single = got.filter(h => h.one !== undefined);
+    return { n: own.length, got: got.length, one: single.length >= 6 ? single.filter(h => h.one).length / single.length : null, hit: own.length ? got.length / own.length : 0, tight: got.length ? got.filter(h => h.res === 'perfect').length / got.length : 0, boom: part('b'), chick: part('s'), med, best };
   };
 
-  /* ---------- Ein Tipp aus den letzten Runden: das, was am meisten bremst ---------- */
-  G.tip = function (g, names) {
-    const top = Object.entries(g.other || {}).sort((a, b) => b[1] - a[1])[0];
-    if (top && top[1] >= 3 && top[1] >= 0.3 * g.boomN) return `Der Daumen trifft oft die ${names[+top[0]]}. Leg ihn schon vor dem Boom auf die richtige Saite.`;
-    if (g.boomN >= 4 && g.boomOk < 0.6 * g.boomN) return 'Beim Boom klingen oft mehrere Saiten mit. Lass den Daumen nach dem Zupfen auf der nächsten Saite liegen.';
-    if (g.chickN >= 4 && g.chickOk < 0.6 * g.chickN) return 'Beim Chick klingt oft nur eine Saite. Streich locker über drei bis vier dünne Saiten.';
-    if (g.extra > 0.3 * g.n) return 'Du schlägst öfter, als dran ist. In den Pausen bleibt die Hand ruhig.';
-    if (g.firstN >= 2 && g.firstMiss >= 0.5 * g.firstN) return 'Nach dem Griffwechsel fehlt oft der erste Boom. Fang schon nach dem Boom auf 3 an umzugreifen.';
-    if (g.got >= 6 && g.dtS - g.dtB > 0.07) return 'Der Chick kommt etwas spät. Mach die Bewegung kleiner und lass die Finger näher an den Saiten.';
-    if (g.got >= 6 && g.dtB - g.dtS > 0.07) return 'Der Boom kommt etwas spät. Leg den Daumen schon vorher auf die Saite.';
-    if (g.got >= 6 && (g.dtB + g.dtS) / 2 < -0.07) return 'Du bist meist etwas zu früh. Warte auf den Klick.';
-    if (g.hit < 0.5) return 'Mach erst noch eine Runde ohne Takt. Die Bewegung muss sitzen, bevor das Tempo kommt.';
+  /* Was als Nächstes? Es gibt kein „nicht bestanden“: höchstens einen Vorschlag.
+     g = Auswertung, bpm = Tempo der Runde, n = wievielte ganze Runde auf dieser Stufe */
+  G.advice = function (lv, g, bpm, n) {
+    const i = G.LEVELS.indexOf(lv), next = G.LEVELS[i + 1] || null;
+    if (!g.got) return { do: 'silent', bpm, ok: n >= 3 };
+    const good = g.hit >= 0.72, ok = g.hit >= 0.6 || n >= 3;
+    if (good && next && (bpm >= lv.goal || n >= 3)) return { do: 'next', id: next.id, bpm: Math.min(G.MAX, bpm + 4), ok };
+    if (good) return { do: 'faster', bpm: Math.min(G.MAX, bpm + 4), ok };
+    if (g.hit < 0.4) return { do: 'slower', bpm: Math.max(G.MIN, bpm - 6), ok };
+    return { do: 'again', bpm, ok };
+  };
+  // Ein Satz dazu, was am meisten hilft
+  G.tip = function (g) {
+    if (!g.got) return 'Rück näher ans Gerät oder schlag etwas kräftiger. Geübt ist trotzdem geübt.';
+    if (g.boom !== null && g.chick !== null && Math.abs(g.boom - g.chick) > 0.25) return g.boom < g.chick ? 'Der Boom fehlt oft. Gib den dicken Saiten etwas mehr Gewicht.' : 'Der Chick fehlt oft. Zieh den Daumen ganz durch bis zur dünnsten Saite.';
+    if (g.one !== null && g.one !== undefined && g.one < 0.6) return 'Beim Boom klingen oft mehrere Saiten. Drück den Daumen durch die eine Saite und lass ihn auf der nächsten liegen.';
+    if (g.hit < 0.6) return 'Weniger ist hier mehr: Lass lieber einen Schlag aus, aber bleib im Takt.';
+    if (Math.abs(g.med) > 0.055) return g.med > 0 ? 'Du bist im Schnitt etwas spät. Lass die Hand durchpendeln, dann kommt sie von selbst rechtzeitig.' : 'Du bist im Schnitt etwas früh. Warte auf das Schlagzeug, es zieht dich mit.';
     return '';
   };
+
+  /* Stand: cs.j = { at: Stufe, lv: { id: { n, ok, bpm, best } } }. Aus v0.18 (cs.s = Schritte, cs.b = Tempo) wird übernommen,
+     was dort schon saß. Die alten Einträge bleiben liegen. */
+  G.state = function (cs) {
+    if (!cs.j || typeof cs.j !== 'object') cs.j = {};
+    const j = cs.j;
+    if (!j.lv || typeof j.lv !== 'object') j.lv = {};
+    if (!j.v) {
+      const s = cs.s || {}, b = cs.b || {}, ok = k => !!(s[k] && s[k].ok), t = Math.max(+b.leiter || 0, +b.wechsel || 0, +b.takt || 0);
+      const put = (id, best) => { const l = G.level(id); if (!j.lv[id]) j.lv[id] = { n: 1, ok: 1, bpm: Math.max(G.MIN, Math.min(G.MAX, best ? best + 4 : l.from)), best: best || 0 }; };
+      if (ok('zeitlupe') || ok('takt')) put('dd', Math.max(t, 0));
+      if (ok('wechsel')) { put('dw', t); put('es', t); }
+      if (ok('wechselbass')) put('wb', +b.wechselbass || t);
+      j.v = 1;
+    }
+    for (const id of Object.keys(j.lv)) if (!j.lv[id] || typeof j.lv[id] !== 'object') delete j.lv[id];
+    if (!G.LEVELS.some(l => l.id === j.at)) j.at = (G.LEVELS.find(l => !(j.lv[l.id] && j.lv[l.id].ok)) || G.LEVELS[G.LEVELS.length - 1]).id;
+    return j;
+  };
+  G.rec = (cs, id) => G.state(cs).lv[id] || { n: 0, ok: 0, bpm: G.level(id).from, best: 0 };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = G;
   else root.GTGroove = G;

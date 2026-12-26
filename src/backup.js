@@ -92,6 +92,9 @@
     // Country-Anschlag: je Schritt und je Übung gilt der bessere Stand
     const ca = a.cs || {}, cb = b.cs || {};
     o.cs = { s: mapBy(ca.s, cb.s, (x, y) => { const r = rec(x, y); if (x && y) r.ok = x.ok || y.ok ? 1 : 0; return r; }), b: maxMap(ca.b, cb.b), n: Math.max(num(ca.n), num(cb.n)) };
+    // Stufen seit v0.20. Kennt ein Gerät sie noch nicht, werden sie beim Öffnen aus den alten Schritten ergänzt (v fehlt)
+    const ja = ca.j || {}, jb = cb.j || {};
+    if (ca.j || cb.j) o.cs.j = { v: ja.v && jb.v ? 1 : 0, at: num((ja.lv || {})[ja.at] && ja.lv[ja.at].last) >= num((jb.lv || {})[jb.at] && jb.lv[jb.at].last) ? ja.at || jb.at : jb.at || ja.at, lv: mapBy(ja.lv, jb.lv, (x, y) => { const r = rec(x, y); if (x && y) { r.ok = x.ok || y.ok ? 1 : 0; r.bpm = (num(y.last) > num(x.last) ? y : x).bpm; } return r; }) };
     o.trained = Object.assign({}, b.trained, a.trained);
     o.bestCombo = Math.max(num(a.bestCombo), num(b.bestCombo));
     if (o.rhythm === null || o.rhythm === undefined) o.rhythm = b.rhythm === undefined ? null : b.rhythm;

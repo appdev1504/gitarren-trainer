@@ -60,4 +60,10 @@ t('Video: gehörte Akkorde schlagen ältere Abgleiche, ganz gehört schlägt hal
   const w = (n, part) => ({ v: 'x', own: { b: Array(n).fill('G'), t: Array(n).fill(0), part } }), X = { yt: { s: { v: 'x', map: Array(40).fill([0, 0]) }, t: w(20, 60), u: w(70) } }, Z = { yt: { s: w(30), t: w(90), u: { v: 'x' } } };
   for (const m of [B.merge(X, Z), B.merge(Z, X)]) { assert.strictEqual(m.yt.s.own.b.length, 30); assert.strictEqual(m.yt.t.own.b.length, 90); assert.strictEqual(m.yt.u.own.b.length, 70); }
 });
+t('Country-Anschlag: Stufen beider Geräte, alte Schritte werden beim Öffnen ergänzt', () => {
+  const G = require('../src/groove.js'), X = { cs: { s: {}, b: {}, n: 5, j: { v: 1, at: 'dw', lv: { dd: { n: 3, ok: 1, best: 72, bpm: 76, last: 5 }, dw: { n: 1, ok: 0, best: 0, bpm: 60, last: 9 } } } } }, Z = { cs: { s: { wechsel: { n: 1, ok: 1, stars: 2 } }, b: { leiter: 80 }, n: 9 } };
+  for (const m of [B.merge(X, Z), B.merge(Z, X)]) { assert.strictEqual(m.cs.j.lv.dd.best, 72); const j = G.state(m.cs); assert.strictEqual(j.lv.es.best, 80); assert.strictEqual(j.lv.dd.n, 3); assert.strictEqual(m.cs.n, 9); }
+  const m = B.merge(X, { cs: { s: {}, b: {}, n: 1, j: { v: 1, at: 'es', lv: { dw: { n: 2, ok: 1, best: 64, bpm: 68, last: 20 }, es: { n: 1, ok: 0, best: 0, bpm: 56, last: 30 } } } } });
+  assert.deepStrictEqual([m.cs.j.at, m.cs.j.lv.dw.ok, m.cs.j.lv.dw.bpm, m.cs.j.lv.dw.best], ['es', 1, 68, 64]);
+});
 console.log(`Sicherung: ${n} Prüfungen ok${process.exitCode ? ', mit Fehlern' : ''}`);

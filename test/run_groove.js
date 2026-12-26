@@ -1,81 +1,62 @@
-// Country-Anschlag: Schritte, Tempo-Leiter, Auswertung, Tipps und die Erkennung Bass oder Schlag.   node test/run_groove.js
-const D = require('../src/dsp.js'), T = require('../src/theory.js'), R = require('../src/recog.js'), G = require('../src/groove.js');
+// Country-Anschlag: Stufen, Ablauf einer Runde, Auswertung, Empfehlung, Übernahme alter Stände, Bass oder Schlag. node test/run_groove.js
+const G = require('../src/groove.js'), T = require('../src/theory.js');
 let n = 0, bad = 0;
-const ok = (c, m) => { n++; if (!c) { bad++; console.log(' FAIL', m); } };
-let a = 11;
-const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT2; };
-const BASS = { G: [0, 2], C: [1, 2], D: [2, 1], Em: [0, 1], Am: [1, 2], A: [1, 2], E: [0, 1], Leersaiten: [0, 1], 'G*': [2, 2], 'D*': [2, 3] }, strings = c => BASS[c] || [0, 1];
+const ok = (name, c, x) => { n++; if (!c) { bad++; console.log('FEHLER', name, x === undefined ? '' : JSON.stringify(x)); } };
+const BASS = { Em: [0, 1], G: [0, 2], C: [1, 0], D: [2, 1], A: [1, 0], Am: [1, 0], E: [0, 1] }, bass = c => BASS[c];
 
-/* ---------- 1) Schritte: Muster lesbar, Ziele erreichbar, Toleranz reicht nie bis zum Nachbarschlag ---------- */
-const SETS = { open: ['Leersaiten', 'Em'], em: ['Em'], str: ['G', 'C', 'D'], chg: ['G', 'C'] };
-const flows = [...G.STEPS.flatMap(s => G.flows(s).map(f => ({ s, f }))), { s: { id: 'leiter', set: 'chg' }, f: G.LEITER }];
-ok(new Set(flows.map(x => x.f.key)).size === flows.length, 'Jede Übung im Takt hat ihren eigenen Schlüssel');
-for (const s of G.STEPS) for (const x of s.ex) {
-  if (x.t !== 'groove') continue;
-  const hits = G.hits(G.bars(x.bars, SETS[s.set]), strings), own = hits.filter(h => !h.app);
-  ok(own.length >= 4, `${s.id}: mindestens vier eigene Schläge`);
-  ok(hits.every(h => (h.k === 'b' ? h.str >= 0 && h.str <= 3 : h.str === -1)), `${s.id}: Basssaite bekannt`);
-  ok(x.mode !== 'wait' || own.length === hits.length, `${s.id}: ohne Takt spielt die App nicht mit`);
+/* ---------- Stufen und Ablauf ---------- */
+ok('fünf Stufen', G.LEVELS.map(l => l.id).join() === 'dd,dw,es,ra,wb');
+for (const lv of G.LEVELS) for (const first of [true, false]) {
+  const plan = G.plan(lv, first), ch = lv.chords > 1 ? ['G', 'C'] : ['Em'], H = G.strokes(lv, plan, ch, bass), tot = plan[plan.length - 1].at + plan[plan.length - 1].beats, tag = `${lv.id} ${first ? 'erste Runde' : 'kurz'}`, min = tot / lv.from;
+  ok(`${tag}: beginnt mit Vormachen und endet mit dir`, plan[0].who === 'app' && plan[plan.length - 1].who === 'du');
+  ok(`${tag}: ein bis zwei Minuten`, min > 0.9 && min < 2.2, min);
+  ok(`${tag}: Teile schließen an`, plan.every((p, i) => !i || p.at === plan[i - 1].at + plan[i - 1].beats));
+  ok(`${tag}: im Teil „Hör zu“ spielt nur die App`, H.filter(h => h.who === 'app').every(h => h.app));
+  ok(`${tag}: „nur Boom“ und „nur Chick“ teilen sich die Schläge`, H.filter(h => h.who === 'b').every(h => h.app === (h.k !== 'b')) && H.filter(h => h.who === 's').every(h => h.app === (h.k !== 's')));
+  ok(`${tag}: der Rest gehört dir`, H.filter(h => h.who === 'du').every(h => !h.app));
+  if (lv.chords > 1) {
+    const chg = []; for (let b = 1; b < tot / 4; b++) if (H.find(h => h.bar === b).c !== H.find(h => h.bar === b - 1).c) chg.push(b);
+    ok(`${tag}: Wechsel alle zwei Takte`, chg.length > 3 && chg.every((b, i) => b === 2 + 2 * i), chg);
+    ok(`${tag}: Luft vor jedem Wechsel`, chg.every(b => !H.some(h => h.bar === b - 1 && h.at % 4 >= 3)));
+    ok(`${tag}: Teile beginnen auf dem ersten Griff`, plan.every(p => (p.at / 4) % 4 === 0));
+  } else ok(`${tag}: ein Griff`, new Set(H.map(h => h.c)).size === 1);
 }
-for (const { s, f } of flows) {
-  const gap = G.gap(G.hits(G.bars(f.bars, SETS[s.set]), strings));
-  for (const bpm of [40, f.from, f.to, 96, 140]) ok(G.tol(gap, bpm) < 0.5 * gap * 60 / bpm, `${f.key} bei ${bpm}: Toleranz ${G.tol(gap, bpm).toFixed(2)} s zu groß`);
-  ok(f.from < f.to, `${f.key}: Ziel über dem Start`);
-}
+{ const S = (id, c) => G.strokes(G.level(id), [{ who: 'du', at: 0, bars: 1, beats: 4 }], c, bass);
+  ok('Boom dick', S('dd', ['Em']).filter(h => h.k === 'b').every(h => h.fat));
+  ok('Boom einzeln: G auf E, C auf A', S('es', ['C', 'C']).filter(h => h.k === 'b').every(h => !h.fat && h.str === 1));
+  ok('Wechselbass', S('wb', ['G', 'G']).filter(h => h.k === 'b').map(h => h.str).join() === '0,2');
+  ok('Rückschlag nach dem Chick', S('ra', ['Em']).filter(h => h.dir === 'up').map(h => h.at).join() === '1.5,3.5'); }
 
-/* ---------- 2) Tempo-Leiter mit erdachten Spielern ---------- */
-// skill = Tempo, das sicher klappt, Streuung in s
-function play(f, set, skill, spread, bpm) {
-  const hits = G.hits(G.bars(f.bars, set), strings), over = Math.max(0, bpm - skill) / skill;
-  for (const h of hits) {
-    if (h.app) continue;
-    const dt = gauss() * spread * (1 + 6 * over), tol = G.tol(G.gap(hits), bpm);
-    if (rnd() < 0.04 + 1.5 * over || Math.abs(dt) > tol) h.res = 'miss';
-    else { h.res = Math.abs(dt) <= G.PERFECT ? 'perfect' : 'good'; h.dt = dt; h.z = h.k === 'b' ? { boom: rnd() < 0.92, chick: false, other: -1 } : { boom: false, chick: rnd() < 0.95, other: -1 }; }
-  }
-  return G.grade(hits, 0);
-}
-function session(f, set, skill, spread, best) { const L = new G.Ladder({ from: f.from, to: f.to, step: f.step, rounds: f.rounds, best }), w = []; while (!L.done) { w.push(L.bpm); L.push(play(f, set, skill, spread, L.bpm)); } return { L, w }; }
-{
-  let steps = 0, days = 0, low = 999, over = 0;
-  for (const { s, f } of flows) {
-    if (s.id === 'leiter') continue;
-    const x = session(f, SETS[s.set], 90, 0.03, 0);
-    ok(x.L.reached, `${f.key}: sicherer Spieler erreicht das Ziel gleich (${x.w.join(' ')})`);
-    // Wer nur 50 BPM kann, kommt an die eigene Grenze, wird aber nie weit darüber oder darunter gequält
-    let best = 0;
-    for (let k = 0; k < 4; k++) { const y = session(f, SETS[s.set], 50, 0.05, best); best = Math.max(best, y.L.best); low = Math.min(low, ...y.w); over = Math.max(over, ...y.w); }
-    steps++; if (best) days++;
-  }
-  ok(low >= 40, `nie langsamer als 40 BPM, war ${low}`);
-  ok(over <= 84, `Tempo läuft nicht davon, war ${over}`);
-  ok(days === steps, `auch ein langsamer Spieler hat überall ein sauberes Tempo (${days}/${steps})`);
-  // Über Wochen: Das Können wächst jeden Tag um 1,5 BPM, die Leiter wächst mit
-  let best = 0, skill = 52, log = [];
-  for (let d = 0; d < 30; d++) { const y = session(G.LEITER, SETS.chg, skill, 0.035, best); best = Math.max(best, y.L.best); log.push(best); skill += 1.5; }
-  ok(best >= 84 && best <= 116, `nach 30 Tagen bei ${best} BPM`);
-  ok(log.every((x, i) => !i || x >= log[i - 1]), 'Bestes Tempo sinkt nie');
-  console.log(`Leiter: langsamer Spieler zwischen ${low} und ${over} BPM · 30 Tage: ${log.filter((_, i) => i % 6 === 0).join(' → ')} → ${best} BPM`);
-}
-{
-  const g = (hit, more = {}) => Object.assign({ n: 16, got: Math.round(16 * hit), hit, perfect: Math.round(8 * hit), boomN: 8, boomOk: 8, chickN: 8, chickOk: 8, extra: 0 }, more);
-  let L = new G.Ladder({ from: 50, to: 60, step: 4, rounds: 6, best: 0 });
-  ok(L.push(g(0.9)) === 'up' && L.bpm === 54, 'gute Runde: schneller'); ok(L.push(g(0.6)) === 'same' && L.bpm === 54, 'mittel: nochmal'); ok(L.push(g(0.6)) === 'down' && L.bpm === 50, 'zweimal mittel: ruhiger'); ok(L.push(g(0.2)) === 'down' && L.bpm === 46, 'schwach: ruhiger');
-  ok(L.push(g(0.95, { boomOk: 1 })) !== 'up', 'alles getroffen, aber kein sauberer Boom: nicht schneller');
-  ok(new G.Ladder({ from: 50, to: 60, best: 60 }).goal === 64 && new G.Ladder({ from: 50, to: 60, best: 60 }).bpm === 56, 'Ziel erreicht: neues Ziel, Start knapp darunter');
-}
+/* ---------- Auswertung ---------- */
+const play = (lv, first, p) => { let s = p.seed || 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, g = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / Math.SQRT2; };
+  const H = G.strokes(lv, G.plan(lv, first), lv.chords > 1 ? ['G', 'C'] : ['Em'], bass), tol = G.tol(p.bpm || lv.from);
+  for (const h of H) { if (h.app) continue; const d = (p.late || 0) + (p.jit || 0.02) * g(), m = r() < (h.k === 'b' ? p.missB || p.miss || 0 : p.missS || p.miss || 0); if (h.dir === 'up') { h.res = m ? 'quiet' : 'good'; h.dt = d; continue; } h.res = m || Math.abs(d) > tol ? 'miss' : Math.abs(d) <= G.PERFECT ? 'perfect' : 'good'; h.dt = d; } return G.grade(H); };
+{ const dd = G.level('dd'), good = play(dd, true, {}), weak = play(dd, true, { miss: 0.45, jit: 0.09 }), late = play(dd, true, { late: 0.1 }), nob = play(dd, true, { missB: 0.7 }), none = play(dd, true, { miss: 1 });
+  ok('guter Spieler', good.hit > 0.97 && good.tight > 0.95 && !G.tip(good), good);
+  ok('schwacher Spieler', weak.hit > 0.3 && weak.hit < 0.75 && G.tip(weak).length > 10, weak);
+  ok('Tipp: spät', /spät/.test(G.tip(late)), G.tip(late)); ok('Tipp: Boom fehlt', /Boom fehlt/.test(G.tip(nob)), G.tip(nob)); ok('Tipp: nichts gehört', /näher/.test(G.tip(none)));
+  ok('überhörter Rückschlag ist kein Fehler', play(G.level('ra'), false, { missS: 0 }).hit > 0.95);
+  // Vorschläge: nie „nicht bestanden“, immer ein klarer nächster Schritt
+  ok('gut: schneller', G.advice(dd, good, 60, 1).do === 'faster' && G.advice(dd, good, 60, 1).bpm === 64);
+  ok('gut im Zieltempo: nächste Stufe', G.advice(dd, good, 84, 1).id === 'dw'); ok('gut beim dritten Mal: nächste Stufe', G.advice(dd, good, 68, 3).id === 'dw');
+  ok('schwach: ruhiger, nicht unter 40', G.advice(dd, { got: 5, hit: 0.2 }, 42, 1).bpm === G.MIN); ok('nichts gehört: Tempo bleibt', G.advice(dd, none, 60, 1).do === 'silent' && G.advice(dd, none, 60, 1).bpm === 60);
+  ok('spätestens beim dritten Mal geschafft', !G.advice(dd, weak, 60, 1).ok || weak.hit >= 0.6); ok('… auch schwach', G.advice(dd, { got: 9, hit: 0.3 }, 54, 3).ok);
+  ok('letzte Stufe hat keine nächste', G.advice(G.level('wb'), good, 120, 9).do === 'faster');
+  for (const f of [0.6, 0.72, 0.9]) ok('Zeitfenster', G.tol(60) >= 0.16 && G.tol(40) <= 0.24 && G.tol(130) === 0.16, f); }
 
-/* ---------- 3) Tipps: der richtige zu jedem Fehler, keiner bei gutem Spiel ---------- */
-{
-  const N = ['tiefe E-Saite', 'A-Saite', 'D-Saite', 'G-Saite', 'B-Saite', 'hohe e-Saite'], g = o => Object.assign({ n: 48, got: 44, hit: 0.92, perfect: 30, boomN: 24, boomOk: 23, chickN: 20, chickOk: 19, firstN: 6, firstMiss: 0, dtB: 0.01, dtS: 0.02, extra: 0, other: {} }, o);
-  ok(G.tip(g({}), N) === '', 'gutes Spiel: kein Tipp');
-  for (const [o, want] of [[{ other: { 1: 12 }, boomOk: 10 }, 'A-Saite'], [{ boomOk: 8 }, 'mehrere Saiten'], [{ chickOk: 6 }, 'nur eine Saite'], [{ extra: 20 }, 'öfter, als dran ist'], [{ firstMiss: 4 }, 'erste Boom'], [{ dtS: 0.11 }, 'Chick kommt etwas spät'], [{ dtB: 0.11 }, 'Boom kommt etwas spät'], [{ dtB: -0.1, dtS: -0.1 }, 'zu früh'], [{ hit: 0.3, got: 5 }, 'ohne Takt']]) ok(G.tip(g(o), N).includes(want), `Tipp „${want}“, war: ${G.tip(g(o), N)}`);
-}
+/* ---------- Stände aus v0.18 ---------- */
+{ const st = k => ({ n: 1, ok: 1, stars: 2 }), S = L => Object.fromEntries(L.map(k => [k, st(k)]));
+  const a = { s: {}, b: {}, n: 0 }; ok('neu: Stufe 1', G.state(a).at === 'dd' && G.rec(a, 'dd').bpm === 60);
+  const b = { s: S(['daumen', 'finger', 'ruhig']), b: { daumen: 58 }, n: 90 }; ok('nur erste Schritte: Stufe 1', G.state(b).at === 'dd' && b.n === 90 && b.s.daumen.ok === 1);
+  const c = { s: S(['daumen', 'finger', 'ruhig', 'zeitlupe', 'takt']), b: { takt: 56 }, n: 300 }; ok('im Takt geschafft: Stufe 2', G.state(c).at === 'dw' && G.rec(c, 'dd').ok === 1 && G.rec(c, 'dd').best === 56, c.j);
+  const d = { s: S(['zeitlupe', 'takt', 'saiten', 'wechsel']), b: { takt: 60, wechsel: 54, leiter: 78 }, n: 900 }; ok('mit Griffwechsel geschafft: Stufe 4', G.state(d).at === 'ra' && G.rec(d, 'es').best === 78, d.j);
+  G.state(d).lv.dd.n = 7; ok('nur einmal übernehmen', G.state(d).lv.dd.n === 7);
+  for (const x of [{ j: 5 }, { j: { lv: 'x', at: 'gibtsnicht' } }, { j: { lv: { dd: null, dw: 3 } } }, { s: null, b: null, j: null }]) { let e = 0; try { ok('beschädigter Stand', G.LEVELS.some(l => l.id === G.state(x).at) && G.rec(x, 'dd').bpm >= 40); } catch (q) { e = q; } ok('… ohne Absturz', !e, String(e)); } }
 
-/* ---------- 4) Bass oder Schlag: nachgebaute Nylonsaiten durch den echten Detektor ---------- */
+/* ---------- Bass oder Schlag: nachgebaute Nylonsaiten durch den echten Detektor ---------- */
 {
-  const SR = 48000, S = T.STRING_MIDI, st = { boom: [0, 0], chick: [0, 0], falsch: [0, 0], voll: [0, 0] };
+  const D = require('../src/dsp.js'), R = require('../src/recog.js'); let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const SR = 48000, S = T.STRING_MIDI, st = { dick: [0, 0], boom: [0, 0], chick: [0, 0], falsch: [0, 0], voll: [0, 0] };
   const pluck = (out, m, t, amp) => {
     const f = 440 * Math.pow(2, (m - 69) / 12), i0 = Math.round(t * SR);
     for (let h = 1; h <= 16 && f * h < 6500; h++) {
@@ -84,9 +65,9 @@ function session(f, set, skill, spread, best) { const L = new G.Ladder({ from: f
     }
   };
   for (const c of ['G', 'C', 'D', 'Em', 'Am', 'A', 'E']) for (let q = 0; q < 3; q++) {
-    const f = T.shapeFor(c).f, v = f.map((x, i) => S[i] + Math.max(0, x)), own = f.map((x, i) => (x >= 0 ? i : -1)).filter(i => i >= 0), r = own[0], y = new Float32Array(SR * 9), ev = [];
+    const f = T.shapeFor(c).f, v = f.map((x, i) => S[i] + Math.max(0, x)), own = f.map((x, i) => (x >= 0 ? i : -1)).filter(i => i >= 0), r = own[0], y = new Float32Array(SR * 11), ev = [], low = own.filter(i => i <= 2).length > 1 ? own.filter(i => i <= 2) : [1, 2];
     const at = (k, t, set, amp) => { set.forEach((i, j) => pluck(y, v[i], t + j * 0.009, amp * (0.8 + 0.4 * rnd()))); ev.push([k, t]); };
-    at('boom', 0.6, [r], 0.16); at('chick', 1.6, own.slice(-3), 0.07); at('falsch', 2.6, [r + 1], 0.16); at('voll', 3.6, own, 0.06); at('boom', 4.6, [r], 0.16); at('chick', 5.6, own.slice(-4), 0.06); at('voll', 6.6, own, 0.06);
+    at('boom', 0.6, [r], 0.16); at('chick', 1.6, own.slice(-3), 0.07); at('falsch', 2.6, [r + 1], 0.16); at('voll', 3.6, own, 0.06); at('boom', 4.6, [r], 0.16); at('chick', 5.6, own.slice(-4), 0.06); at('voll', 6.6, own, 0.06); at('dick', 7.6, low, 0.1); at('chick', 8.6, own.slice(-3), 0.07); at('dick', 9.6, low, 0.1);
     for (let i = 0; i < y.length; i++) y[i] += (rnd() - 0.5) * 0.002;
     const det = new D.Detector(SR), todo = ev.slice();
     for (let i = 0; i + 1024 <= y.length; i += 1024) {
@@ -94,13 +75,16 @@ function session(f, set, skill, spread, best) { const L = new G.Ladder({ from: f
       while (todo.length && det.total / SR > todo[0][1] + 0.45) {
         const [k, t] = todo.shift(), on = det.onsets.find(o => Math.abs(o.frame / SR - t) < 0.09); st[k][1]++;
         if (!on) continue;
+        // Dicke Saiten: zählt, sobald ein echter Anschlag da ist, so wie in der Runde mit Band
+        if (k === 'dick') { if (R.strumIsReal(det, on, 9, true) || R.bassReal(det, on, low.map(i => v[i]))) st[k][0]++; continue; }
         const z = R.stroke(det, on, v, own, r);
         if (k === 'boom' ? z.boom : k === 'chick' ? z.chick : k === 'falsch' ? z.other === r + 1 : !z.boom) st[k][0]++;
       }
     }
   }
   const p = k => st[k][0] / st[k][1];
-  console.log(`Erkennung (nachgebaut): Boom ${st.boom.join('/')} · Chick ${st.chick.join('/')} · falsche Saite benannt ${st.falsch.join('/')} · voller Schlag nicht als Boom ${st.voll.join('/')}`);
-  ok(p('boom') >= 0.95, 'Boom erkannt'); ok(p('chick') >= 0.95, 'Chick erkannt'); ok(p('falsch') >= 0.9, 'falsche Saite benannt'); ok(p('voll') >= 0.8, 'voller Schlag ist kein Boom');
+  console.log(`Erkennung (nachgebaut): dick ${st.dick.join('/')} · einzelner Boom ${st.boom.join('/')} · Chick ${st.chick.join('/')} · falsche Saite ${st.falsch.join('/')} · voller Schlag nicht als einzelner Boom ${st.voll.join('/')}`);
+  ok('dicke Saiten erkannt', p('dick') >= 0.95, st); ok('Boom erkannt', p('boom') >= 0.95, st); ok('Chick erkannt', p('chick') >= 0.95, st); ok('falsche Saite benannt', p('falsch') >= 0.9, st); ok('voller Schlag ist kein einzelner Boom', p('voll') >= 0.8, st);
 }
-console.log(bad ? `${bad} von ${n} fehlgeschlagen` : `Country-Anschlag: ${n} Prüfungen ok`); process.exitCode = bad ? 1 : 0;
+console.log(bad ? `Country-Anschlag: ${bad} von ${n} Prüfungen fehlgeschlagen` : `Country-Anschlag: ${n} Prüfungen ok`);
+process.exit(bad ? 1 : 0);

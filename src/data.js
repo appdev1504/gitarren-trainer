@@ -209,12 +209,11 @@
           ]
         },
         {
-          id: 'l2-boom', title: 'Boom-Chick mit G, C und D', min: 5,
+          id: 'l2-boom', title: 'Boom-Chick mit G und C', min: 5,
           steps: [
-            { t: 'info', vis: 'strings', chords: ['G', 'C', 'D'], title: 'Boom-Chick mit vollen Griffen', text: 'Auf **1** und **3** zupft der Daumen die tiefste Saite des Griffs, auf **2** und **4** streichen die Finger über die dünnen Saiten. Fällt dir das noch schwer? Dann mach zuerst den Weg **Country-Anschlag** oben auf der Kurs-Seite: neun kleine Schritte, der erste nur mit dem Daumen.' },
-            { t: 'groove', mode: 'wait', chords: ['G', 'C', 'D'], bars: '0:bsbs 1:bsbs 2:bsbs 0:bsbs', title: 'Erst ohne Takt', text: 'Die App wartet nach jedem Schlag auf dich.' },
-            { t: 'groove', mode: 'flow', key: 'saiten', chords: ['G', 'C', 'D'], bars: '0:bsbs 0:bsbs 0:bsbs 0:bsbs', rotate: true, from: 44, to: 56, rounds: 4, title: 'Jede Runde ein anderer Griff', text: 'Klappt eine Runde, wird es etwas schneller. Sonst wird es langsamer.' },
-            { t: 'groove', mode: 'flow', key: 'wechsel', chords: ['G', 'C'], bars: '0:bsbs 0:bsb. 1:bsbs 1:bsb.', from: 42, to: 54, rounds: 4, title: 'Mit Griffwechsel', text: 'Auf der **4** vor dem Wechsel ist Luft zum Umgreifen.' }
+            { t: 'jam', lv: 'dd', chords: ['G'], title: 'Dick und dünn', text: '' },
+            { t: 'jam', lv: 'dw', chords: ['G', 'C'], title: 'Mit Griffwechsel', text: '' },
+            { t: 'jam', lv: 'es', chords: ['G', 'C'], title: 'Eine Basssaite', text: '' }
           ]
         },
         {
@@ -1419,6 +1418,11 @@
     h: { name: 'Halbe (1 und 3)', hits: beats => beats === 3 ? [{ at: 0, k: 's' }] : [{ at: 0, k: 's' }, { at: 2, k: 's' }] },
     q: { name: 'Viertel', hits: beats => Array.from({ length: beats }, (_, i) => ({ at: i, k: 's' })) },
     bc: { name: 'Boom-Chick', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }, { at: 3, k: 's' }] },
+    // Der Weg dorthin: Boom über alle dicken Saiten (fat), Chick über die dünnen. Eine Bewegung, keine einzelne Saite nötig
+    dd: { name: 'Dick und dünn', hits: beats => beats === 3 ? [{ at: 0, k: 'b', fat: true }, { at: 1, k: 's' }, { at: 2, k: 's' }] : [{ at: 0, k: 'b', fat: true }, { at: 1, k: 's' }, { at: 2, k: 'b', fat: true }, { at: 3, k: 's' }] },
+    dda: { name: 'Boom, Chick-a', hits: beats => beats === 3
+      ? [{ at: 0, k: 'b', fat: true }, { at: 1, k: 's' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2, k: 's' }, { at: 2.5, k: 's', dir: 'up' }]
+      : [{ at: 0, k: 'b', fat: true }, { at: 1, k: 's' }, { at: 1.5, k: 's', dir: 'up' }, { at: 2, k: 'b', fat: true }, { at: 3, k: 's' }, { at: 3.5, k: 's', dir: 'up' }] },
     // Leichtere Fassungen auf dem Weg dorthin: halb so viele Schläge, oder die letzte Zählzeit bleibt frei zum Umgreifen
     bc2: { name: 'Boom-Chick in Zeitlupe', hits: beats => [{ at: 0, k: 'b' }, { at: beats === 3 ? 1 : 2, k: 's' }] },
     bcl: { name: 'Boom-Chick mit Luft', hits: beats => beats === 3 ? [{ at: 0, k: 'b' }, { at: 1, k: 's' }] : [{ at: 0, k: 'b' }, { at: 1, k: 's' }, { at: 2, k: 'b' }] },

@@ -189,20 +189,37 @@
   };
 
   /* ---------- Griffbrett für Einzeltöne (wie Tabulatur: hohe e oben) ---------- */
-  /* Anschlaghand von oben gesehen, so wie du auf deine Gitarre schaust: dickste Saite oben. Der Daumen (Boom) zupft die
-     Basssaite und bleibt auf der nächsten liegen, die Finger (Chick) streichen über die dünnen Saiten.
-     Bewegung über Klassen am <svg>: boom, chick; Lage des Daumens über --r (Saite 0 bis 5). */
+  /* Schlag der rechten Hand im Laufband: Balken über mehrere Saiten oder Punkt auf einer. o: { x, y0, y1, one, k, dir, app
+     (spielt GuitarPal: nur Umriss), res, near (0–1, kurz vor der Jetzt-Linie), past, sy (Saitenabstand), font, ok, label } */
+  U.BOOM = '#e0523f'; U.CHICK = '#4a90d9';
+  U.strokeMark = function (g, o) {
+    const hit = o.res === 'perfect' || o.res === 'good', c = o.k === 'b' ? U.BOOM : U.CHICK, w = (o.dir === 'up' ? 18 : o.one ? o.sy * 0.94 : 28) * (1 + o.near * 0.18), pad = (o.one ? o.sy * 0.47 : o.sy * 0.42) * (1 + o.near * 0.1);
+    const x = o.x - w / 2, y = o.y0 - pad, h = o.y1 - o.y0 + 2 * pad, r = Math.min(o.one ? o.sy : 12, w / 2, h / 2);
+    g.globalAlpha = o.app ? (o.past ? 0.25 : 0.8) : o.past && !hit ? 0.42 : 1;
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    if (o.app) { g.fillStyle = 'rgba(20,12,8,.55)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = o.near > 0.2 ? '#ffe2a0' : c; g.stroke(); }
+    else { g.fillStyle = hit ? o.ok : o.res === 'miss' ? '#8d8377' : c; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); }
+    g.fillStyle = o.app ? '#f4ead6' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const my = (o.y0 + o.y1) / 2 + 1;
+    if (o.label) { g.font = `800 ${Math.round(o.sy * 0.5)}px ${o.font}`; g.fillText(o.label, o.x, my); }
+    else if (hit) { g.font = `800 16px ${o.font}`; g.fillText('✓', o.x, my); }
+    g.globalAlpha = 1; g.textAlign = 'left';
+  };
+
+  /* Schlaghand, wie du sie siehst, wenn du auf deine Gitarre schaust: tiefe E-Saite unten (dir am nächsten), wie im Laufband.
+     Der Daumen führt, die Hand geht mit. Bewegung über --ty am <svg>, Klasse hit = schneller Schlag, Saiten mit Klasse on schwingen. */
   U.hand = function (r = 0, o = {}) {
-    const W = 340, H = 162, lx = o.lefty ? W - 18 : 18, y = i => 34 + i * 21, w = [4.4, 3.8, 3.1, 2.5, 2.1, 1.7];
-    let s = `<svg class="ghand${o.lefty ? ' lefty' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Der Daumen zupft die dicke Saite, die Finger streichen über die dünnen Saiten" style="--r:${r}">`;
+    const W = 340, H = 162, lx = o.lefty ? W - 18 : 18, y = i => 34 + (5 - i) * 21, w = [4.4, 3.8, 3.1, 2.5, 2.1, 1.7];
+    let s = `<svg class="ghand${o.lefty ? ' lefty' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Der Daumen schlägt von den dicken zu den dünnen Saiten">`;
     s += `<rect class="gtop" x="0" y="0" width="${W}" height="${H}" rx="16"/><g class="gmir"><circle class="gros" cx="112" cy="86" r="69"/><circle class="ghole" cx="112" cy="86" r="62"/></g>`;
-    for (let i = 0; i < 6; i++) s += `<line class="ghs h${i}${i < 3 ? ' wound' : ''}" x1="0" x2="${W}" y1="${y(i)}" y2="${y(i)}" stroke-width="${w[i]}"/>`;
+    s += `<rect class="gzb" x="34" y="${y(2) - 9}" width="${W - 34}" height="${y(0) - y(2) + 18}" rx="7"/><rect class="gzs" x="34" y="${y(5) - 9}" width="${W - 34}" height="${y(3) - y(5) + 18}" rx="7"/>`;
+    for (let i = 0; i < 6; i++) s += `<line class="ghs${i < 3 ? ' wound' : ''}" data-s="${i}" x1="0" x2="${W}" y1="${y(i)}" y2="${y(i)}" stroke-width="${w[i]}"/>`;
     s += `<g class="glab">${'EADGBe'.split('').map((n, i) => `<g class="gl"><circle cx="${lx}" cy="${y(i)}" r="9.5"/><text x="${lx}" y="${y(i) + 4}" text-anchor="middle">${n}</text></g>`).join('')}</g>`;
-    // Hand von rechts: Handrücken, Zeige- und Mittelfinger, darüber der Daumen. Die Kuppen tragen die Farben der Felder.
-    const fing = (x, yy, rot, len) => `<g transform="rotate(${rot} ${x} ${yy})"><path class="gskin" d="M${x + 9} ${yy - 9.5}H${x + len}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><path class="gtip" d="M${x + 9} ${yy - 9.5}H${x + 32}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/><rect class="gnail" x="${x + 2.5}" y="${yy - 5}" width="13" height="10" rx="5"/></g>`;
-    s += `<g class="gmir"><g class="gfing">${fing(214, 78, 8, 170)}${fing(204, 95, 2, 170)}</g>
-      <path class="gskin" d="M${W + 8} 30C322 34 306 46 301 66c-5 19-2 38 9 52 8 10 20 17 38 20z"/>
-      <g class="gthumb"><path class="gskin" d="M178 4.500C205 1 238-3 270-1c30 2 56 10 84 24v34c-28-15-54-24-84-27-30-2.500-60-2-91-5-12-2-13-18.500-1-20.500z"/><path class="gtip" d="M178 4.500c9-1.200 18-2.300 28-3.300l1 25.300c-9-.2-18-.6-28-1.500-12-2-13-18.500-1-20.500z"/><rect class="gnail" x="174" y="7.500" width="17" height="12" rx="6"/></g></g>`;
+    // Rechte Hand von rechts, Handrücken oben: Daumen unten auf der tiefen E-Saite, die Finger locker eingerollt darüber
+    const fing = (x, yy, rot, len) => `<path class="gskin" transform="rotate(${rot} ${x} ${yy})" d="M${x + 9} ${yy - 9.5}H${x + len}V${yy + 9.5}H${x + 9}a9.5 9.5 0 0 1 0-19z"/>`;
+    s += `<g class="gmir"><g class="ghd"><g transform="translate(0 ${y(0) + 15}) scale(1 -1)">${fing(232, 60, 14, 150)}${fing(228, 42, 8, 150)}
+      <path class="gskin" d="M${W + 8} -6C322 -2 306 6 301 26c-5 19-2 38 9 52 8 10 20 17 38 20z"/>
+      <path class="gskin" d="M178 4.500C205 1 238-3 270-1c30 2 56 10 84 24v34c-28-15-54-24-84-27-30-2.500-60-2-91-5-12-2-13-18.500-1-20.500z"/><path class="gtip" d="M178 4.500c9-1.200 18-2.300 28-3.300l1 25.300c-9-.2-18-.6-28-1.500-12-2-13-18.500-1-20.500z"/><rect class="gnail" x="174" y="7.500" width="17" height="11" rx="5.500"/></g></g></g>`;
     return s + '</svg>';
   };
 

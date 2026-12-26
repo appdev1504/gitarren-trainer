@@ -6,7 +6,19 @@ GuitarPal ist ein Gitarrentrainer für Country, der übers Mikrofon zuhört, äh
 
 Auf iPhone oder iPad in Safari öffnen, dann **Teilen › Zum Home-Bildschirm**. Danach startet der Trainer wie eine App und läuft auch offline.
 
-## Neu in v0.19: Jedes YouTube-Video geht
+## Neu in v0.20: Country-Anschlag mit Band
+
+- **Vormachen, nachmachen.** Der Weg mit neun Schritten aus v0.18 ist weg. Jetzt läuft eine Runde wie ein kleines Stück: GuitarPal spielt zwei Takte vor, dann bist du dran, mit Schlagzeug und Bass, ein bis zwei Minuten lang. Beim ersten Mal übernimmst du erst nur den Boom, dann nur den Chick, dann beides.
+- **Eine Bewegung statt zwei:** Der Daumen (oder das Plektrum) geht immer nach unten, erst über die dicken Saiten, dann über die dünnen. Eine einzelne Saite muss anfangs niemand treffen.
+- **Fünf Stufen, alle offen:** Dick und dünn, Mit Griffwechsel, Eine Basssaite, Mit Rückschlag, Wechselbass. Geübt wird mit Griffen, die schon sitzen; „Griff“ wechselt durch.
+- **Gezeigt auf den sechs Saiten** wie im Laufband: rote Balken für die dicken, blaue für die dünnen Saiten, ein Punkt für die einzelne Basssaite. Umrisse spielt GuitarPal, gefüllte Balken du. Die gezeichnete Hand hat dieselbe Lage (tiefe E-Saite unten), so wie man auf die eigene Hand schaut.
+- **Nichts hält an:** Das Mikrofon lobt und zählt mit, sperrt aber nichts. Danach gibt es einen Vorschlag (etwas schneller, ruhiger, nächste Stufe oder gleich ein Song), spätestens nach der dritten Runde gilt eine Stufe als geschafft. Das Tempo lässt sich mitten im Spiel ändern.
+- **Im Song:** Der Bonus Country-Anschlag beginnt mit „Dick und dünn“ und endet mit der einzelnen Basssaite. Songs mit Boom-Chick im Original werden bis zur Stufe „Eine Basssaite“ mit dicken und dünnen Saiten gespielt.
+- **Über dem YouTube-Video:** In den Einstellungen des Videos lässt sich der Anschlag einblenden (Einfach, Dick und dünn, Boom-Chick).
+- Der Stand aus v0.18 wird übernommen: Was dort geschafft war, ist es auch hier. Beim Zusammenführen zweier Geräte gilt je Stufe der bessere Stand.
+- Geprüft mit einem virtuellen Spieler aus erzeugten Nylonklängen, Band und App-Gitarre über den nachgebildeten Lautsprecher: 84 bis 98 % der Schläge erkannt, auch wenn die Band am Mikrofon fast so laut ist wie die Gitarre. Spielt niemand, zählt die App keinen einzigen Schlag. Mit echter Gitarre am iPhone ist es noch nicht gemessen.
+
+## v0.19: Jedes YouTube-Video geht
 
 - **Link einfügen, Video einmal laufen lassen, fertig.** GuitarPal hört die Akkorde aus dem Video selbst heraus. Bis v0.18 wurde die Akkordfolge aus dem Song-Blatt an die Aufnahme gelegt; stimmte das Blatt nicht, lehnte die App das richtige Original ab. Jetzt gilt, was im Video zu hören ist, und kein Link wird mehr abgelehnt.
   - Das Song-Blatt hilft nur noch bei den Namen der Griffe, beim Kapo und beim Tempo. Liegt es daneben, zählt das Gehörte: Bei bis zu 10 % falschem Tempo fand das Programm in 14 echten Aufnahmen fast immer das richtige.
@@ -244,7 +256,7 @@ Alles wird auf dem Gerät ausgewertet, gesendet wird nichts. Aufnahmen speichert
 | `src/audio.js` | AudioContext, Mikrofon (AudioWorklet), Latenz, Wake Lock |
 | `src/data.js` | Kurs und Song-Library (Akkordblatt-Format, siehe Kommentar in der Datei) |
 | `src/arrange.js` | Stufen pro Song: Einstieg, Leicht und Mittel aus dem Original berechnet (Kapo-Wahl, Griffe vereinfachen, Mini-Griffe, Akkorde pro Takt) |
-| `src/groove.js` | Country-Anschlag: die neun Schritte, Muster, Tempo-Leiter, Auswertung und Tipps (ohne Oberfläche) |
+| `src/groove.js` | Country-Anschlag: fünf Stufen, Ablauf einer Runde, Auswertung, Vorschlag danach, Übernahme alter Stände (ohne Oberfläche) |
 | `src/yt.js` | Mitspielen mit dem Original: YouTube-Player, Link-Erkennung, Uhr zwischen Videozeit und Zählzeit |
 | `src/parser.js` | Akkord-Sheet-Import |
 | `src/backup.js` | Sicherung als Datei, automatische Kopien, Zusammenführen zweier Geräte ohne Doppelzählung, WAV und ZIP für „Das war richtig“ |
@@ -263,7 +275,7 @@ node test/run_songs.js                 # alle Songs und ihre Stufen prüfen (-v 
 node test/run_yt.js                    # YouTube-Links und Takt-Uhr fürs Mitspielen
 node test/run_backup.js                # Sicherung: zusammenführen, doppelt laden, beschädigte Stände, ZIP
 node test/run_listen.js                # Akkorde heraushören: Tempo, 3/4 oder 4/4, Kapo, Sprünge im Video, unbekannte Songs, Rauschen (-v zeigt Werte)
-node test/run_groove.js                # Country-Anschlag: Schritte, Tempo-Leiter mit erdachten Spielern, Tipps, Bass oder Schlag
+node test/run_groove.js                # Country-Anschlag: Stufen und Ablauf, Auswertung mit erdachten Spielern, alte Stände, Bass oder Schlag
 python3 test/umstieg.py                # Fortschritt aus echten alten Versionen (aus der Git-Geschichte) übernehmen, dazu 60 beschädigte Stände; vor jedem Release laufen lassen
 python3 test/gen_mini.py test/audio    # Mini-Griffe und einzelne Saiten erzeugen
 node test/run_mini.js                  # Mini-Griffe, Griff-Check sowie Ab- und Aufschläge offline prüfen
@@ -271,7 +283,7 @@ python3 test/gen_e2e_mini.py           # Mikro-Ersatz für Level 0 und v0.10
 python3 test/e2e.py                    # Chrome mit simuliertem Mikrofon (WAV-Dateien unter test/e2e/); Rhythmus-Tests speisen das Audio taktgenau ein
 python3 test/e2e.py neustart           # QR-Code (mit OpenCV gelesen), Link mit ?start=neu, Kurs von vorn beginnen
 python3 test/e2e.py sichern training stimmen verstimmt mine klang_song richtig   # Szenarien zu v0.17
-python3 test/e2e.py anschlag country   # Szenarien zu v0.18: virtueller Spieler für den Anschlag
+python3 test/e2e.py anschlag country   # Szenarien zu v0.20: virtueller Spieler für den Anschlag, Bonus im Song, Lektion, Anschlag über dem Video
 python3 test/e2e.py video youtube      # Szenarien zu v0.19: Anhören mit simulierter Aufnahme, anderer Song, abgebrochen, zu leise, eigener Song
 node test/eval_real.js <Guitar_Only>   # Akkord-Erkennung an 2.000 echten Aufnahmen messen (--detune, --noise, --gain, --clicks für Härtefälle)
 node test/eval_notes.js <dataset>      # Einzeltöne an echten Konzertgitarren-Aufnahmen messen

@@ -1885,7 +1885,7 @@ def stimmen(p):
     tmp = os.path.join(ROOT, 'test/e2e/tmp_stimm.wav'); write(tmp, np.concatenate(parts))
     for tag, w, h in [('h', 390, 844), ('q', 844, 390)]:
         b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-        pg, errs = patched(b, {'onboarded': True, 'news': '0.17'}, w, h)
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.20'}, w, h)
         r = {}
         pg.evaluate("GTApp.openStimm()"); pg.wait_for_timeout(400); start_mic(pg)
         pg.evaluate(FEEDNOW, '/test/e2e/tmp_stimm.wav')
@@ -1905,7 +1905,7 @@ def stimmen(p):
         r['errors'] = errs[:5]; out[tag] = r
         b.close()
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-    pg, errs = patched(b, {'onboarded': True, 'news': '0.17'}, bleed=True)
+    pg, errs = patched(b, {'onboarded': True, 'news': '0.20'}, bleed=True)
     pg.evaluate("window.__bleed = 0.5; GTApp.openStimm()"); pg.wait_for_timeout(400); start_mic(pg)
     pg.locator('.stimm [data-ref]').click(); pg.wait_for_timeout(500); pegel = pg.evaluate("Math.round(GTAudio.det.peakLevel)"); pg.wait_for_timeout(3700)
     out['referenzton'] = {'saite': pg.locator('.stimm .tn-note b').inner_text(), 'pegel': pegel, 'gestimmt': pg.locator('.stimm .tstr.done').count(), 'errors': errs[:4]}
@@ -1915,10 +1915,10 @@ def stimmen(p):
 
 def training(p):
     # v0.17: ganzes Training von „Heute“ aus: Blöcke laufen nahtlos, Abbruch zählt nicht, am Ende zählt der Tag
-    r = {}
+    r = results['training'] = {}
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
     L = ['l0-halten', 'l0-takt', 'l0-finger', 'l0-em', 'l0-g', 'l0-d']
-    pg, errs = patched(b, {'onboarded': True, 'news': '0.17', 'lessons': {k: {'stars': 3, 'plays': 1} for k in L}})
+    pg, errs = patched(b, {'onboarded': True, 'news': '0.20', 'lessons': {k: {'stars': 3, 'plays': 1} for k in L}})
     top = lambda: pg.locator('.ov.in').last
     r['plan'] = pg.evaluate("GTApp.workoutPlan().next.map(b => b.id + ' ' + b.min)")
     r['karte'] = pg.locator('.card.workout').inner_text().replace('\n', ' | ')[:260]
@@ -1946,6 +1946,7 @@ def training(p):
         if t.locator('[data-next]').count() and t.locator('[data-next]').first.is_visible(): t.locator('[data-next]').first.click(); continue
         if t.locator('[data-skip]').count() and t.locator('[data-skip]').first.is_visible(): t.locator('[data-skip]').first.click(); continue
     r['verlauf'] = log
+    if not pg.locator('.wkdone').count(): r['haengt_bei'] = top().inner_text().replace('\n', ' | ')[:400]; shot(pg, 'training_haengt')
     r['ende'] = pg.locator('.wkdone').inner_text().replace('\n', ' | ')[:300] if pg.locator('.wkdone').count() else 'nicht fertig'
     shot(pg, 'training_ende')
     r['tag_zaehlt'] = pg.evaluate("[GTApp.streak(), Object.keys(GTApp.st().trained).length, Math.round((GTApp.st().days[Object.keys(GTApp.st().trained)[0]] || 0))]")
@@ -1981,7 +1982,7 @@ def verstimmt(p):
     for tag, cents in [('g_saite_38_tief', {3: -38}), ('hohe_e_40_hoch', {5: 40}), ('gestimmt', {3: 6, 4: -7, 5: 9, 0: -5})]:
         strums(cents)
         b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-        pg, errs = patched(b, {'onboarded': True, 'news': '0.17'})
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.20'})
         pg.evaluate("GTApp.openChordTest('Em')"); pg.wait_for_timeout(400); start_mic(pg)
         pg.evaluate(FEEDNOW, '/test/e2e/tmp_verst.wav')
         r = {'leiste': 'keine'}
@@ -2005,7 +2006,7 @@ def klang_song(p):
     D = "document.querySelector('.player-ov .pbox')._dbg"
     for tag, mute in [('d_saite_stumm', True), ('sauber', False)]:
         b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-        pg, errs = patched(b, {'onboarded': True, 'news': '0.17', 'known': {'G': 1, 'C': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}}, bleed=True)
+        pg, errs = patched(b, {'onboarded': True, 'news': '0.20', 'known': {'G': 1, 'C': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}}, bleed=True)
         pg.evaluate("window.__bleed = 0.35; GTApp.openPlayer({ id: 'ks', title: 'Klangtest', bpm: 92, beats: 4, pattern: 'h', groove: 'two', sections: [{ name: 'A', lines: ['G C G C', 'G C G C'] }] }, { mode: 'play', capo: 0, tempo: 1 })"); pg.wait_for_timeout(400)
         info = pg.evaluate("(() => { const d = %s, spb = 60 / 92; return { total: d.tl.total * spb, ev: d.hits.map(h => [h.at * spb, h.ev.c, spb * 2]) }; })()" % D)
         G = [3, 2, -1 if mute else 0, 0, 0, 3]; C = [-1, 3, 2, 0, 1, 0]
@@ -2031,8 +2032,9 @@ def groove_wav(info, tmp):
     sys.path.insert(0, os.path.join(ROOT, 'test'))
     import gen_audio as G
     out = np.zeros(int((info['total'] + 1.5) * G.SR))
-    for (t, k, bs, fr, c) in info['ev']:
-        x = G.pluck(G.STRINGS[bs] + max(0, fr[bs]), info['spb'] * 1.9, 0.5) if k == 'b' else G.strum(fr, dur=info['spb'] * 1.9, amp=0.42, only=[2, 3, 4, 5])
+    for (t, k, bs, fr, c, fat) in info['ev']:
+        low = [i for i in range(3) if fr[i] >= 0]; low = low if len(low) > 1 else [1, 2]
+        x = G.strum(fr, dur=info['spb'] * 1.9, amp=0.42, only=low if k == 'b' else [3, 4, 5]) if fat or k == 's' else G.pluck(G.STRINGS[bs] + max(0, fr[bs]), info['spb'] * 1.9, 0.5)
         n = int(0.03 * G.SR); x[-n:] *= np.linspace(1, 0, n); i = int(t * G.SR); x = x[:max(0, len(out) - i)]; out[i:i + len(x)] += x
     G.write(tmp, out)
 
@@ -2040,7 +2042,7 @@ def groove_wav(info, tmp):
 def play_groove(pg, tmp, pic=None):
     """Den offenen Player mit der erzeugten Gitarre spielen, bis das Ergebnis da ist"""
     pg.wait_for_function(DBGP + " && " + DBGP + ".tl")
-    info = pg.evaluate("(() => { const d = %s, spb = 60 / Math.round(d.song.bpm * d.P.tempo); return { spb, pat: d.P.pattern, tempo: d.P.tempo, song: d.song.id, total: d.tl.total * spb, ev: d.hits.map(h => [h.at * spb, h.k, h.bs, GTTheory.shapeFor(h.ev.c).f, h.ev.c]) }; })()" % DBGP)
+    info = pg.evaluate("(() => { const d = %s, spb = 60 / Math.round(d.song.bpm * d.P.tempo); return { spb, pat: d.P.pattern, tempo: d.P.tempo, song: d.song.id, total: d.tl.total * spb, ev: d.hits.map(h => [h.at * spb, h.k, h.bs, GTTheory.shapeFor(h.ev.c).f, h.ev.c, !!h.fat]) }; })()" % DBGP)
     groove_wav(info, tmp)
     pg.locator('.lesson [data-go]').click(); pg.wait_for_timeout(200)
     pg.evaluate(FEED, [DBGP, '/test/e2e/' + os.path.basename(tmp), 0.0])
@@ -2055,24 +2057,20 @@ def play_groove(pg, tmp, pic=None):
 
 
 def country(p):
-    # v0.18: Bonus Country-Anschlag in drei Stufen, freigeschaltet vom Weg für die Anschlaghand. Band aus dem Lautsprecher.
-    # Dazu Schritt 8 im Weg: der erste Song, erst in Zeitlupe, dann mit Luft auf der 4
-    r = {}
+    # v0.20: Bonus Country-Anschlag im Song: erst dick und dünn, dann eine Basssaite. Band aus dem Lautsprecher. Dazu Anschlag je Song und im Video
+    r = results['country'] = {}
     sid = 'diggin-up-bones~leicht'
     tmp = os.path.join(ROOT, 'test/e2e/tmp_country.wav')
-    ok = lambda *ids: {'s': {k: {'n': 1, 'ok': 1, 'stars': 2} for k in ids}, 'b': {'zeitlupe': 76, 'takt': 56, 'wechsel': 54, 'wechsel2': 52} if 'wechsel' in ids else {'zeitlupe': 76}, 'n': 300}
-    A4, A7 = ['daumen', 'finger', 'ruhig', 'zeitlupe'], ['daumen', 'finger', 'ruhig', 'zeitlupe', 'takt', 'saiten', 'wechsel']
-    base = {'onboarded': True, 'news': '0.18', 'known': {'E': 1, 'A': 1, 'B7': 1, 'Em': 1, 'G': 1, 'C': 1, 'D': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}, 'stages': {sid + ':' + k: {'stars': 3, 'plays': 1} for k in ['anhoeren', 'griffe', 'wechsel', 'teile', 'langsam', 'schneller']}}
+    J = lambda **k: {'s': {}, 'b': {}, 'n': 50, 'j': {'v': 1, 'at': 'dd', 'lv': {a: {'n': 1, 'ok': 1, 'bpm': b + 4, 'best': b} for a, b in k.items()}}}
+    base = {'onboarded': True, 'news': '0.20', 'known': {'E': 1, 'A': 1, 'B7': 1, 'Em': 1, 'G': 1, 'C': 1, 'D': 1}, 'settings': {'latencyMeasured': True, 'latency': 0.06}, 'stages': {sid + ':' + k: {'stars': 3, 'plays': 1} for k in ['anhoeren', 'griffe', 'wechsel', 'teile', 'langsam']}}
     bon = lambda pg: pg.locator('.stg.bonus').inner_text().replace('\n', ' | ')
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
     pg, errs = patched(b, base)
     pg.evaluate(f"GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
     r['gesperrt'] = bon(pg); r['fortschritt'] = pg.locator('.swhero .swprog b').inner_text()
-    pg.evaluate("document.querySelector('.stg.bonus [data-tool]').click()"); pg.wait_for_timeout(500); r['ueben_fuehrt_zum_weg'] = pg.locator('.ov.cs h2').inner_text()
-    b.close()
-    # Stufe 1, dann 2 und 3
-    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-    for tag, cs in [('stufe1', ok(*A4)), ('stufe2', ok(*A7)), ('stufe3', ok(*A7))]:
+    r['anschlag_ohne'] = pg.evaluate("['wabash-cannonball', 'old-habits'].map(x => GTApp.playPat(GTApp.findSong(x)))")
+    pg.evaluate("document.querySelector('.stg.bonus [data-tool]').click()"); pg.wait_for_timeout(500); r['ueben_fuehrt_zum_anschlag'] = pg.locator('.jamv .ovh h2').inner_text(); pg.context.close()
+    for tag, cs in [('stufe1', J(dd=64)), ('stufe2', J(dd=72)), ('stufe3', J(dd=72, dw=66, es=60))]:
         n = int(tag[-1]); stg = dict(base['stages'], **{f'{sid}:country{k}': {'stars': 2, 'plays': 1} for k in range(1, n)})
         pg, errs = patched(b, dict(base, cs=cs, stages=stg), bleed=True)
         pg.evaluate(f"window.__bleed = 0.35; GTApp.openSongWeg('{sid}')"); pg.wait_for_timeout(500)
@@ -2080,41 +2078,40 @@ def country(p):
         x = {'vorher': bon(pg)}
         if n == 1: shot(pg, 'country_songweg')
         pg.locator('[data-stage="country"]').click(); pg.wait_for_timeout(600); start_mic(pg)
-        x.update(play_groove(pg, tmp, 'country_spielen' if n == 3 else None))
+        x.update(play_groove(pg, tmp, 'country_spielen' if n != 2 else None))
         x['abschluss'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:200]
-        if n == 3: shot(pg, 'country_fertig')
+        if n == 3: shot(pg, 'country_fertig'); x['anschlag_mit'] = pg.evaluate("GTApp.playPat(GTApp.findSong('wabash-cannonball'))")
         pg.locator('.lesson .step.done [data-close]').last.click(); pg.wait_for_timeout(500)
         x['danach'] = [bon(pg), pg.locator('.swhero .swprog b').inner_text()]; x['errors'] = errs[:5]
         r[tag] = x; pg.context.close()
-    # Schritt 8 im Weg für die Anschlaghand
-    pg, errs = patched(b, dict(base, cs=ok(*A7)), bleed=True); x = {}
-    pg.evaluate("window.__bleed = 0.35; GTApp.startCs('song')"); pg.wait_for_timeout(700); start_mic(pg)
-    x['titel'] = pg.locator('.lesson .step h2').first.inner_text(); x['erst'] = play_groove(pg, tmp, 'cs_song'); pg.wait_for_timeout(500)
-    x['titel2'] = pg.locator('.lesson .step h2').first.inner_text(); x['dann'] = play_groove(pg, tmp)
-    x['abschluss'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:200]; x['stand'] = pg.evaluate("[GTApp.st().cs.s.song, GTApp.csList().filter(x => x.cur).map(x => x.s.id)]"); x['errors'] = errs[:5]
-    r['schritt8'] = x; pg.context.close()
-    # Nur überspringen zählt nicht als geschafft
-    pg, errs = patched(b, dict(base, cs=ok(*A7)))
-    pg.evaluate("GTApp.startCs('song')"); pg.wait_for_timeout(600)
-    for _ in range(2): pg.locator('.lesson [data-skip]').click(); pg.wait_for_timeout(500)
-    r['uebersprungen'] = [pg.locator('.lesson .step.done h2').inner_text(), pg.evaluate("GTApp.st().cs.s.song")]
     b.close(); os.remove(tmp)
-    results['country'] = r
+    # Lektion Boom-Chick: drei Runden, überspringen geht immer; Song direkt aus dem Trainer; Anschlag über dem Video
+    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav')); own = {'at': 1, 'm': 3, 'bpm': 106, 'capo': 0, 't': [1.3 + i * 1.698 for i in range(16)], 'b': ['D'] * 2 + ['D7'] * 2 + ['G'] * 4 + ['A7'] * 4 + ['D'] * 4, 'end': 28.5, 'fit': 1, 'cover': 0.9}
+    pg, errs = patched(b, dict(base, cs=J(dd=70, dw=62), yt={'old-habits': {'v': 'AbCdEfGhIjK', 'off': 0, 'own': own}}, known=dict(base['known'], A7=1, D7=1)))
+    pg.evaluate(YT_FAKE); pg.evaluate("GTApp.openLesson('l2-boom')"); pg.wait_for_timeout(700); start_mic(pg)
+    x = {'titel': pg.locator('.jam h2').inner_text(), 'griffe': pg.locator('.jch b').inner_text(), 'ohne_stufen': pg.locator('.jlv').count() == 0}
+    for _ in range(3): pg.locator('.lesson [data-skip]').click(); pg.wait_for_timeout(500)
+    x['ende'] = pg.locator('.lesson .step.done').inner_text().replace('\n', ' | ')[:120]; r['lektion'] = x; pg.locator('.lesson [data-close]').first.click(); pg.wait_for_timeout(500)
+    pg.evaluate("GTApp.openGroove()"); pg.wait_for_timeout(500); r['songs'] = [t.replace('\n', ' | ') for t in pg.locator('[data-jsong]').all_inner_texts()]
+    pg.locator('[data-jsong]').first.click(); pg.wait_for_timeout(600); r['aus_dem_trainer'] = [pg.locator('.player-ov .ptitle b').inner_text(), pg.locator('.player-ov .pmeta').inner_text(), pg.evaluate("document.querySelector('.player-ov .pbox')._dbg.P.pattern")]
+    pg.locator('.player-ov [data-close]').first.click(); pg.wait_for_timeout(400); pg.locator('.jamv [data-close]').first.click(); pg.wait_for_timeout(400)
+    pg.evaluate("GTApp.openSongWeg('old-habits')"); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('[data-ytplay]').click()"); pg.wait_for_timeout(700)
+    pg.locator('.player [data-set]').click(); pg.wait_for_timeout(250); pg.locator('[data-ypat="dd"]').click(); pg.wait_for_timeout(150); pg.locator('[data-shut]').click(); pg.evaluate("window.__ytLast.playVideo(); window.__ytLast.seekTo(9)"); pg.wait_for_timeout(600); shot(pg, 'country_video')
+    r['video'] = pg.evaluate("(() => { const d = document.querySelector('.player-ov .pbox')._dbg; return [d.P.pattern, d.P.hand, GTApp.st().yt['old-habits'].pat]; })()"); r['errors'] = errs[:5]; b.close()
 
 
 VIRT = """async (o) => { const ctx = GTAudio.unlock(), buf = {}; await GTAudio.startMic();
   for (const m of o.midis) buf[m] = await ctx.decodeAudioData(await (await fetch('/test/e2e/tmp_n' + m + '.wav')).arrayBuffer());
   let seed = o.seed || 1; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / Math.SQRT2; };
-  const ring = {}, S = GTTheory.STRING_MIDI, V = window.__vp = Object.assign({ late: 0, jit: 0.02, miss: 0, full: 0, wrong: 0, react: 0.45 }, o);
+  const ring = {}, S = GTTheory.STRING_MIDI, V = window.__vp = Object.assign({ late: 0, jit: 0.02, miss: 0, full: 0, wrong: 0 }, o), nodes = [];
   const pluck = (s, m, t, v) => { t = Math.max(t, ctx.currentTime + 0.005); if (ring[s]) { ring[s].g.setValueAtTime(ring[s].v, t); ring[s].g.linearRampToValueAtTime(0, t + 0.012); }
-    const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = buf[m]; g.gain.value = v; q.connect(g); g.connect(window.__micIn); q.start(t); ring[s] = { g: g.gain, v }; };
-  const play = (h, t) => { const sh = GTTheory.shapeFor(h.c), T = i => S[i] + Math.max(0, sh.f[i]), own = [0,1,2,3,4,5].filter(i => sh.f[i] >= 0), r = rnd();
-    const set = h.k === 'b' ? (r < V.full ? own : [r < V.full + V.wrong ? h.str + 1 : h.str]) : own.slice(-3);
-    set.forEach((i, k) => pluck(i, T(i), t + k * 0.01, (h.k === 'b' ? 0.9 : 0.6) * (0.85 + 0.3 * rnd()))); };
-  let cur = null, wi = -1, el0 = null, due = 0;
-  setInterval(() => { const el = document.querySelector('.grv'), d = el && el._dbg; if (!d || V.off) return;
-    if (d.state === 'run' && d.tr && d.tr !== cur) { cur = d.tr; for (const h of d.hits) { if (h.app || rnd() < V.miss) continue; play(h, cur.timeOf(h.at) + V.late + V.jit * gauss() + GTAudio.latency); } }
-    if (d.state === 'wait') { if (d.wi !== wi || el !== el0) { wi = d.wi; el0 = el; due = performance.now() + V.react * 1000; } else if (performance.now() > due && d.hits[wi]) { play(d.hits[wi], ctx.currentTime + 0.02); due = performance.now() + 1300; } }
+    const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = buf[m]; g.gain.value = v; q.connect(g); g.connect(window.__micIn); q.start(t); ring[s] = { g: g.gain, v }; nodes.push([q, t]); };
+  const play = (d, h, t) => { const sh = GTTheory.shapeFor(h.c), T = i => S[i] + Math.max(0, sh.f[i]), own = [0,1,2,3,4,5].filter(i => sh.f[i] >= 0), r = rnd();
+    let set = h.k === 'b' && !h.fat ? (r < V.full ? own : [r < V.full + V.wrong ? h.str + 1 : h.str]) : d.strs(h); if (h.dir === 'up') set = set.slice().reverse();
+    set.forEach((i, k) => pluck(i, T(i), t + k * 0.01, (h.k === 'b' ? (h.fat ? 0.65 : 0.9) : h.dir === 'up' ? 0.4 : 0.6) * (0.85 + 0.3 * rnd()))); };
+  let cur = null;
+  setInterval(() => { const el = document.querySelector('.jam'), d = el && el._dbg; if (!d || V.off) return;
+    if (d.state === 'run' && d.tr && d.tr !== cur) { const now = ctx.currentTime; for (const [q, t] of nodes) if (t > now) try { q.stop(); } catch (e) {} cur = d.tr; for (const h of d.hits) { if (h.app || h.at < cur.from || rnd() < V.miss) continue; play(d, h, cur.timeOf(h.at) + V.late + V.jit * gauss() + GTAudio.latency); } }
   }, 25); }"""
 
 
@@ -2129,68 +2126,48 @@ def notes_wav(midis):
 
 
 def anschlag(p):
-    # v0.18: Weg zum Country-Anschlag. Ein virtueller Spieler zupft und schlägt; dazu falsche Saite, voller Schlag, Stille
-    r = {}
-    midis = [40, 43, 45, 47, 48, 50, 52, 55, 57, 59, 60, 62, 64, 66, 67]
+    # v0.20: Country-Anschlag als Runde mit Band. GuitarPal spielt vor, ein virtueller Spieler macht nach; Band und App-Gitarre kommen aus dem Lautsprecher
+    r = results['anschlag'] = {}
+    midis = [40, 43, 45, 47, 48, 50, 52, 54, 55, 57, 59, 60, 62, 64, 66, 67]
     files = notes_wav(midis)
-    st0 = {'onboarded': True, 'news': '0.18', 'xp': 100, 'known': {'Em': 1, 'G': 1, 'C': 1}, 'lessons': {'l0-em': {'stars': 3}}, 'chg': {'C|G': {'n': 5, 'avg': 1.8, 'best': 1.2}}}
+    st0 = {'onboarded': True, 'news': '0.20', 'xp': 100, 'known': {'Em': 1, 'G': 1, 'C': 1}, 'lessons': {'l0-em': {'stars': 3}}, 'chg': {'C|G': {'n': 5, 'avg': 1.8, 'best': 1.2}}}
+    D = "document.querySelector('.jam')._dbg"
+    G = D + ".res.hits.filter(h => !h.app).reduce((a, h) => { const k = h.k + (h.dir === 'up' ? '^' : '') + ':' + h.res; a[k] = (a[k] || 0) + 1; return a; }, {})"
+    def runde(pg, name=None, lim=150):
+        pg.locator('[data-jgo]').click(); seen = []
+        for k in range(int(lim * 5)):
+            pg.wait_for_timeout(200); t = pg.locator('.jsay').inner_text().replace('\n', ' ')
+            if t and (not seen or seen[-1] != t) and not any(w in t for w in ['Genau', 'Etwas', 'Folge']): seen.append(t)
+            if name and k == 150: shot(pg, name)
+            if pg.locator('.jr, .step.done').count(): break
+        return {'ansagen': seen[:14], 'treffer': pg.evaluate(D + '.res ? ' + G + ' : null') if pg.locator('.jam').count() else None, 'ergebnis': (pg.locator('.jr .sheet-card, .step.done').first.inner_text() if pg.locator('.jr, .step.done').count() else 'NICHT FERTIG').replace('\n', ' | ')[:260]}
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-    def fertig(pg, sec):
-        for _ in range(int(sec * 4)):
-            pg.wait_for_timeout(250)
-            x = pg.evaluate("(() => { const n = document.querySelector('.lesson .step.info [data-next]') || document.querySelector('.gvres [data-gnext]'); if (n) n.click(); const d = document.querySelector('.lesson .step.done'); return d ? d.innerText.replace(/\\n+/g, ' | ') : null; })()")
-            if x: return x[:300]
-        return 'NICHT FERTIG: ' + pg.locator('.lesson').inner_text()[:200]
-    # Übersicht und erster Schritt mit gutem Spieler
+    # Erste Runde mit gutem Spieler, dann jede weitere Stufe einmal
     pg, errs = patched(b, st0, bleed=True)
-    pg.evaluate("GTApp.go('kurs')"); pg.wait_for_timeout(200)
-    r['karte'] = pg.locator('.cscard').inner_text().replace('\n', ' | ')
-    pg.locator('.cscard').click(); pg.wait_for_timeout(500); shot(pg, 'cs_weg')
-    r['schritte'] = pg.locator('.cs .stg .sb > b').all_inner_texts()
-    r['gesperrt'] = pg.locator('.cs .stg.locked').count()
+    pg.evaluate("GTApp.go('kurs')"); pg.wait_for_timeout(200); r['karte'] = pg.locator('.cscard').inner_text().replace('\n', ' | ')
+    pg.locator('.cscard').click(); pg.wait_for_timeout(500)
+    if pg.locator('.jamh [data-mic]').count(): pg.locator('.jamh [data-mic]').click(); pg.wait_for_timeout(900)
+    shot(pg, 'cs_start'); r['stufen'] = pg.locator('.jlv button').all_inner_texts()
     pg.evaluate(VIRT, {'midis': midis}); pg.evaluate("window.__bleed = 0.3; if (window.__bleedG) window.__bleedG.gain.value = 0.3")
-    pg.locator('[data-cs="daumen"]').click(); pg.wait_for_timeout(500); shot(pg, 'cs_info')
-    pg.locator('.lesson [data-next]').click(); pg.wait_for_timeout(4500)
-    # falsche Saite und voller Schlag werden erkannt und benannt
-    pg.evaluate("window.__vp.off = true"); pg.wait_for_timeout(1500)
-    for tag, k, want in [('falsche_saite', {'wrong': 1}, 'Das war die'), ('voller_schlag', {'wrong': 0, 'full': 1}, 'mehrere Saiten')]:
-        pg.evaluate("k => { Object.assign(window.__vp, k, { off: false }); setTimeout(() => window.__vp.off = true, 900); }", k)
-        t = ''
-        for _ in range(16):
-            pg.wait_for_timeout(120); t = pg.locator('.gvmsg').inner_text()
-            if want in t: break
-        r[tag] = t
-        pg.wait_for_timeout(1200)
-    pg.evaluate("Object.assign(window.__vp, { wrong: 0, full: 0, off: false })")
-    pg.wait_for_function("document.querySelector('.grv.flow')", timeout=30000)
-    pg.wait_for_function("document.querySelector('.grv.flow')._dbg.state === 'idle'", timeout=20000); pg.wait_for_timeout(200)
-    pg.evaluate("document.querySelector('[data-ggo]').click()"); pg.wait_for_timeout(9000); shot(pg, 'cs_takt')
-    r['daumen'] = fertig(pg, 150); shot(pg, 'cs_fertig')
-    r['stand'] = pg.evaluate("GTApp.st().cs"); r['danach'] = pg.evaluate("GTApp.csList().filter(x => x.cur).map(x => x.s.id)")
-    r['errors'] = errs[:5]
-    # Stille: nicht herunterstufen, sondern fragen
-    pg.evaluate("window.__vp.off = true; document.querySelector('.lesson [data-close]').click()"); pg.wait_for_timeout(600)
-    pg.evaluate("GTApp.startCs('takt')"); pg.wait_for_timeout(800)
-    pg.wait_for_function("document.querySelector('.grv.flow')._dbg.state === 'idle'", timeout=30000)
-    pg.evaluate("const L = document.querySelector('.grv.flow')._dbg.L; L.bpm = 130; document.querySelector('[data-ggo]').click()")
-    t = ''
-    for _ in range(160):
-        pg.wait_for_timeout(250); t = pg.locator('.gvmsg').inner_text()
-        if 'höre dich nicht' in t: break
-    r['stille'] = [t, pg.evaluate("document.querySelector('.grv.flow')._dbg.L.n")]
-    b.close()
-    # Schwacher Spieler: Tempo sinkt nicht ins Bodenlose, beim dritten Mal geht es weiter
-    b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
-    ok = {k: {'n': 1, 'ok': 1, 'stars': 2} for k in ['daumen', 'finger', 'ruhig', 'zeitlupe']}
-    pg, errs = patched(b, dict(st0, cs={'s': dict(ok, takt={'n': 2, 'ok': 0, 'stars': 1}), 'b': {'zeitlupe': 76, 'takt': 46}, 'n': 400}), bleed=True)
-    pg.evaluate(VIRT, {'midis': midis, 'jit': 0.12, 'miss': 0.2, 'late': 0.04, 'seed': 5})
-    pg.evaluate("GTApp.startCs('takt')"); pg.wait_for_timeout(900)
-    pg.wait_for_function("document.querySelector('.grv.flow')._dbg.state === 'idle'", timeout=30000); pg.evaluate("document.querySelector('[data-ggo]').click()")
-    r['schwach'] = fertig(pg, 200); r['schwach_stand'] = pg.evaluate("[GTApp.st().cs.s.takt, GTApp.st().cs.b.takt]"); r['schwach_danach'] = pg.evaluate("GTApp.csList().filter(x => x.cur).map(x => x.s.id)")
-    r['errors2'] = errs[:5]
-    b.close()
+    r['dd'] = runde(pg, 'cs_runde'); shot(pg, 'cs_ergebnis'); r['stand'] = pg.evaluate("GTApp.st().cs"); r['danach'] = pg.locator('.jr .btn.primary').inner_text()
+    pg.locator('.jr .btn.primary').click(); pg.wait_for_timeout(3000); r['zweite_runde'] = pg.evaluate(f"[{D}.bpm, {D}.plan.map(x => x.who + x.bars).join(' ')]")
+    # Tempo mitten im Spiel: der Takt beginnt neu, nichts bleibt hängen
+    pg.evaluate("document.querySelector('[data-jt=\"4\"]').click()"); pg.wait_for_timeout(2500); r['tempo_im_spiel'] = pg.evaluate(f"[{D}.bpm, {D}.state, Math.round({D}.tr.beatAt(GTAudio.ctx.currentTime))]")
+    pg.locator('[data-jgo]').click(); pg.wait_for_timeout(400)
+    if pg.locator('.jr').count(): pg.locator('.jr .lnk').click(); pg.wait_for_timeout(200)
+    for lv in ['dw', 'es', 'ra', 'wb']:
+        pg.evaluate(f"document.querySelector('[data-jlv={lv}]').click()"); pg.wait_for_timeout(300); r[lv] = runde(pg, 'cs_' + lv); pg.locator('.jr .lnk').click(); pg.wait_for_timeout(300)
+    r['stand_ende'] = pg.evaluate("Object.entries(GTApp.st().cs.j.lv).map(([k, v]) => k + ' ' + v.ok + ' ' + v.best + ' → ' + v.bpm)"); r['songs'] = pg.locator('[data-jsong]').all_inner_texts(); r['errors'] = errs[:5]
+    pg.context.close()
+    # Niemand spielt: Die Band aus dem Lautsprecher darf nicht als Spieler zählen, und nichts wird heruntergestuft
+    pg, errs = patched(b, st0, bleed=True); pg.evaluate("GTApp.openGroove()"); pg.wait_for_timeout(500)
+    if pg.locator('.jamh [data-mic]').count(): pg.locator('.jamh [data-mic]').click(); pg.wait_for_timeout(900)
+    pg.evaluate("window.__bleed = 0.3; if (window.__bleedG) window.__bleedG.gain.value = 0.3"); r['stille'] = runde(pg); r['stille_stand'] = pg.evaluate("GTApp.st().cs.j.lv.dd"); pg.context.close()
+    # Schwacher Spieler: Vorschlag statt Strafe, beim dritten Mal geschafft
+    pg, errs = patched(b, dict(st0, cs={'s': {}, 'b': {}, 'n': 10, 'j': {'v': 1, 'at': 'dd', 'lv': {'dd': {'n': 2, 'ok': 0, 'bpm': 56, 'best': 0}}}}), bleed=True)
+    pg.evaluate(VIRT, {'midis': midis, 'jit': 0.13, 'miss': 0.3, 'late': 0.05, 'seed': 5}); pg.evaluate("GTApp.openGroove()"); pg.wait_for_timeout(700)
+    r['schwach'] = runde(pg); r['schwach_stand'] = pg.evaluate("GTApp.st().cs.j.lv.dd"); r['errors2'] = errs[:5]; b.close()
     for f in files: os.remove(f)
-    results['anschlag'] = r
 
 
 def richtig(p):
@@ -2272,7 +2249,7 @@ def orig_page(b, sid, yt=None):
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True)
     pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
-    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.19', yt: %s, stages: {'%s:griffe': {stars: 3, plays: 2}}, settings:{latencyMeasured:true, latency:0.02}})); }" % (json.dumps(yt or {}), sid))
+    pg.add_init_script("if (!sessionStorage.getItem('gp_init')) { sessionStorage.setItem('gp_init', 1); localStorage.setItem('guitarpal.v1', JSON.stringify({onboarded:true, news:'0.20', yt: %s, stages: {'%s:griffe': {stars: 3, plays: 2}}, settings:{latencyMeasured:true, latency:0.02}})); }" % (json.dumps(yt or {}), sid))
     pg.add_init_script(MIC_PATCH); pg.add_init_script(YT_FAKE)
     # Rechnet wirklich der Hintergrund-Prozess? Seine Antworten mitzählen
     pg.add_init_script("(() => { const W = Worker; window.__bg = []; window.Worker = class extends W { constructor(...a) { super(...a); this.addEventListener('message', e => window.__bg.push(e.data ? 'ok' : 'leer')); this.addEventListener('error', e => window.__bg.push('Fehler ' + e.message)); } }; })()")
@@ -2374,8 +2351,8 @@ def sichern(p):
     # v0.17: Datei sichern, auf dem zweiten Gerät zusammenführen, frühere Stände, beschädigter Speicher, Neustart mit Rückweg
     r = {}
     day = time.strftime('%Y-%m-%d')
-    phone = {'onboarded': True, 'news': '0.17', 'xp': 340, 'days': {'2026-12-18': 640, day: 300}, 'lessons': {'l0-em': {'stars': 3, 'plays': 2, 'last': 5}, 'l0-g': {'stars': 1, 'plays': 1, 'last': 6}}, 'stages': {'lady-may~einstieg:auftritt': {'stars': 2, 'plays': 1, 'last': 9}}, 'known': {'Em': 100}, 'settings': {'sens': 1.2, 'latency': 0.11, 'goal': 15}}
-    pad = {'onboarded': True, 'news': '0.17', 'xp': 50, 'days': {'2026-12-19': 200}, 'lessons': {'l0-em': {'stars': 2, 'plays': 5, 'last': 8}, 'l0-halten': {'stars': 3, 'plays': 1, 'last': 2}}, 'settings': {'sens': 0.8, 'latency': 0.2}}
+    phone = {'onboarded': True, 'news': '0.20', 'xp': 340, 'days': {'2026-12-18': 640, day: 300}, 'lessons': {'l0-em': {'stars': 3, 'plays': 2, 'last': 5}, 'l0-g': {'stars': 1, 'plays': 1, 'last': 6}}, 'stages': {'lady-may~einstieg:auftritt': {'stars': 2, 'plays': 1, 'last': 9}}, 'known': {'Em': 100}, 'settings': {'sens': 1.2, 'latency': 0.11, 'goal': 15}}
+    pad = {'onboarded': True, 'news': '0.20', 'xp': 50, 'days': {'2026-12-19': 200}, 'lessons': {'l0-em': {'stars': 2, 'plays': 5, 'last': 8}, 'l0-halten': {'stars': 3, 'plays': 1, 'last': 2}}, 'settings': {'sens': 0.8, 'latency': 0.2}}
     b = browser(p, os.path.join(ROOT, 'test/e2e/open.wav'))
     A_, ea = patched(b, phone); A_.evaluate("GTApp.st().xp += 60"); A_.evaluate("GTApp.go('ich')"); A_.wait_for_timeout(300)
     with A_.expect_download() as d: A_.locator('#view [data-bakout], [data-bakout]').first.click()
@@ -2393,7 +2370,7 @@ def sichern(p):
     load(B_, f); B_.locator('.bakcmp [data-ok]').click(); B_.wait_for_timeout(500)
     r['nochmal_gleich'] = get(B_) == r['zusammen']
     # Neues, leeres Gerät: Stand übernehmen
-    C_, ec = patched(b, {'onboarded': True, 'news': '0.17'}); C_.evaluate("GTApp.go('ich')"); C_.wait_for_timeout(300); load(C_, f)
+    C_, ec = patched(b, {'onboarded': True, 'news': '0.20'}); C_.evaluate("GTApp.go('ich')"); C_.wait_for_timeout(300); load(C_, f)
     r['neues_geraet'] = [C_.locator('.bakcmp h3').inner_text(), C_.locator('.bakcmp [data-ok]').inner_text()]
     C_.locator('.bakcmp [data-ok]').click(); C_.wait_for_timeout(500); r['neu_stand'] = get(C_)['xp']
     # Kurs von vorn und zurück
